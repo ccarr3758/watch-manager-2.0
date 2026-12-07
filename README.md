@@ -1,6 +1,6 @@
 # Second Era — Vercel deployment
 
-This project is the upgraded Second Era Business Manager, packaged as a static Vercel website without a framework or compilation step. Six guided wizards, inventory, orders, finances, photo studio, and account settings are retained.
+This project is the upgraded Second Era Business Manager, packaged as a static Vercel website without a framework or compilation step. Six genuinely guided, branching question-by-question workflows replace the old forms. Inventory, orders, finances, photo studio and account settings are retained. Each wizard offers context-specific next steps. Existing data format and storage key are preserved.
 
 ## Deploy from Windows (no GitHub required)
 

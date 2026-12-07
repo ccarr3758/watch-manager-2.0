@@ -115,6 +115,63 @@
     .flow-check{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.4;margin:10px 0}
     .flow-check input{margin-top:3px;accent-color:#bd761b}
     @media(max-width:520px){.flow-overlay{padding:0;align-items:flex-end}.flow-shell{width:100%;max-height:94dvh;border-radius:22px 22px 0 0}.flow-header{padding:16px}.flow-progress{padding:0 16px 12px}.flow-body{padding:2px 16px 16px}.flow-footer{padding:12px 16px max(12px,env(safe-area-inset-bottom))}.flow-error{margin:0 16px 8px}.flow-header h2{font-size:20px}.flow-grid{gap:10px}.flow-progress span{font-size:9px}}
+    /* One task, one question. Responsive decision cards with large tap targets. */
+    .flow-shell{max-width:660px}
+    .flow-header h2{font-size:17px;letter-spacing:-.015em}
+    .flow-header{padding:18px 24px 12px}
+    .flow-progress{display:flex;align-items:center;gap:12px;padding-bottom:18px}
+    .flow-progress span{flex:none;border:0;padding:0;font-weight:700;letter-spacing:.09em;font-size:10px}
+    .guide-progress-track{height:5px;border-radius:9px;background:#64748b33;flex:1;overflow:hidden}
+    .guide-progress-track div{height:100%;border-radius:9px;background:#c8944b;transition:width .2s}
+    .flow-body{padding:4px 24px 24px}
+    .guide-question{margin-bottom:22px}
+    .guide-question h3{font-size:clamp(23px,4vw,30px);line-height:1.15;letter-spacing:-.035em;font-weight:750;margin:0 0 10px}
+    .guide-question p,.guide-muted{font-size:13px;line-height:1.55;color:#a6b2bc}
+    body.light-mode .guide-question p,body.light-mode .guide-muted{color:#57534e}
+    .guide-options{display:flex;flex-direction:column;gap:9px}
+    .guide-option{width:100%;display:flex;align-items:center;gap:13px;border:1px solid #73809644;border-radius:15px;padding:15px 13px;text-align:left;background:#64748b0b;min-height:64px;color:inherit;cursor:pointer;transition:background .15s,border .15s}
+    .guide-option>span:nth-child(2){min-width:0;flex:1}
+    .guide-option strong{display:block;font-size:15px;font-weight:680;line-height:1.25}
+    .guide-option small{display:block;font-size:12px;color:#a6b2bc;line-height:1.45;margin-top:4px}
+    body.light-mode .guide-option small{color:#57534e}
+    .guide-option.chosen{border-color:#c8944b;background:#c8944b11}
+    .guide-dot{display:flex;border:1px solid #73809666;border-radius:50%;height:23px;width:23px;align-items:center;justify-content:center;flex:none;color:#d9a55c;font-weight:bold;font-size:13px}
+    .guide-option.chosen .guide-dot{border-color:#c8944b;background:#b17c39;color:white}
+    .guide-arrow{font-size:23px;color:#94a3b8;font-weight:300}
+    .guide-option img,.guide-watch{width:50px;height:50px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:#64748b22;font-size:25px;flex:none}
+    .guide-content>.field{margin:0 0 14px}
+    .guide-content>.field>input[type=number]{font-size:28px!important;padding:16px;font-weight:700;letter-spacing:-.02em}
+    .guide-content>.field>input[type=text]{padding:16px;font-size:17px!important}
+    .guide-content>.field textarea{min-height:112px}
+    .guide-details{margin:15px 0;border:1px solid #64748b44;border-radius:13px;padding:12px}
+    .guide-details summary{font-size:13px;cursor:pointer;font-weight:600;color:#d2a361}
+    body.light-mode .guide-details summary{color:#885d29}
+    .guide-details[open] summary{margin-bottom:12px}
+    .guide-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+    .guide-callout{padding:14px;border-radius:13px;border:1px solid #c8944b55;background:#c8944b0b;margin:15px 0;font-size:13px;line-height:1.5}
+    .guide-callout.pass{border-color:#22c55e55;background:#22c55e0b}
+    .guide-position{display:flex;flex-direction:column;align-items:center;gap:16px;margin:12px 0 25px}
+    .guide-position>span{font-size:10px;letter-spacing:.14em;color:#a6b2bc}
+    .guide-dial{width:100px;height:100px;position:relative;border-radius:50%;border:6px solid #bdc3c8;background:radial-gradient(circle,#e6e1d4,#b8b7aa);box-shadow:inset 0 0 0 3px #423a2b}
+    .guide-dial>span{font-size:13px;position:absolute;left:50%;top:6px;transform:translateX(-50%);color:#2c2924;font-weight:750}
+    .guide-dial>b,.guide-dial>i{position:absolute;width:3px;height:33px;top:50%;left:50%;transform-origin:top;background:#3d4146;border-radius:2px}
+    .guide-dial>b{transform:rotate(135deg);height:30px}.guide-dial>i{transform:rotate(225deg);height:39px}
+    .guide-dial>em{position:absolute;width:10px;height:15px;background:#bdc3c8;right:-15px;top:calc(50% - 7px);border-radius:3px}
+    .guide-dial.back{background:repeating-radial-gradient(circle,#8f969d 0px,#b8bfc6 4px,#90979e 5px)}
+    .guide-dial.back>span,.guide-dial.back>b,.guide-dial.back>i{display:none}
+    .guide-result{border:1px solid #c8944b66;border-radius:18px;padding:20px;text-align:center;margin-bottom:14px;background:#c8944b09}
+    .guide-result>span{font-size:10px;letter-spacing:.16em;color:#d2a361;font-weight:700}
+    .guide-result>strong{display:block;font-size:42px;line-height:1.2;font-weight:800;letter-spacing:-.04em;margin:7px 0}
+    .guide-result>strong small{font-size:17px}
+    .guide-result>div{font-size:13px;color:#94a3b8}
+    .guide-success{text-align:center;padding:15px 0 25px}
+    .guide-success>span{display:grid;place-items:center;background:#22c55e1c;color:#22c55e;border-radius:50%;width:64px;height:64px;margin:0 auto 15px;font-size:32px}
+    .guide-success h3{font-size:24px;font-weight:750}
+    .guide-success p{font-size:13px;color:#94a3b8}
+    .flow-footer .primary{min-width:135px;font-size:14px;padding:13px 18px}
+    .flow-footer .secondary{font-size:14px}
+    @media(hover:hover){.guide-option:hover{border-color:#c8944b;background:#c8944b14}}
+    @media(max-width:520px){.flow-header{padding:16px 16px 10px}.flow-body{padding:3px 16px 18px}.guide-question{margin-bottom:16px}.guide-option{padding:12px;gap:10px}.flow-progress{padding:0 16px 14px}.guide-result>strong{font-size:36px}}
 </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -702,7 +759,7 @@
     const inferredType = w => w.movementType || 'Unconfirmed';
     function flowError(message){$('flowError').textContent=message;$('flowError').hidden=!message;}
     function persistDraft(){
-      if(flow?.kind==='intake'){try{localStorage.setItem(draftKey,JSON.stringify({d:flow.d,step:flow.step}));}catch(e){flowError('Draft storage unavailable. Keep this wizard open until you save or export.');}}
+      if(flow?.kind==='intake'){try{localStorage.setItem(draftKey,JSON.stringify({d:flow.d,step:flow.step,guide:2}));}catch(e){flowError('Draft storage unavailable. Keep this wizard open until you save or export.');}}
     }
     function openFlow(kind,id=null) {
       flowSerial++;
@@ -711,9 +768,9 @@
       if(kind==='expense') Object.assign(d,{label:'',amount:'',date:localDate(),category:'Parts / supplies'});
       flow={kind,step:0,d,dirty:false,serial:flowSerial};
       if(kind==='intake'){
-        try{const prev=JSON.parse(localStorage.getItem(draftKey)||'null');if(prev?.d){flow.d={...d,...prev.d};flow.step=Math.min(4,Math.max(0,Number(prev.step)||0));flow.dirty=true;}}catch(e){}
+        try{const prev=JSON.parse(localStorage.getItem(draftKey)||'null');if(prev?.d){flow.d={...d,...prev.d};flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;}}catch(e){}
       }
-      if(id && currentWatch()) initializeWatch();
+      if(id && currentWatch()){initializeWatch();if(['restoration','timing','listing','sale'].includes(kind))flow.step=1;}
       $('flowModal').hidden=false; document.body.style.overflow='hidden';
       renderFlow();
       $('flowTitle').focus?.();
@@ -725,6 +782,7 @@
     function initializeWatch(){
       const w=currentWatch();if(!w)return;
       const d=flow.d;
+      for(const k of ['workMode','deductionMode','netKnown','draftOnly'])delete d[k];
       if(flow.kind==='restoration'){
         Object.assign(d,{condition:w.condition||'Unassessed',running:w.running||'Unknown',crystal:w.crystalCondition||'Unassessed',caseCondition:w.caseCondition||'Unassessed',dialCondition:w.dialCondition||'Unassessed',tasks:(w.tasks||taskNames.map((_,i)=>w.checklist?.[i]?'Done':'Pending')).slice(),parts: w.partsCost??0,notes:w.notes||'',partsNeeded:w.partsNeeded||'',ready:false});
       }else if(flow.kind==='timing'){
@@ -786,99 +844,174 @@
       if(d.disclosure?.trim())lines.push('Condition: '+d.disclosure.trim());
       return lines.join('\n\n');
     }
-    function renderFlow(){
-      if(!flow)return;const {kind,step:s,d}=flow;
-      const [name,steps]=flowNames[kind];$('flowTitle').textContent=name;
-      const w=currentWatch();
-      $('flowSub').textContent=kind==='hub'?'Choose the next task for your watch business.':w?w.model:'Build your record one step at a time.';
-      $('flowProgress').innerHTML=steps.map((x,i)=>'<span class="'+(i===s?'active':i<s?'done':'')+'">'+(i<s?'✓ ':i+1+'. ')+esc(x)+'</span>').join('');
-      $('flowProgress').hidden=kind==='hub';
-      $('flowBack').hidden=kind==='hub';$('flowNext').hidden=kind==='hub';
-      $('flowBack').textContent=s===0?'Close':'Back';
-      $('flowStepNote').textContent=kind==='hub'?'':(s+1)+' of '+steps.length;
-      $('flowNext').disabled=!!flow.loadingPhoto;
-      $('flowNext').textContent=s===steps.length-1?({intake:'Save watch',restoration:'Save restoration',timing:'Save test',listing:'Save / mark listed',sale:'Record sale',expense:'Log expense'}[kind]||'Save'):'Continue →';
-      flowError('');
-      let h='';
-      if(kind==='hub'){
-        h='<div class="flow-choices">'+[['intake','Intake','Identify a watch, assess condition and plan costs.'],['restoration','Restoration','Track work, parts and bench readiness.'],['timing','Timegraph / function','Record all six positions or check quartz.'],['listing','Listing','Prepare copy, final photo and readiness.'],['sale','Record sale','Calculate actual profit and payout.'],['expense','Expense','Log a real business expense.']].map(([k,t,desc])=>'<button class="flow-choice" data-action="'+k+'"><strong>'+t+'</strong><small>'+desc+'</small></button>').join('')+'</div>';
-      }else if(kind==='intake'){
-        if(s===0)h=intro('Identify the watch','Enter what you know. Unknown details can stay blank; never guess a caliber.')+
-          grid(field('Watch name / model *','model','text',{wide:true,placeholder:'1974 Timex Viscount'}),field('Dial or case code','code','text',{wide:true,placeholder:'26550 02572'}))+button('decode','Decode Timex code')+ ' '+button('reset-intake','Start over')+
-          grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}),field('Movement type','movementType','select',{options:movements}))+panel('Optional photo identification',photoField('found','As-found photo')+'<p class="se-muted">Gemini suggestions are unverified. A configured key will send this photo to Gemini.</p>'+button('identify','Suggest ID with Gemini'))+'<div id="flowIdNote" class="se-muted" style="font-size:12px"></div>';
-        if(s===1)h=intro('Assess before spending','Record what you actually see, then plan the restoration.')+conditionFields()+grid(field('Watch classification','category','select',{wide:true,options:['Unclassified','Home run (diver / telephone dial)','Standard vintage','Parts / donor']}),field('Incoming source','source','text',{placeholder:'eBay lot, Whatnot, local…'}),field('Purchase date','purchaseDate','date'));
-        if(s===2)h=intro('Know your margins','Actual acquisition cost and a planning estimate. The fee assumption is editable, not a quote.')+
-          grid(numberField('Watch purchase price *','buy'),numberField('Inbound shipping','shipping'),numberField('Estimated parts cost','parts'),numberField('Target sale price','target'),numberField('Estimated fee (%)','fee',{max:99.99}),numberField('Outbound shipping','shipOut'))+panel('Live economics','<div id="flowLive">'+costSummary()+'</div>')+'<p class="se-muted">Your defaults: $50 maximum for home runs, $15 for standard vintage watches. The recommendation lowers that cap if your target and costs require it.</p>';
-        if(s===3)h=intro('Document the watch','Add photos now or later. The finished image becomes the primary inventory thumbnail.')+photoField('found','As found')+photoField('movement','Movement / caliber')+photoField('finished','Finished watch')+grid(field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Crystal diameter (mm)','crystalSize','number',{min:0,step:'0.1'}),field('Preferred platform','platform','select',{wide:true,options:platforms}),field('Condition / bench notes','notes','textarea',{wide:true}));
-        if(s===4)h=intro('Review your intake','Confirm the identity and financial details before adding this watch to inventory.')+panel('Watch',summary([['Name',d.model],['Reference',d.modelRef||'Unknown'],['Movement',d.caliber||'Unconfirmed'],['Year',d.year||'Unknown'],['Condition',d.condition],['Running',d.running],['Photos',Object.values(d.photos).filter(Boolean).length+' attached']]))+panel('Economics',costSummary())+'<p class="se-muted">New watches enter the Sourced stage, with a restoration checklist and no assumed timing approval.</p>';
-      }else if(kind==='restoration'){
-        if(s===0)h=watchPicker();
-        if(s===1)h=intro('Inspect & plan','Capture current condition and parts to locate.')+conditionFields()+grid(field('Parts / donor needs','partsNeeded','textarea',{wide:true,placeholder:'Crystal diameter, seconds hand, donor movement…'}));
-        if(s===2)h=intro('Bench work checklist','Mark work completed or not necessary. Timing approval is handled separately.')+taskNames.map((t,i)=>i===6?'':('<div class="flow-task"><strong>'+esc(t)+'</strong><select aria-label="'+esc(t)+'" data-task="'+i+'">'+stages.map(x=>'<option '+(d.tasks[i]===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>')).join('');
-        if(s===3)h=intro('Update cost & service notes','Use total actual parts cost for this watch, not an additional charge.')+grid(numberField('Total parts cost','parts'),field('Service notes','notes','textarea',{wide:true}))+panel('Investment',summary([['Purchase incl. inbound shipping',money(w.buyCost)],['Parts',money(n('parts'))],['Total',money(Number(w.buyCost||0)+n('parts'))]]));
-        if(s===4){const pending=d.tasks.slice(0,6).filter(x=>x==='Pending').length;h=intro('Bench handoff','Keep it on the bench until necessary work is complete.')+panel('Work status',summary([['Bench tasks still pending',pending],['Running status',d.running],['Parts needed',d.partsNeeded||'None noted']]))+check('ready','Bench work complete; ready for '+(w.movementType==='Quartz'?'functional check':'timegraph'))+'<p class="se-muted">Marking ready moves the watch to Testing; timing approval is not granted here. Pending bench tasks keep it in Bench.</p>';}
-      }else if(kind==='timing'){
-        if(s===0)h=watchPicker()+(w?grid(field('Movement type','movementType','select',{wide:true,options:movements})): '');
-        if(s===1){
-          if(d.movementType==='Quartz')h=intro('Quartz functional test','Record observed behavior instead of mechanical timegrapher values.')+check('quartzRunning','Watch runs reliably')+check('quartzSet','Crown / time setting works')+check('quartzObserved','Observed timekeeping against a reference')+grid(field('Observation details (duration / drift)','observation','textarea',{wide:true}));
-          else h=intro('Blind rate test','Enter signed seconds per day, including zero. The average stays hidden until all six positions are recorded. Pin-lever amplitude and beat error are intentionally excluded.')+'<div class="flow-grid">'+positions.map((pos,i)=>'<label class="field">'+(i+1)+'. '+pos+' <input aria-label="'+pos+'" type="number" step="0.1" data-rate="'+i+'" placeholder="s/day" value="'+esc(d.rates[i])+'"></label>').join('')+'</div>'+grid(numberField('Review target |avg| s/day','tolerance'),numberField('Review spread s/day','spreadLimit'))+'<p class="se-muted">Editable workshop targets, not a certification standard.</p>';
-        }
-        if(s===2){
-          if(d.movementType==='Quartz')h=intro('Review functional test','Approve only when the observed performance is acceptable.')+panel('Observed checks',summary([['Running',d.quartzRunning?'Yes':'No'],['Setting',d.quartzSet?'Yes':'No'],['Observed timekeeping',d.quartzObserved?'Yes':'No'],['Details',d.observation||'Not entered']]));
-          else {const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');h=intro('Review results','The six-position mean is an equal-weight estimate, not on-wrist accuracy.')+panel('Average rate','<div class="flow-stat">'+signed(t.mean)+' s/day</div><p class="'+(pass?'flow-ok':'flow-warn')+'">'+(pass?'Within your review targets':'Outside your review targets — investigate or document the exception.')+'</p>'+summary([['Fastest',signed(t.max)+' s/day'],['Slowest',signed(t.min)+' s/day'],['Positional spread',t.spread.toFixed(1)+' s/day']]))+panel('Recorded positions',summary(positions.map((p,i)=>[p,signed(Number(d.rates[i]))+' s/day'])));}
-          h+=grid(field('Decision *','decision','select',{wide:true,options:['','Approve','Needs adjustment / retest']}),field('Test notes / exception rationale','testNotes','textarea',{wide:true}));
-        }
-      }else if(kind==='listing'){
-        if(s===0)h=watchPicker();
-        if(s===1)h=intro('Listing readiness','Confirm a tested watch and a finished photo before listing. You can save a draft without passing these checks.')+panel('Readiness',readiness(w).slice(0,2).map(([ok,label])=>'<p class="'+(ok?'flow-ok':'flow-warn')+'">'+(ok?'✓ ':'○ ')+esc(label)+'</p>').join(''))+photoField('finished','Finished photograph')+grid(field('Condition disclosures','disclosure','textarea',{wide:true,placeholder:'Plating wear, crystal scratches, dial patina, etc.'}));
-        if(s===2)h=intro('Write the listing','Generate a factual starter from the watch record. Review and personalize it before posting.')+grid(field('Marketplace','platform','select',{options:platforms}),numberField('Asking price','target'),field('Listing title','title','text',{wide:true}),field('Description','description','textarea',{wide:true}))+button('generate','Generate factual draft')+' '+button('copy','Copy title & description');
-        if(s===3)h=intro('Review listing','No marketplace is contacted. Save the draft or mark the watch Listed manually.')+panel('Final checks',readiness(w).map(([ok,label])=>'<p class="'+(ok?'flow-ok':'flow-warn')+'">'+(ok?'✓ ':'○ ')+esc(label)+'</p>').join(''))+panel(d.title||'Untitled listing','<p style="white-space:pre-wrap">'+esc(d.description||'No description yet')+'</p>'+summary([['Platform',d.platform],['Asking',money(d.target)]]))+check('confirm','I reviewed the description and actually posted the listing. Mark as Listed.')+'<p class="se-muted">Leave unchecked to save as a draft and retain its current stage.</p>';
-      }else if(kind==='sale'){
-        if(s===0)h=watchPicker();
-        if(s===1)h=intro('Actual transaction','Enter the gross amount attributable to you (excluding sales tax collected by the platform), then actual deductions. No assumed price.')+grid(field('Platform','platform','select',{options:platforms}),field('Sale date','date','date'),numberField('Gross proceeds *','gross'),numberField('Platform fees','fees'),numberField('Shipping paid by you','shipping'),numberField('Other deductions','other'),field('Order / receipt ID (optional)','orderRef','text',{wide:true}))+check('paid','Payout already received')+panel('Live sale calculation','<div id="flowLive">'+salesSummary()+'</div>');
-        if(s===2)h=intro('Confirm sale & profit','This records the order once and marks the watch Sold.')+panel(w.model,salesSummary())+check('confirm','The sale is correct and ready to record.');
-      }else if(kind==='expense'){
-        if(s===0)h=intro('Enter an expense','Record the actual amount, not a preset. Only use this for business spending not already counted against a watch.')+grid(field('Description *','label','text',{wide:true}),numberField('Amount *','amount'),field('Date','date','date'),field('Category','category','select',{wide:true,options:['Parts / supplies','Shipping','Tools','Marketplace fee','Other']}));
-        if(s===1)h=intro('Review expense','The amount will be deducted from your tracked Found balance.')+panel('Expense',summary([['Description',d.label],['Category',d.category],['Date',d.date],['Amount',money(n('amount'))]]));
-      }
-      $('flowBody').innerHTML=h;
-      $('flowBody').scrollTop=0;
-    }
     function validNum(k,{required=false,min=0,max=Infinity}={}){
       const v=flow.d[k]; return (v===''||v==null)?!required:Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max;
     }
-    function validateStep(){
-      const {kind,step:s,d}=flow,w=currentWatch();
-      if(['restoration','timing','listing','sale'].includes(kind)&&(!w||w.stage==='Sold'))return 'Choose an unsold watch.';
+    // Each workflow is a decision tree: a question is shown only when applicable.
+    const question = (id,group,prompt,help,body,validate=()=>'',opts={}) => ({id,group,prompt,help,body,validate,...opts});
+    const choice = (key,options,opts={}) => '<div class="guide-options">'+options.map(o=>{
+      const [value,label,detail]=Array.isArray(o)?o:[o,o,''];
+      const selected=String(flow.d[key])===String(value);
+      return '<button type="button" class="guide-option '+(selected?'chosen':'')+'" data-answer="'+esc(key)+'" data-value="'+esc(value)+'"><span class="guide-dot">'+(selected?'✓':'')+'</span><span><strong>'+esc(label)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="guide-arrow">›</span></button>';
+    }).join('')+'</div>';
+    const yesNo=(key,yes='Yes',no='No')=>choice(key,[['true',yes],['false',no]]);
+    const required=(key,message='Please enter an answer.')=>()=>String(flow.d[key]??'').trim()?'':message;
+    const positive=(key,min=0)=>()=>validNum(key,{required:true,min})?'':'Enter a valid amount of '+(min===0?'zero or more':'at least '+min)+'.';
+    const answers=(...keys)=>()=>keys.every(k=>flow.d[k]!==undefined&&flow.d[k]!==null&&flow.d[k]!=='')?'':'Choose an answer to continue.';
+    const pickQuestion=()=>question('pick','Watch','Which watch are you working on?','Pick the watch once. The next questions use its stored details.',()=>{
+      const active=state.watches.filter(w=>w.stage!=='Sold');
+      if(!active.length)return '<div class="guide-callout">There are no unsold watches in inventory.</div>'+button('intake','Add a watch',true);
+      return '<div class="guide-options">'+active.map(w=>'<button class="guide-option watch-option '+(flow.d.watchId===w.id?'chosen':'')+'" data-watch="'+esc(w.id)+'">'+(w.photos?.finished||w.photos?.found?'<img src="'+esc(w.photos.finished||w.photos.found)+'" alt="">':'<span class="guide-watch">◷</span>')+'<span><strong>'+esc(w.model)+'</strong><small>'+esc(w.stage)+' · '+esc(w.caliber||'Unconfirmed')+' · '+money(Number(w.buyCost||0)+Number(w.partsCost||0))+' invested</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
+    },()=>currentWatch()&&currentWatch().stage!=='Sold'?'':'Choose an unsold watch.',{choice:true});
+    function questionPlan(){
+      const {kind,d}=flow,w=currentWatch(),q=[];
+      const add=(...args)=>q.push(question(...args));
+      if(kind==='hub'||kind==='done')return q;
+      if(['restoration','timing','listing','sale'].includes(kind))q.push(pickQuestion());
       if(kind==='intake'){
-        if(s===0&&(!d.model.trim()||!validNum('year',{min:1800,max:new Date().getFullYear()+1})))return 'Enter a watch name and a valid year, or leave year blank.';
-        if(s===2&&(!validNum('buy',{required:true})||!['shipping','parts','target','shipOut'].every(k=>validNum(k))||!validNum('fee',{required:true,max:99.99})))return 'Enter a purchase price (0 if free); all costs must be nonnegative and the fee below 100%.';
-        if(s===3&&!['lug','crystalSize'].every(k=>validNum(k)))return 'Measurements must be nonnegative.';
-      }
-      if(kind==='restoration'){
-        if(s===3&&!validNum('parts',{required:true}))return 'Enter a valid parts total.';
-        if(s===4&&d.ready&&d.tasks.slice(0,6).some(x=>x==='Pending'))return 'Resolve the pending bench tasks before marking ready for testing.';
-      }
-      if(kind==='timing'){
-        if(s===0&&d.movementType==='Unconfirmed')return 'Select the movement type so the correct test is used.';
-        if(s===1&&d.movementType!=='Quartz'&&(d.rates.some(v=>v===''||!Number.isFinite(Number(v)))||!validNum('tolerance',{required:true})||!validNum('spreadLimit',{required:true})))return 'Enter all six signed readings and valid review targets.';
-        if(s===2){
-          if(!d.decision)return 'Choose whether to approve or retest.';
-          if(d.decision==='Approve'&&d.movementType==='Quartz'&&(!d.quartzRunning||!d.quartzSet||!d.quartzObserved||!d.observation.trim()))return 'Complete and document all quartz checks before approving.';
-          if(d.decision==='Approve'&&d.movementType!=='Quartz'){const t=timingStats();if((Math.abs(t.mean)>n('tolerance')||t.spread>n('spreadLimit'))&&!d.testNotes.trim())return 'Document why you are approving results outside your targets.';}
+        add('method','Identify','How would you like to identify this watch?','Choose the information you already have.',()=>choice('idMethod',[
+          ['code','I have a Timex dial code','Decode the reference, caliber and year.'],
+          ['photo','I have a photo','Start with a picture; use Gemini if configured.'],
+          ['manual','I know the watch','Enter known details, and leave unknowns blank.']
+        ]),answers('idMethod'),{choice:true});
+        if(d.idMethod==='code')add('code','Identify','What is printed on the dial?','Use the full code, normally separated into groups below six o’clock.',()=>field('Dial / case code','code','text',{placeholder:'26550 02572'})+'<div class="guide-actions">'+button('decode-next','Decode and continue',true)+'</div><p class="guide-muted">If the code is unreadable or unusual, continue to manual identification.</p>',()=>'',{next:'Continue without decoding'});
+        if(d.idMethod==='photo')add('photo-id','Identify','Show me the watch.','Take a well-lit, straight-on picture of the dial. Gemini identification sends the selected photo to Gemini if configured; verify all suggestions.',()=>photoField('found','As-found photo')+'<div class="guide-actions">'+button('identify','Suggest ID with Gemini')+'</div><div id="flowIdNote" class="guide-muted"></div>',()=>'',{next:'Continue to identity'});
+        add('identity','Identify','What watch is it?','Confirm the watch name; add only the markings you can verify.',()=>field('Watch name / model','model','text',{placeholder:'1974 Timex Viscount'})+'<details class="guide-details" '+(d.modelRef||d.caliber||d.year?'open':'')+'><summary>Reference, movement and year</summary>'+grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}))+ '</details><p class="guide-muted">You can leave reference and caliber blank if not yet confirmed.</p>',()=>!d.model.trim()?'Enter a watch name.':!validNum('year',{min:1800,max:new Date().getFullYear()+1})?'Enter a valid year or leave it blank.':'');
+        add('movement','Identify','What kind of movement does it have?','This determines the correct restoration and testing path.',()=>choice('movementType',movements.map(v=>[v,v,v==='Unconfirmed'?'Identify on the bench later.':v==='Quartz'?'Functional and reference-time test.':'Mechanical rate test.'])),()=>'',{choice:true});
+        add('category','Triage','Which kind of purchase is this?','This controls your suggested maximum acquisition cost.',()=>choice('category',[['Home run (diver / telephone dial)','Home run','Diver, telephone dial or other fast-selling collectible.'],['Standard vintage','Standard vintage','$15 buying target before margin adjustment.'],['Parts / donor','Parts / donor','Not currently intended for sale as a complete watch.'],['Unclassified','Not sure yet','Leave the buy classification open.']]),()=>'',{choice:true});
+        if(d.category!=='Parts / donor'){
+          add('running','Triage','Is it running right now?','Don’t wind or test a movement if you suspect damage.',()=>choice('running',[['Running','Yes, it runs','Still requires proper timing verification.'],['Intermittent','Runs intermittently','May need service or an investigation.'],['Not running','No','Plan bench diagnosis.'],['Unknown','Not tested','Inspect before deciding.']]),()=>'',{choice:true});
+          add('crystal','Triage','What does the crystal need?','Your answer becomes a suggested bench task, not a completed repair.',()=>choice('crystal',[['Clear','Nothing obvious'],['Polish needed','Polish','Scratches or haze that may polish out.'],['Replace','Replace','Cracked, badly damaged or unsuitable.'],['Missing','Missing crystal'],['Unassessed','Not assessed']]),()=>'',{choice:true});
+          if(['Replace','Missing'].includes(d.crystal))add('crystal-size','Triage','Do you know the crystal diameter?','Measure the appropriate fit before ordering. If unknown, leave it for the bench.',()=>field('Crystal size (mm)','crystalSize','number',{min:0,step:'0.1'})+field('Parts notes','notes','textarea',{placeholder:'Fit, profile, retaining groove, donor needs…'}),()=>validNum('crystalSize')?'':'Enter a nonnegative measurement.');
+          add('appearance','Triage','What is the overall cosmetic condition?','Record the main condition and optionally describe specific flaws.',()=>choice('condition',['Excellent','Good','Fair','Poor','Unassessed']),()=>'',{choice:true});
+        }else add('donor','Triage','What parts can this watch donate?','Keep it in Sourced with donor notes; no sale or timing is assumed.',()=>field('Useful parts / donor notes','notes','textarea',{placeholder:'Complete dial and movement, hands, case…'}));
+        add('purchase','Costs','What did you pay for it?','Use this watch’s allocated purchase price, not the full cost of a multi-watch lot.',()=>numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'}),()=>validNum('buy',{required:true})&&validNum('shipping')?'':'Enter a purchase amount (zero if free) and valid shipping.');
+        if(d.category!=='Parts / donor'){
+          add('parts','Costs','How much do you expect to spend restoring it?','Include parts or supplies allocated to this watch. Adjust to the actual cost during restoration.',()=>numberField('Estimated parts cost ($)','parts')+(d.crystal==='Replace'||d.crystal==='Missing'?'<div class="guide-callout">Crystal replacement is in the plan. Include its cost here if known.</div>':''),()=>validNum('parts')?'':'Enter a nonnegative cost.');
+          add('target','Costs','What would you ask for it?','Set your own estimate; the wizard calculates margin and break-even instead of inventing a market value.',()=>numberField('Estimated sale price ($)','target')+'<details class="guide-details"><summary>Fee and shipping assumptions</summary>'+grid(numberField('Estimated platform fee (%)','fee',{max:99.99}),numberField('Outbound shipping ($)','shipOut'))+'</details><div id="flowLive" class="guide-callout">'+costSummary()+'</div>',()=>validNum('target')&&validNum('fee',{required:true,max:99.99})&&validNum('shipOut')?'':'Use nonnegative prices and a fee below 100%.');
         }
+        if(d.idMethod!=='photo')add('as-found','Document','Would you like to attach the as-found photo?','A photo helps you recognize this specific watch. You can skip this for now.',()=>photoField('found','As found'),()=>'',{next:'Continue / skip'});
+        add('review','Review','Ready to add this watch?','Here is the record and the recommended next step.',()=>panel('Intake summary',summary([['Watch',d.model],['Reference',d.modelRef||'Unknown'],['Caliber',d.caliber||'Unconfirmed'],['Condition',d.condition],['Running',d.running],['Investment',money(n('buy')+n('shipping')+n('parts'))],['Next',d.category==='Parts / donor'?'Donor assessment':d.running==='Running'?'Bench assessment, then timing':'Bench diagnosis']]))+(d.category!=='Parts / donor'?panel('Projected economics',costSummary()):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Crystal size (mm)','crystalSize','number',{min:0,step:'0.1'}),field('Preferred marketplace','platform','select',{options:platforms,wide:true}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+photoField('finished','Finished photo')+'</details>',()=>!d.model.trim()||!validNum('buy',{required:true})?'A name and purchase price are required.':validNum('lug')&&validNum('crystalSize')?'':'Measurements cannot be negative.',{next:'Add watch to inventory'});
       }
-      if(kind==='listing'){
-        if(s===2&&!validNum('target'))return 'Asking price cannot be negative.';
-        if(s===3&&d.confirm&&readiness(w).some(([ok])=>!ok))return 'Complete all readiness checks before marking Listed. Uncheck the box to save a draft.';
+      if(kind==='restoration'&&w){
+        add('restoration-intent','Plan','What are you doing with this watch today?','Choose the bench workflow that matches your situation.',()=>choice('workMode',[['diagnose','Inspect / diagnose','Find out what needs work.'],['work','Log service work','Walk through each relevant bench operation.'],['parts','Waiting on parts','Record missing parts and save the watch on the bench.']]),answers('workMode'),{choice:true});
+        if(d.workMode==='diagnose'){
+          add('run','Inspect','What is its running status now?','This defines the next bench step.',()=>choice('running',['Running','Intermittent','Not running','Unknown']),()=>'',{choice:true});
+          add('crystal','Inspect','What is the crystal condition?','Record a repair requirement, not a completed operation.',()=>choice('crystal',['Clear','Polish needed','Replace','Missing','Unassessed']),()=>'',{choice:true});
+          add('cosmetic','Inspect','How would you describe the watch overall?','Use the notes for specifics if needed.',()=>choice('condition',['Excellent','Good','Fair','Poor','Parts / donor','Unassessed']),()=>'',{choice:true});
+          if(d.running!=='Running'||['Replace','Missing'].includes(d.crystal))add('diagnosis','Inspect','What needs attention?','Note the suspected issue, missing components, or the next diagnostic action.',()=>field('Diagnosis / parts to source','partsNeeded','textarea',{placeholder:'Movement stops, needs crystal, seconds hand…'}));
+        }
+        if(d.workMode==='parts')add('parts-wait','Bench','What are you waiting on?','Describe exact measurements, movement ID or donor requirements so you can source the correct parts.',()=>field('Required part(s)','partsNeeded','textarea'),required('partsNeeded','Enter the parts you need.'));
+        if(d.workMode==='work'){
+          const qs=[
+            [0,'Is the case clean and inspected?','Check case, crown and plating before handling the dial.'],
+            [1,'Are the dial and hands ready?','Inspect condition, attachment and hand clearance.'],
+            [2,w.movementType==='Quartz'?'Have the electrical contacts and movement been checked?':'Is the movement service complete?','Only mark complete if the needed work is done.'],
+            [3,w.movementType==='Quartz'?'Are the battery contacts clean and sound?':'Is the movement lubricated as required?','Use the procedure appropriate for the actual movement.'],
+            [4,w.movementType==='Quartz'?'Has battery / power been verified?':'Has the mainspring and power delivery been checked?','Confirm function before proceeding to testing.'],
+            [5,'Has the crystal been serviced?','Polish, replace or mark not needed.'],
+          ];
+          for(const [i,prompt,help] of qs)add('task-'+i,'Bench',prompt,help,()=>'<div class="guide-options">'+[['Done','Complete','This work is finished.'],['Pending','Still needs work','Keep this operation on the bench list.'],['Not needed','Not necessary','This operation does not apply.']].map(([v,t,desc])=>'<button class="guide-option '+(d.tasks[i]===v?'chosen':'')+'" data-task-answer="'+i+'" data-value="'+v+'"><span class="guide-dot">'+(d.tasks[i]===v?'✓':'')+'</span><span><strong>'+t+'</strong><small>'+desc+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>',()=>'',{choice:true});
+          if(d.tasks.slice(0,6).some(t=>t==='Pending'))add('remaining','Bench','What is still holding this watch up?','The wizard will keep it on the bench.',()=>field('Remaining work / parts needed','partsNeeded','textarea'));
+        }
+        add('actual-cost','Costs','What is the total parts cost so far?','This updates the existing cost rather than adding a second charge.',()=>numberField('Actual parts cost ($)','parts')+panel('Investment',summary([['Acquisition',money(w.buyCost)],['Parts',money(n('parts'))],['Total',money(Number(w.buyCost||0)+n('parts'))]])),positive('parts'));
+        add('note','Bench','Anything else to remember?','Record service notes or findings for your next session.',()=>field('Bench notes','notes','textarea'));
+        add('handoff','Review',d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')?'Is it ready for testing?':'Save the current bench status','A watch is never approved for timing just because restoration is complete.',()=>{
+          const ready=d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending');
+          if(!ready){d.ready=false;return panel('Remaining bench work',summary([['Pending operations',d.tasks.slice(0,6).filter(t=>t==='Pending').length],['Parts / findings',d.partsNeeded||'None recorded'],['Next stage','Bench']]))}
+          return yesNo('ready','Ready for '+(w.movementType==='Quartz'?'functional check':'timegraph'),'Keep on bench');
+        },()=>'',{choice:d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending'),next:'Save bench progress'});
       }
-      if(kind==='sale'){
-        if(s===1&&(!validNum('gross',{required:true,min:.01})||!['fees','shipping','other'].every(k=>validNum(k))||n('fees')+n('shipping')+n('other')>n('gross')||!d.date)) return 'Enter a sale date, a positive gross amount, and deductions no greater than gross.';
-        if(s===2&&!d.confirm)return 'Confirm the transaction before recording it.';
+      if(kind==='timing'&&w){
+        add('movement','Setup','What movement are you testing?','Mechanical and quartz movements follow different tests.',()=>choice('movementType',movements.filter(v=>v!=='Unconfirmed')),()=>d.movementType!=='Unconfirmed'?'':'Choose the movement type.',{choice:true});
+        if(d.movementType==='Quartz'){
+          add('quartz-run','Function','Is the watch running reliably?','Observe the watch and note any intermittent stopping.',()=>yesNo('quartzRunning','Yes, running','No, not reliable'),()=>'',{choice:true});
+          add('quartz-setting','Function','Does the crown / time setting work?','Check that the hands set correctly and the movement resumes.',()=>yesNo('quartzSet','Sets correctly','Setting issue'),()=>'',{choice:true});
+          add('quartz-observed','Function','Have you observed timekeeping against a reference?','Record observed performance, rather than a mechanical timegraph reading.',()=>yesNo('quartzObserved','Yes, I observed it','Not yet'),()=>'',{choice:true});
+          if(d.quartzObserved)add('quartz-notes','Function','What did you observe?','Include duration and drift, if known.',()=>field('Observation','observation','textarea',{placeholder:'24 hours against reference; gained 1 second…'}),required('observation'));
+        }else{
+          const posHelp=['Lay the watch flat with the dial facing upward.','Turn the watch face down, with the caseback facing up.','Orient the crown toward the floor.','Orient the crown to the left.','Orient the crown toward the ceiling.','Orient the crown to the right.'];
+          positions.forEach((p,i)=>add('rate-'+i,'Position '+(i+1),p,posHelp[i]+' Let the reading stabilize, then enter the signed rate.',()=>'<div class="guide-position"><div class="guide-dial '+(i===1?'back':'')+'" style="transform:rotate('+[0,0,90,180,270,0][i]+'deg)"><span>12</span><b></b><i></i><em></em></div><span>POSITION '+(i+1)+' OF 6</span></div><label class="field">Rate (seconds per day)<input type="number" inputmode="decimal" step="0.1" data-rate="'+i+'" value="'+esc(d.rates[i])+'" placeholder="e.g. -8 or +12"></label><p class="guide-muted">Previous readings remain hidden until all six are entered. Zero is a valid reading.</p>',()=>d.rates[i]!==''&&Number.isFinite(Number(d.rates[i]))?'':'Enter a signed rate.',{next:i===5?'Reveal results':'Next position'}));
+        }
+        add('result','Review',d.movementType==='Quartz'?'Review the functional check':'Here are your six-position results','Decide whether to approve the watch or adjust and retest.',()=>{
+          let h='';
+          if(d.movementType==='Quartz'){const ok=d.quartzRunning&&d.quartzSet&&d.quartzObserved&&d.observation.trim();h=panel('Functional results',summary([['Runs reliably',d.quartzRunning?'Yes':'No'],['Sets correctly',d.quartzSet?'Yes':'No'],['Reference check',d.quartzObserved?'Yes':'No']]))+choice('decision',ok?[['Approve','Approve test'],['Needs adjustment / retest','Retest']]:[['Needs adjustment / retest','Save for retest','One or more required checks are incomplete.']]);}
+          else{const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');h='<div class="guide-result"><span>AVERAGE RATE</span><strong>'+signed(t.mean)+' <small>s/day</small></strong><div>'+t.spread.toFixed(1)+' s/day positional spread</div></div>'+panel('Recorded positions',summary(positions.map((p,i)=>[p,signed(Number(d.rates[i]))+' s/day'])))+'<details class="guide-details"><summary>Workshop review targets</summary>'+grid(numberField('Maximum |average| s/day','tolerance'),numberField('Maximum spread s/day','spreadLimit'))+'</details><div id="timingReview" class="guide-callout '+(pass?'pass':'')+'">'+(pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.')+'</div>'+choice('decision',[['Approve','Approve timing','Save the six-position record.'],['Needs adjustment / retest','Adjust and retest','Keep the watch on the bench.']]);}
+          return h;
+        },()=>d.decision?'':'Choose a result.',{choice:true});
+        if(d.decision==='Needs adjustment / retest'||(d.decision==='Approve'&&d.movementType!=='Quartz'&&(Math.abs(timingStats().mean)>n('tolerance')||timingStats().spread>n('spreadLimit'))))add('test-notes','Review','What is the next action?','If approving outside your own targets, document why. Otherwise add an adjustment note.',()=>field('Test notes','testNotes','textarea'),()=>d.decision==='Approve'&&!d.testNotes.trim()?'Document the reason for approving outside the targets.':'');
+        add('save-test','Finish','Save this test result?','The readings and decision will be recorded in the watch history.',()=>panel('Outcome',summary([['Movement',d.movementType],['Decision',d.decision||'Not selected'],['Next stage',d.decision==='Approve'?'Testing complete; prepare listing':'Bench / retest']])) ,()=>d.decision==='Approve'&&d.movementType==='Quartz'&&(!d.quartzRunning||!d.quartzSet||!d.quartzObserved||!d.observation.trim())?'Complete and document all quartz checks before approving.':d.movementType!=='Quartz'&&(!validNum('tolerance',{required:true})||!validNum('spreadLimit',{required:true})||d.rates.some(v=>v===''||!Number.isFinite(Number(v))))?'Complete every position and valid targets.':'',{next:'Save test result'});
       }
-      if(kind==='expense'&&s===0&&(!d.label.trim()||!validNum('amount',{required:true,min:.01})||!d.date))return 'Enter a description, date and positive expense amount.';
-      return '';
+      if(kind==='listing'&&w){
+        if(!(w.timingApproved||w.functionalApproved))add('gate','Readiness','This watch has not passed testing yet.','Choose whether to run the appropriate test or create a draft without marking it listed.',()=>'<div class="guide-options"><button class="guide-option" data-action="jump-timing"><span class="guide-dot">→</span><span><strong>Run the test now</strong><small>Opens the timegraph or quartz wizard for this watch.</small></span><span class="guide-arrow">›</span></button></div>'+choice('draftOnly',[['true','Create a listing draft only','Save copy and photos; keep the current inventory stage.']]),answers('draftOnly'),{choice:true});
+        add('finished-photo','Readiness',d.photos.finished?'Is this the final listing photo?':'Add the finished watch photo.','Use the final restored watch, not the appraisal or movement photo.',()=>photoField('finished','Finished photograph')+(d.photos.finished?'<p class="guide-muted">This will become the inventory thumbnail.</p>':'<p class="guide-muted">You can skip now, but only save a draft.</p>'),()=>'',{next:'Continue'});
+        add('disclose','Copy','What should a buyer know about its condition?','Describe real flaws or noteworthy features; the draft will not invent service claims.',()=>field('Condition disclosure','disclosure','textarea',{placeholder:'Light plating wear at lug tips, clean dial, new crystal…'}));
+        add('market','Publish','Where are you listing it?','Choose the marketplace where you intend to publish.',()=>choice('platform',platforms),()=>'',{choice:true});
+        add('price','Publish','What is your asking price?','Use the recorded target or change it for this marketplace.',()=>numberField('Asking price ($)','target')+panel('Investment',summary([['Cost to date',money(Number(w.buyCost||0)+Number(w.partsCost||0))]])),positive('target',.01));
+        add('copy','Copy','Review the listing draft.','A factual starting description is generated for you. Modify it before posting.',()=>field('Listing title','title')+field('Description','description','textarea')+'<div class="guide-actions">'+button('generate','Regenerate from watch data')+button('copy','Copy title & description')+'</div>',()=>d.title.trim()&&d.description.trim()?'':'Enter both a title and description.');
+        add('final','Finish','Have you actually published the listing?','No listing is posted by this app. Select the appropriate outcome.',()=>panel('Readiness',readiness(w).map(([ok,l])=>'<p class="'+(ok?'flow-ok':'flow-warn')+'">'+(ok?'✓ ':'○ ')+esc(l)+'</p>').join(''))+choice('confirm',readiness(w).every(([ok])=>ok)?[['true','Yes — mark as Listed','I personally posted it on the selected marketplace.'],['false','Save draft only','I have not published it yet.']]:[['false','Save draft only','Testing, final photo or listing details are missing.']]),()=>d.confirm&&readiness(w).some(([ok])=>!ok)?'Complete the readiness checks first.':'',{choice:true,next:'Save listing'});
+      }
+      if(kind==='sale'&&w){
+        add('market','Sale','Where did the watch sell?','The platform is recorded in the sales ledger.',()=>choice('platform',platforms),()=>'',{choice:true});
+        add('gross','Sale','How much did it sell for?','Enter gross proceeds attributable to you, excluding sales tax collected by the platform.',()=>numberField('Gross sale ($)','gross'),positive('gross',.01));
+        add('deduction-mode','Sale','Do you know the actual payout amount?','Use the payout amount directly or enter actual fees and deductions.',()=>choice('deductionMode',[['net','Yes — I know the net amount','The app will calculate the total deducted.'],['itemized','I know the individual deductions','Enter actual fees, postage and other deductions.'],['none','No deductions','Cash/local sale or no selling costs.']]),answers('deductionMode'),{choice:true});
+        if(d.deductionMode==='net')add('net','Sale','What net amount are you receiving?','The difference from gross becomes other deductions.',()=>numberField('Net payout ($)','netKnown'),()=>validNum('netKnown',{required:true,max:n('gross')})?'':'Enter a net amount between zero and gross.');
+        if(d.deductionMode==='itemized')add('deductions','Sale','What was deducted from your proceeds?','Only include amounts paid by you; don’t double-count tax or shipping.',()=>grid(numberField('Fees ($)','fees'),numberField('Shipping ($)','shipping'),numberField('Other ($)','other'))+'<div id="flowLive" class="guide-callout">'+salesSummary()+'</div>',()=>['fees','shipping','other'].every(k=>validNum(k))&&n('fees')+n('shipping')+n('other')<=n('gross')?'':'Deductions must be nonnegative and no greater than gross.');
+        add('payout','Payout','Has the money arrived in Found?','A pending payout will be tracked separately; it won’t increase the recorded bank balance yet.',()=>yesNo('paid','Yes — received','No — pending'),()=>'',{choice:true});
+        add('sale-date','Sale','When did it sell?','Add the order number if you have one for reconciliation.',()=>field('Sale date','date','date')+field('Order / receipt ID (optional)','orderRef'),required('date'));
+        add('sale-confirm','Review','Does this sale look right?','Confirm once to record the order, realized profit, and mark the watch Sold.',()=>'<div class="guide-result"><span>REALIZED PROFIT</span><strong>'+money(n('gross')-n('fees')-n('shipping')-n('other')-Number(w.buyCost||0)-Number(w.partsCost||0))+'</strong></div>'+panel(w.model,salesSummary()),()=>'',{next:'Record completed sale'});
+      }
+      if(kind==='expense'){
+        add('expense-category','Expense','What did you spend money on?','Choose a general business expense. Do not enter a watch cost twice.',()=>choice('category',['Parts / supplies','Shipping','Tools','Marketplace fee','Other']),()=>'',{choice:true});
+        add('expense-amount','Expense','How much did you spend?','Enter the actual transaction amount.',()=>numberField('Amount ($)','amount'),positive('amount',.01));
+        add('expense-details','Expense','What was the expense for?','Add a useful description and the transaction date.',()=>field('Description','label','text',{placeholder:'Crystal assortment, tools, shipping supplies…'})+field('Date','date','date'),()=>d.label.trim()&&d.date?'':'Enter a description and date.');
+        add('expense-review','Review','Record this expense?','This deducts the amount from the tracked Found balance.',()=>panel('Expense summary',summary([['Category',d.category],['Description',d.label],['Amount',money(n('amount'))],['Date',d.date]])),()=>'',{next:'Record expense'});
+      }
+      return q;
     }
+    function guideAdvance(){
+      if(!flow||flow.loadingPhoto)return;
+      const plan=questionPlan(),step=plan[flow.step];if(!step)return;
+      const err=step.validate();if(err){flowError(err);return;}
+      if(step.id==='net'){flow.d.fees=0;flow.d.shipping=0;flow.d.other=n('gross')-n('netKnown');}
+      if(step.id==='deduction-mode'&&flow.d.deductionMode!=='itemized'){flow.d.fees=0;flow.d.shipping=0;flow.d.other=0;}
+      if(step.id==='disclose'&&(!flow.d.description.trim()||flow.d.description===flow.d.generatedCopy)){flow.d.description=listingCopy();flow.d.generatedCopy=flow.d.description;}
+      if(step.id==='sale-confirm')flow.d.confirm=true;
+      if(flow.step===plan.length-1){
+        const d=flow.d,w=currentWatch();
+        if(['restoration','timing','listing','sale'].includes(flow.kind)&&(!w||w.stage==='Sold')){flowError('This watch is no longer available.');return;}
+        if(flow.kind==='sale'&&(!validNum('gross',{required:true,min:.01})||n('fees')+n('shipping')+n('other')>n('gross')||!d.date)){flowError('Review the transaction amounts and date.');return;}
+        if(flow.kind==='timing'&&d.decision==='Approve'&&d.movementType!=='Quartz'&&(Math.abs(timingStats().mean)>n('tolerance')||timingStats().spread>n('spreadLimit'))&&!d.testNotes.trim()){flowError('Document the exception before approving.');return;}
+        finishFlow();return;
+      }
+      flow.step++;persistDraft();renderFlow();
+    }
+    function renderFlow(){
+      if(!flow)return;const {kind,d}=flow,w=currentWatch();
+      const plan=questionPlan();const s=Math.min(flow.step,Math.max(0,plan.length-1));flow.step=s;
+      const step=plan[s];$('flowTitle').textContent=kind==='done'?'Saved successfully':flowNames[kind][0];
+      $('flowSub').textContent=w?.model|| (kind==='hub'?'Choose the outcome you want to achieve.':'Guided workshop workflow');
+      $('flowProgress').hidden=!step;
+      $('flowBack').hidden=kind==='hub'||kind==='done';$('flowNext').hidden=!step||!!step.choice;
+      $('flowBack').textContent=s===0?'Close':'← Back';
+      $('flowNext').disabled=!!flow.loadingPhoto;
+      $('flowStepNote').textContent=step?step.group+' · '+(s+1)+' / '+plan.length:'';
+      $('flowNext').textContent=step?.next||(s===plan.length-1?'Save':'Continue →');
+      if(step)$('flowProgress').innerHTML='<div class="guide-progress-track"><div style="width:'+Math.round((s+1)/plan.length*100)+'%"></div></div><span>'+esc(step.group.toUpperCase())+'</span>';
+      flowError('');
+      let h='';
+      if(kind==='hub'){
+        h='<div class="guide-question"><h3>What would you like to do?</h3><p>Pick a workflow. Each one walks you through the decisions and only asks what applies.</p></div><div class="guide-options">'+[['intake','Add a watch','Identify, assess purchase and cost.'],['restoration','Work on a watch','Diagnose, service, or record parts needed.'],['timing','Test a watch','Guided mechanical or quartz test.'],['listing','Prepare a listing','Readiness checks, photos and copy.'],['sale','Record a sale','Actual gross, net, profit and payout.'],['expense','Record expense','Amount, purpose and date.']].map(([k,t,desc])=>'<button class="guide-option" data-action="'+k+'"><span class="guide-dot">→</span><span><strong>'+t+'</strong><small>'+desc+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
+      }else if(kind==='done'){
+        h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+(d.next?'<button class="guide-option" data-action="next-workflow"><span class="guide-dot">→</span><span><strong>'+esc(d.nextLabel)+'</strong><small>Continue with the same watch, no re-selection.</small></span><span class="guide-arrow">›</span></button>':'')+'<button class="guide-option" data-action="finish-close"><span class="guide-dot">✓</span><span><strong>Done</strong><small>Return to your dashboard / record list.</small></span><span class="guide-arrow">›</span></button></div>';
+      }else if(step){
+        h='<div class="guide-question"><h3>'+esc(step.prompt)+'</h3><p>'+esc(step.help)+'</p></div><div class="guide-content">'+step.body()+'</div>';
+        if(kind==='intake'&&s===0)h+='<div class="guide-actions">'+button('reset-intake','Discard saved draft / start over')+'</div>';
+      }
+      $('flowBody').innerHTML=h;$('flowBody').scrollTop=0;
+    }
+    function validateStep(){return questionPlan()[flow?.step]?.validate()||'';}
+
     function finishFlow(){
       const {kind,d}=flow,w=currentWatch();
       const before=JSON.stringify(state);
@@ -910,7 +1043,11 @@
       }
       if(!saveState()){state=JSON.parse(before);flowError('Save failed. Your wizard is still open. Free storage or export a backup and try again.');return;}
       if(kind==='intake'){try{localStorage.removeItem(draftKey)}catch(e){}}
-      flow=null;closeFlow(true);renderAll();switchTab(dest);toast(msg);
+      const savedWatch=kind==='intake'?state.watches[0]:w;
+      const next=kind==='intake'?'restoration':kind==='restoration'&&d.ready?'timing':kind==='timing'&&d.decision==='Approve'?'listing':kind==='listing'&&d.confirm?'sale':null;
+      const nextLabel=next==='restoration'?'Start bench assessment':next==='timing'?'Start testing this watch':next==='listing'?'Prepare the listing':next==='sale'?'Record the sale when it sells':'';
+      renderAll();switchTab(dest);toast(msg);
+      flow={kind:'done',step:0,d:{message:msg,detail:kind==='sale'?'Profit: '+money(state.orders[0].profit):kind==='restoration'&&!d.ready?'The watch remains on the bench.':savedWatch?.model||'The financial record has been saved.',next,nextLabel,watchId:savedWatch?.id||''},dirty:false,serial:++flowSerial};renderFlow();
     }
     function refreshLive(){const l=$('flowLive');if(l)l.innerHTML=flow.kind==='sale'?salesSummary():costSummary();}
     function bindFlows(){
@@ -925,13 +1062,14 @@
       }));
       $('flowClose').addEventListener('click',()=>closeFlow());
       $('flowBack').addEventListener('click',()=>{if(!flow)return;if(flow.step===0)closeFlow();else{flow.step--;persistDraft();renderFlow();}});
-      $('flowNext').addEventListener('click',()=>{if(!flow||flow.loadingPhoto)return;const err=validateStep();if(err){flowError(err);return;}if(flow.step===flowNames[flow.kind][1].length-1)finishFlow();else{flow.step++;persistDraft();renderFlow();}});
+      $('flowNext').addEventListener('click',()=>{guideAdvance();});
       $('flowBody').addEventListener('input',e=>{
         if(!flow)return;const t=e.target;
         if(t.dataset.key){flow.d[t.dataset.key]=t.type==='checkbox'?t.checked:t.value;flow.dirty=true;persistDraft();refreshLive();}
         if(t.dataset.rate!==undefined){flow.d.rates[Number(t.dataset.rate)]=t.value;flow.dirty=true;}
         if(t.dataset.task!==undefined){flow.d.tasks[Number(t.dataset.task)]=t.value;flow.dirty=true;}
-        if(flow.kind!=='intake')flowError('');
+        if(!flow.loadingPhoto)flowError('');
+        if($('timingReview')&&flow.kind==='timing'&&flow.d.rates.every(v=>v!=='')){const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');$('timingReview').textContent=pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.';$('timingReview').classList.toggle('pass',pass);}
       });
       $('flowBody').addEventListener('change',e=>{
         if(!flow)return;const t=e.target;
@@ -939,24 +1077,44 @@
         if(t.dataset.photo&&t.files[0]){const serial=flow.serial,k=t.dataset.photo;flow.loadingPhoto=true;$('flowNext').disabled=true;t.disabled=true;compressImg(t.files[0],u=>{if(flow?.serial!==serial)return;flow.loadingPhoto=false;flow.d.photos[k]=u;flow.dirty=true;persistDraft();renderFlow();},()=>{if(flow?.serial!==serial)return;flow.loadingPhoto=false;$('flowNext').disabled=false;t.disabled=false;flowError('Unable to read that image. Try a JPEG or PNG.');});}
       });
       $('flowBody').addEventListener('click',async e=>{
-        const a=e.target.closest('[data-action]')?.dataset.action;if(!a||!flow)return;
+        if(!flow||flow.loadingPhoto)return;
+        const pick=e.target.closest('[data-watch]');
+        if(pick){const id=pick.dataset.watch;if(id!==flow.d.watchId){flow.d.watchId=id;initializeWatch();flow.dirty=true;}guideAdvance();return;}
+        const task=e.target.closest('[data-task-answer]');
+        if(task){flow.d.tasks[Number(task.dataset.taskAnswer)]=task.dataset.value;flow.dirty=true;guideAdvance();return;}
+        const ans=e.target.closest('[data-answer]');
+        if(ans){
+          const k=ans.dataset.answer,v=ans.dataset.value;
+          const bool=['ready','quartzRunning','quartzSet','quartzObserved','draftOnly','paid','confirm'].includes(k);
+          const previous=flow.d[k];flow.d[k]=bool?v==='true':v;
+          if(k==='movementType'&&flow.kind==='timing'&&previous!==v){flow.d.rates=Array(6).fill('');flow.d.decision='';flow.d.testNotes='';flow.d.quartzRunning=false;flow.d.quartzSet=false;flow.d.quartzObserved=false;flow.d.observation='';}
+          if(k==='workMode'&&previous!==v)flow.d.ready=false;
+          if(k==='category'&&v==='Parts / donor'){flow.d.target='';flow.d.parts='0';}
+          flow.dirty=true;persistDraft();guideAdvance();return;
+        }
+        const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
+        if(a==='finish-close'){closeFlow(true);return;}
+        if(a==='next-workflow'){const {next,watchId}=flow.d;openFlow(next,watchId);return;}
+        if(a==='jump-timing'){const id=flow.d.watchId;if(flow.dirty&&!confirm('Leave the listing wizard and run a test? Unsaved listing edits will be discarded.'))return;openFlow('timing',id);return;}
+        if(a==='decode-next'){
+          const dec=decodeCode(flow.d.code);
+          if(!dec){flowError('This code does not match the common 5+3+2 pattern. Continue without decoding to enter details manually.');return;}
+          for(const k of ['modelRef','caliber','year'])if(!flow.d[k])flow.d[k]=dec[k];
+          if(!flow.d.model)flow.d.model=dec.year+' Timex ('+dec.caliber+')';flow.dirty=true;persistDraft();guideAdvance();return;
+        }
+
         if(flowNames[a]){openFlow(a);return;}
         if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){try{localStorage.removeItem(draftKey)}catch(e){}openFlow('intake');}return;}
         if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.dirty=true;persistDraft();renderFlow();return;}
-        if(a==='decode'){
-          const dec=decodeCode(flow.d.code);if(!dec){flowError('This does not match the common 5+3+2 Timex pattern. Enter the reference and caliber manually.');return;}
-          for(const k of ['modelRef','caliber','year'])if(!flow.d[k])flow.d[k]=dec[k];
-          if(!flow.d.model)flow.d.model=dec.year+' Timex ('+dec.caliber+')';flow.dirty=true;persistDraft();renderFlow();$('flowIdNote').textContent='Candidate: model '+dec.modelRef+' · '+dec.caliber+' · '+dec.year+'. Verify against the actual movement and dial.';
-        }
         if(a==='identify'){
           if(!getKey('se_gemini_key')||!flow.d.photos.found){flowError('Add an as-found photo and configure Gemini in Accounts first.');return;}
           const serial=flow.serial;$('flowIdNote').textContent='Requesting an unverified suggestion…';
-          try{const txt=await callGemini('Suggest a vintage watch identification only if visible. Return JSON with model, caliber, year; use empty strings when uncertain. Do not invent details.',flow.d.photos.found);const j=JSON.parse(txt.match(/\{[\s\S]*\}/)[0]);if(flow?.serial!==serial||flow.step!==0)return;for(const k of ['model','caliber','year'])if(!flow.d[k]&&j[k])flow.d[k]=String(j[k]);flow.dirty=true;persistDraft();renderFlow();$('flowIdNote').textContent='Unverified AI suggestion: '+String(j.model||'unknown')+' · '+String(j.caliber||'unknown')+' · '+String(j.year||'unknown')+'. Check visible markings.';}catch(e){if(flow?.serial===serial)flowError('Gemini request failed. Verify the key or enter details manually.');}
+          try{const txt=await callGemini('Suggest a vintage watch identification only if visible. Return JSON with model, caliber, year; use empty strings when uncertain. Do not invent details.',flow.d.photos.found);const j=JSON.parse(txt.match(/\{[\s\S]*\}/)[0]);if(flow?.serial!==serial||questionPlan()[flow.step]?.id!=='photo-id')return;for(const k of ['model','caliber','year'])if(!flow.d[k]&&j[k])flow.d[k]=String(j[k]);flow.dirty=true;persistDraft();renderFlow();$('flowIdNote').textContent='Unverified AI suggestion: '+String(j.model||'unknown')+' · '+String(j.caliber||'unknown')+' · '+String(j.year||'unknown')+'. Check visible markings.';}catch(e){if(flow?.serial===serial)flowError('Gemini request failed. Verify the key or enter details manually.');}
         }
         if(a==='generate'){if(flow.d.description.trim()&&!confirm('Replace your current description with a fresh factual draft?'))return;flow.d.description=listingCopy();flow.dirty=true;renderFlow();}
         if(a==='copy'){const txt=flow.d.title+'\n\n'+flow.d.description;try{await navigator.clipboard.writeText(txt);toast('Listing text copied');}catch(e){flowError('Clipboard unavailable here. Select and copy the title and description fields manually.');}}
       });
-      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&flow)closeFlow();});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&flow)closeFlow();if(e.key==='Enter'&&flow&&e.target.matches?.('#flowBody input:not([type=file])')&&!$('flowNext').hidden){e.preventDefault();guideAdvance();}});
     }
 
     document.addEventListener('DOMContentLoaded', () => {
