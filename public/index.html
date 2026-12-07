@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Second Era" />
+  <meta name="theme-color" content="#151a20" />
+  <title>Second Era — Watch Business &amp; Restoration Wizard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #151a20;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+    body.light-mode {
+      background-color: #f4f2ec;
+      color: #1c1917;
+    }
+    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input, select, textarea { font-size: 16px !important; }
+    @media (min-width: 640px) { input, select, textarea { font-size: 14px !important; } }
+
+    .se-card {
+      background-color: #1d242d;
+      border: 1px solid #2b3543;
+    }
+    body.light-mode .se-card {
+      background-color: #ffffff;
+      border: 1px solid #e5e0d5;
+    }
+    .se-subcard {
+      background-color: #151a20;
+      border: 1px solid #2b3543;
+    }
+    body.light-mode .se-subcard {
+      background-color: #f8f6f1;
+      border: 1px solid #e5e0d5;
+    }
+    .se-input {
+      background-color: #151a20;
+      border: 1px solid #334155;
+      color: #f8fafc;
+    }
+    body.light-mode .se-input {
+      background-color: #ffffff;
+      border: 1px solid #d6d3cd;
+      color: #1c1917;
+    }
+    .se-muted { color: #94a3b8; }
+    body.light-mode .se-muted { color: #57534e; }
+      /* Focused workshop wizard: responsive shell, fixed controls, accessible contrast */
+    [hidden]{display:none!important}
+    .flow-overlay{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,8,13,.78);backdrop-filter:blur(5px)}
+    .flow-shell{width:min(100%,680px);max-height:92dvh;border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px #0006}
+    .flow-header{padding:20px 22px 15px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+    .flow-kicker{font-size:10px;letter-spacing:.16em;color:#dca757;font-weight:700}
+    .flow-header h2{font-size:23px;line-height:1.2;font-weight:750;margin:6px 0 4px}
+    .flow-header p{font-size:12px;margin:0}
+    .flow-icon{border:1px solid #66708566;border-radius:12px;width:36px;height:36px;font-size:23px;line-height:1;background:transparent;color:inherit;flex:none}
+    .flow-progress{display:flex;gap:5px;padding:0 22px 14px;flex:none}
+    .flow-progress span{flex:1;min-width:0;border-top:3px solid #66708555;padding-top:6px;font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .flow-progress .done{border-color:#b78b48;color:#dca757}
+    .flow-progress .active{border-color:#f4b85f;color:inherit;font-weight:700}
+    .flow-body{overflow:auto;overscroll-behavior:contain;padding:2px 22px 20px;min-height:0}
+    .flow-body h3{font-size:19px;font-weight:700;margin:0 0 5px}
+    .flow-body p{font-size:13px;line-height:1.5;margin:0 0 12px}
+    .flow-body label.field{display:grid;gap:5px;font-size:12px;font-weight:600;min-width:0}
+    .flow-body .field input,.flow-body .field select,.flow-body .field textarea{width:100%;min-width:0;border-radius:10px;padding:11px;border:1px solid #64748b66;background:#0d141d70;color:inherit;box-sizing:border-box}
+    body.light-mode .flow-body .field input,body.light-mode .flow-body .field select,body.light-mode .flow-body .field textarea{background:#fff;border-color:#d6d3cd}
+    .flow-body select option{color:#111;background:#fff}
+    .flow-body .field textarea{resize:vertical;min-height:80px}
+    .flow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+    .flow-wide{grid-column:1/-1}
+    .flow-panel{border:1px solid #64748b55;border-radius:15px;padding:14px;margin:12px 0;background:#64748b0c}
+    .flow-panel h4{font-size:13px;font-weight:700;margin:0 0 8px}
+    .flow-panel p{margin:5px 0}
+    .flow-summary{display:grid;grid-template-columns:1fr auto;gap:9px;font-size:13px;align-items:center}
+    .flow-summary b{text-align:right;overflow-wrap:anywhere}
+    .flow-btn{font:inherit;font-size:12px;font-weight:700;border-radius:11px;padding:11px 13px;border:1px solid #64748b55;cursor:pointer;white-space:normal}
+    .flow-btn.primary{background:#bd761b;color:white;border-color:#bd761b}
+    .flow-btn.secondary{background:transparent;color:inherit}
+    .flow-btn:disabled{opacity:.45;cursor:not-allowed}
+    .flow-btn:focus-visible,.flow-icon:focus-visible,.flow-body :focus-visible{outline:2px solid #e5a84d;outline-offset:3px}
+    .flow-footer{padding:12px 22px 16px;border-top:1px solid #64748b44;display:flex;align-items:center;gap:12px;justify-content:space-between;flex:none}
+    .flow-footer span{font-size:11px;text-align:center}
+    .flow-error{margin:0 22px 8px;padding:10px;border:1px solid #ef444466;color:#fca5a5;border-radius:10px;font-size:12px}
+    body.light-mode .flow-error{color:#991b1b}
+    .flow-photo{border:1px dashed #64748b88;border-radius:12px;padding:10px;display:flex;align-items:center;gap:12px}
+    .flow-photo img{width:70px;height:70px;object-fit:cover;border-radius:8px}
+    .flow-photo input{max-width:100%}
+    .flow-photo strong{font-size:12px}
+    .flow-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .flow-choice{text-align:left;padding:15px;border:1px solid #64748b55;border-radius:13px;background:transparent;color:inherit;cursor:pointer}
+    .flow-choice strong{display:block;font-size:14px;margin-bottom:5px}
+    .flow-choice small{display:block;font-size:12px;line-height:1.4;color:#94a3b8}
+    body.light-mode .flow-choice small{color:#57534e}
+    .flow-task{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-bottom:1px solid #64748b33}
+    .flow-task strong{font-size:13px}
+    .flow-task select{color:inherit;background:transparent;border:1px solid #64748b66;padding:7px;border-radius:8px}
+    .flow-stat{font-size:25px;font-weight:750;letter-spacing:-.025em}
+    .flow-ok{color:#16a34a;font-weight:700}
+    .flow-warn{color:#d59538;font-weight:700}
+    .flow-check{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.4;margin:10px 0}
+    .flow-check input{margin-top:3px;accent-color:#bd761b}
+    @media(max-width:520px){.flow-overlay{padding:0;align-items:flex-end}.flow-shell{width:100%;max-height:94dvh;border-radius:22px 22px 0 0}.flow-header{padding:16px}.flow-progress{padding:0 16px 12px}.flow-body{padding:2px 16px 16px}.flow-footer{padding:12px 16px max(12px,env(safe-area-inset-bottom))}.flow-error{margin:0 16px 8px}.flow-header h2{font-size:20px}.flow-grid{gap:10px}.flow-progress span{font-size:9px}}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-[#11161b]/95 backdrop-blur-md text-slate-100 sticky top-0 z-30 border-b border-slate-800 safe-top">
+    <div class="max-w-2xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-amber-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">S</div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-bold tracking-tight leading-none">Second Era</h1>
+            <span id="cloudBadge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-amber-300 border border-slate-700">Local</span>
+          </div>
+          <p id="headerBreadcrumb" class="text-[11px] text-slate-400 mt-0.5">Overview · Workshop</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="themeToggleBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" aria-label="Toggle Theme">
+          <i data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+        <button type="button" id="openWizardBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition inline-flex items-center gap-1 shadow-sm">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span>Wizard</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-2xl w-full mx-auto px-3.5 py-4 space-y-4">
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-4">
+      <!-- Profit Goal Card -->
+      <div class="se-card rounded-2xl p-4 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider se-muted font-semibold">Profit Goal Progress</p>
+            <p id="ovGoalText" class="text-lg font-bold mt-0.5">$0 / $500</p>
+          </div>
+          <span id="ovGoalPct" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800/70 rounded-full overflow-hidden">
+          <div id="ovGoalBar" class="h-full bg-amber-500 rounded-full transition-all" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- 4 Business KPIs -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Found Bank Balance</p>
+          <p id="ovBank" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
+        </div>
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Pending Payouts</p>
+          <p id="ovPending" class="text-xl font-bold text-amber-400 mt-0.5">$0.00</p>
+        </div>
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Active Watches</p>
+          <p id="ovActive" class="text-xl font-bold mt-0.5">0</p>
+        </div>
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Realized Sales Profit</p>
+          <p id="ovProfit" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
+        </div>
+      </div>
+
+      <!-- Quick Wizards Grid -->
+      <div class="se-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider se-muted">Quick Wizards</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="ovIntakeBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="wand-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Intake Wizard</div>
+              <div class="text-[10px] se-muted">Identify, assess &amp; plan</div>
+            </div>
+          </button>
+          <button type="button" id="ovTimegraphBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="activity" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Blind Timegraph</div>
+              <div class="text-[10px] se-muted">Guided 6-position test</div>
+            </div>
+          </button>
+          <button type="button" id="ovSaleBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Record Sale</div>
+              <div class="text-[10px] se-muted">Fees, profit &amp; payout</div>
+            </div>
+          </button>
+          <button type="button" id="ovRestorationBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="wrench" class="w-4 h-4 text-amber-400 shrink-0"></i><div><div class="text-xs font-bold">Restoration</div><div class="text-[10px] se-muted">Bench work &amp; parts</div></div></button>
+          <button type="button" id="ovListingBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="tag" class="w-4 h-4 text-emerald-400 shrink-0"></i><div><div class="text-xs font-bold">Listing Wizard</div><div class="text-[10px] se-muted">Final checks &amp; copy</div></div></button>
+          <button type="button" id="ovAccountsBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="link" class="w-4 h-4 text-purple-400 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Accounts &amp; Sync</div>
+              <div class="text-[10px] se-muted">Gemini, Supabase, etc.</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Activity Log -->
+      <div class="se-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider se-muted">Recent Activity</p>
+        <div id="ovActivity" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTORY -->
+    <section id="tab-inventory" class="hidden space-y-3">
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="invSearch" type="text" placeholder="Search watch, dial code, caliber..." class="se-input w-full pl-10 pr-4 py-2.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+      </div>
+      <div id="invFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-stage="All" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white">All</button>
+        <button type="button" data-stage="Sourced" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Sourced</button>
+        <button type="button" data-stage="Bench" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Bench</button>
+        <button type="button" data-stage="Testing" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Testing</button>
+        <button type="button" data-stage="Listed" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Listed</button>
+        <button type="button" data-stage="Sold" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Sold</button>
+      </div>
+      <button type="button" id="invNew" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Add watch</button><div id="invList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: ORDERS -->
+    <section id="tab-orders" class="hidden space-y-3">
+      <div class="se-card rounded-2xl p-4 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Orders &amp; Incoming Lots</h2>
+          <p class="text-xs se-muted">Track sales, shipments, and payouts.</p>
+        </div>
+        <button type="button" id="ordNewSaleBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold shrink-0">+ Log Sale</button>
+      </div>
+      <div id="ordersList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 4: FINANCES -->
+    <section id="tab-finances" class="hidden space-y-3.5">
+      <div class="se-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">Finances &amp; Goal</h2>
+          <button type="button" id="finExpenseBtn" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">+ Log Expense</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="se-subcard p-3 rounded-xl">
+            <div class="se-muted">Found Bank Balance</div>
+            <div id="finBank" class="text-lg font-bold text-emerald-400 mt-0.5">$0.00</div>
+          </div>
+          <div class="se-subcard p-3 rounded-xl">
+            <div class="se-muted">Total Expenses</div>
+            <div id="finExp" class="text-lg font-bold text-rose-400 mt-0.5">$0.00</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <label class="text-xs se-muted shrink-0">Profit Goal ($):</label>
+          <input id="finGoalInput" type="number" min="50" step="50" class="se-input flex-1 px-3 py-1.5 rounded-xl text-xs" />
+          <button type="button" id="finGoalSaveBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">Set</button>
+        </div>
+      </div>
+      <div id="ledgerList" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB 5: ACCOUNTS & SYNC -->
+    <section id="tab-accounts" class="hidden space-y-3.5">
+      <!-- Live Browser Connections -->
+      <div class="se-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold">Live Cloud &amp; AI Accounts</h2>
+            <p class="text-[11px] se-muted">Connect directly from Safari / GitHub Pages.</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Live CORS</span>
+        </div>
+
+        <!-- Gemini AI -->
+        <div class="se-subcard p-3 rounded-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i> Gemini AI</span>
+            <span id="accGeminiStatus" class="text-[10px] font-semibold text-amber-400">Offline Smart Mode</span>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="accGeminiKey" type="password" placeholder="Paste Gemini API Key (AIza...)" class="se-input flex-1 px-2.5 py-1.5 rounded-lg text-xs font-mono" />
+            <button type="button" id="accGeminiSave" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Connect</button>
+          </div>
+        </div>
+
+        <!-- Supabase Sync -->
+        <div class="se-subcard p-3 rounded-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i> Supabase Cloud Sync</span>
+            <span id="accSupaStatus" class="text-[10px] font-semibold se-muted">Not configured</span>
+          </div>
+          <input id="accSupaUrl" type="url" placeholder="https://xxxx.supabase.co" class="se-input w-full px-2.5 py-1.5 rounded-lg text-xs font-mono" />
+          <input id="accSupaKey" type="password" placeholder="Supabase Anon Public Key" class="se-input w-full px-2.5 py-1.5 rounded-lg text-xs font-mono" />
+          <div class="flex gap-2">
+            <button type="button" id="accSupaSave" class="flex-1 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">Save Keys</button>
+            <button type="button" id="accSupaPush" class="flex-1 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Push Sync</button>
+            <button type="button" id="accSupaPull" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Pull Sync</button>
+          </div>
+          <p class="text-[10px] se-muted">Requires a table <code class="font-mono">second_era_state</code> with columns <code class="font-mono">id (text pk)</code> and <code class="font-mono">payload (jsonb)</code>.</p>
+        </div>
+      </div>
+
+      <!-- Marketplace & Bank Connectors -->
+      <div class="se-card rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">Marketplace &amp; Bank Accounts</h2>
+          <p class="text-[11px] se-muted">Static browser apps cannot hold OAuth secrets for eBay/Vinted/Whatnot/Found directly—use Quick-Action Sync here until paired with a backend.</p>
+        </div>
+        <div id="providerList" class="space-y-2"></div>
+      </div>
+
+      <!-- JSON Backup -->
+      <div class="se-card rounded-2xl p-4 flex gap-2">
+        <button type="button" id="exportJsonBtn" class="flex-1 py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Export JSON</button>
+        <label class="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold text-center cursor-pointer">
+          Import JSON
+          <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Tab Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#11161b]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
+    <div class="max-w-2xl mx-auto grid grid-cols-5 px-1 pt-1.5">
+      <button type="button" data-tab="overview" class="b-tab flex flex-col items-center py-1 text-amber-400">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Overview</span>
+      </button>
+      <button type="button" data-tab="inventory" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="watch" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Inventory</span>
+      </button>
+      <button type="button" data-tab="orders" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Orders</span>
+      </button>
+      <button type="button" data-tab="finances" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="landmark" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Finances</span>
+      </button>
+      <button type="button" data-tab="accounts" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="plug" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Accounts</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Guided workshop workflows -->
+  <div id="flowModal" class="flow-overlay" hidden>
+    <section class="flow-shell se-card" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
+      <header class="flow-header">
+        <div><div class="flow-kicker">SECOND ERA / WORKSHOP</div><h2 id="flowTitle" tabindex="-1"></h2><p id="flowSub" class="se-muted"></p></div>
+        <button type="button" id="flowClose" class="flow-icon" aria-label="Close wizard">×</button>
+      </header>
+      <div id="flowProgress" class="flow-progress"></div>
+      <div id="flowBody" class="flow-body"></div>
+      <div id="flowError" class="flow-error" role="alert" hidden></div>
+      <footer class="flow-footer">
+        <button type="button" class="flow-btn secondary" id="flowBack">Back</button>
+        <span id="flowStepNote" class="se-muted"></span>
+        <button type="button" class="flow-btn primary" id="flowNext">Continue →</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- WATCH DETAIL & PHOTO SHARPENING MODAL -->
+  <div id="watchModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="se-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="wmTitle" class="text-sm font-bold">Watch Detail</h3>
+        <button type="button" id="closeWmBtn" class="p-1.5 rounded-full bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input type="hidden" id="wmId" />
+      <div id="wmPhotos" class="grid grid-cols-3 gap-2"></div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="col-span-2"><label class="text-[10px] se-muted">Model</label><input id="wmModel" class="se-input w-full px-3 py-2 rounded-xl" /></div>
+        <div><label class="text-[10px] se-muted">Stage</label><select id="wmStage" class="se-input w-full px-3 py-2 rounded-xl"><option>Sourced</option><option>Bench</option><option>Testing</option><option>Listed</option><option>Sold</option></select></div>
+        <div><label class="text-[10px] se-muted">Target ($)</label><input id="wmPrice" type="number" class="se-input w-full px-3 py-2 rounded-xl" /></div>
+      </div>
+      <div id="wmListingGate" class="p-3 rounded-xl se-subcard text-xs space-y-2"></div>
+      <div id="wmMeta" class="se-subcard p-3 rounded-xl text-xs space-y-1"></div>
+      <div class="grid grid-cols-3 gap-2"><button id="wmRestore" class="flow-btn secondary">Restoration</button><button id="wmTiming" class="flow-btn secondary">Timing</button><button id="wmList" class="flow-btn secondary">Listing</button></div>
+      <div id="wmChecklist" class="grid grid-cols-2 gap-1.5 text-xs"></div>
+      <div class="flex justify-between pt-2 border-t border-slate-700">
+        <button type="button" id="wmDeleteBtn" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-400 text-xs font-semibold">Delete</button>
+        <button type="button" id="wmSaveBtn" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PHOTO SHARPEN STUDIO -->
+  <div id="studioModal" class="fixed inset-0 z-[60] hidden bg-black/85 flex items-center justify-center p-4">
+    <div class="se-card w-full max-w-md rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Photo Sharpen &amp; Clarity</h3>
+        <button type="button" id="closeStudioBtn" class="p-1 rounded-full bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="bg-black rounded-2xl overflow-hidden flex justify-center max-h-56">
+        <canvas id="studioCanvas" class="max-w-full max-h-56 object-contain"></canvas>
+      </div>
+      <div class="space-y-1.5 text-xs">
+        <div class="flex justify-between"><span>Sharpen</span><span id="sSharpVal">0%</span></div>
+        <input id="sSharp" type="range" min="0" max="100" value="50" class="s-sl w-full accent-amber-500" />
+        <div class="flex justify-between"><span>Contrast</span><span id="sContVal">0</span></div>
+        <input id="sCont" type="range" min="-30" max="40" value="15" class="s-sl w-full accent-amber-500" />
+      </div>
+      <button type="button" id="studioApplyBtn" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Sharpened Photo</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-semibold shadow-lg">
+    <span id="toastMsg">Done</span>
+  </div>
+
+  <script>
+    const STEPS = ['Case cleaned', 'Dial checked', 'Movement cleaned', 'Movement lubricated', 'Mainspring / power checked', 'Crystal serviced', 'Timing approved', 'Strap & final photos'];
+    const STORE_KEY = 'second_era_wizard_pwa_v1';
+    let state = {
+      goal: 500,
+      bankBalance: 0,
+      watches: [
+        { id: 'w1', model: '1972 Timex Viscount (Test)', code: '26550 02572', caliber: 'M25', year: 1972, stage: 'Testing', buyCost: 15, partsCost: 10, targetPrice: 95, platform: 'eBay', sizing: '18mm / 31.2mm', timingApproved: false, avgRate: null, draftText: '', checklist: [true, true, true, true, true, true, false, false], photos: { found: '', movement: '', finished: '' }, notes: 'Sample bench watch' }
+      ],
+      orders: [],
+      ledger: [],
+      providers: { eBay: true, Vinted: true, Whatnot: false, Found: true }
+    };
+
+    let activeTab = 'overview';
+    let invFilter = 'All';
+    let studioKey = '';
+    let studioImg = null;
+    let wmPhotos = {};
+    let wmChecks = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; } catch (e) { toast('Storage full or unavailable — export a backup before closing.'); return false; }
+    }
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+    function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function getKey(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function setKey(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+    async function callGemini(prompt, imgData = null) {
+      const key = getKey('se_gemini_key');
+      if (!key) return null;
+      const parts = [{ text: prompt }];
+      if (imgData && imgData.includes(',')) {
+        const [m, d] = imgData.split(',');
+        parts.push({ inline_data: { mime_type: m.match(/data:(.*?);/)?.[1] || 'image/jpeg', data: d } });
+      }
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }] })
+      });
+      if (!r.ok) throw new Error('Gemini error');
+      const j = await r.json();
+      return j?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    function decodeCode(raw) {
+      const c = (raw || '').trim().replace(/\s+/g, '');
+      // Candidate only: common five-digit model + three-digit movement + two-digit year format.
+      if (!/^\d{10}$/.test(c)) return null;
+      return { modelRef: c.slice(0,5), caliber: 'M' + Number(c.slice(5,8)), year: 1900 + Number(c.slice(8)) };
+    }
+
+    function renderAll() {
+      // Overview
+      const realizedProfit = state.orders.reduce((a, o) => a + (Number(o.profit) || 0), 0);
+      const pending = state.orders.filter(o => !o.paidOut).reduce((a, o) => a + (Number(o.net) || 0), 0);
+      const activeCount = state.watches.filter(w => w.stage !== 'Sold').length;
+      const pct = state.goal > 0 ? Math.min(100, Math.round((realizedProfit / state.goal) * 100)) : 0;
+
+      document.getElementById('ovGoalText').textContent = `$${realizedProfit.toFixed(0)} / $${state.goal}`;
+      document.getElementById('ovGoalPct').textContent = `${pct}%`;
+      document.getElementById('ovGoalBar').style.width = `${pct}%`;
+      document.getElementById('ovBank').textContent = `$${state.bankBalance.toFixed(2)}`;
+      document.getElementById('ovPending').textContent = `$${pending.toFixed(2)}`;
+      document.getElementById('ovActive').textContent = activeCount;
+      document.getElementById('ovProfit').textContent = `$${realizedProfit.toFixed(2)}`;
+
+      document.getElementById('ovActivity').innerHTML = state.ledger.length
+        ? state.ledger.slice(0, 4).map(l => `<div class="flex justify-between se-subcard p-2.5 rounded-xl"><span>${esc(l.label)}</span><b class="${l.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${l.amount >= 0 ? '+' : '-'}$${Math.abs(l.amount).toFixed(2)}</b></div>`).join('')
+        : '<div class="se-muted">No sales or expenses logged yet.</div>';
+
+      // Inventory
+      const q = document.getElementById('invSearch').value.trim().toLowerCase();
+      const filtered = state.watches.filter(w => (invFilter === 'All' || w.stage === invFilter) && (!q || (w.model + w.code + w.caliber).toLowerCase().includes(q)));
+      document.getElementById('invList').innerHTML = filtered.map(w => {
+        const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
+        return `
+          <div data-id="${w.id}" class="inv-card se-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer">
+            ${thumb ? `<img src="${thumb}" class="w-12 h-12 rounded-xl object-cover shrink-0" />` : `<div class="w-12 h-12 rounded-xl se-subcard flex items-center justify-center shrink-0"><i data-lucide="watch" class="w-5 h-5 se-muted"></i></div>`}
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center gap-2">
+                <h3 class="text-sm font-bold truncate">${esc(w.model)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400">${esc(w.stage)}</span>
+              </div>
+              <p class="text-[11px] se-muted font-mono">${esc(w.caliber)} · ${w.functionalApproved ? 'Functional check ✓' : w.timingApproved ? `Timing ${w.avgRate >= 0 ? '+' : ''}${w.avgRate}s/d ✓` : 'Needs testing'}</p>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Orders
+      document.getElementById('ordersList').innerHTML = state.orders.length
+        ? state.orders.map(o => `
+          <div class="se-card rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex justify-between font-bold"><span>${esc(o.model)} (${esc(o.platform)})</span><span class="text-emerald-400">Profit $${o.profit.toFixed(2)}</span></div>
+            <div class="flex justify-between se-muted"><span>Sale $${o.gross} → Net $${o.net}</span><span>${o.paidOut ? 'Paid to Found ✓' : 'Pending Payout'}</span></div>
+            ${!o.paidOut ? `<button type="button" data-payout-id="${o.id}" class="payout-btn w-full py-1.5 rounded-xl bg-emerald-600 text-white font-semibold">Record Payout to Found (+$${o.net})</button>` : ''}
+          </div>`).join('')
+        : '<div class="se-card rounded-2xl p-5 text-center text-xs se-muted">No orders yet. Tap <b>+ Log Sale</b> above.</div>';
+
+      // Finances
+      const expTotal = state.ledger.filter(l => l.amount < 0).reduce((a, l) => a + Math.abs(l.amount), 0);
+      document.getElementById('finBank').textContent = `$${state.bankBalance.toFixed(2)}`;
+      document.getElementById('finExp').textContent = `$${expTotal.toFixed(2)}`;
+      document.getElementById('finGoalInput').value = state.goal;
+      document.getElementById('ledgerList').innerHTML = state.ledger.map(l => `<div class="se-card rounded-xl p-3 flex justify-between text-xs"><span>${esc(l.label)}</span><b class="${l.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${l.amount >= 0 ? '+' : '-'}$${Math.abs(l.amount).toFixed(2)}</b></div>`).join('');
+
+      // Accounts
+      document.getElementById('accGeminiStatus').textContent = getKey('se_gemini_key') ? 'Connected ✓' : 'Offline Smart Mode';
+      document.getElementById('accSupaStatus').textContent = getKey('se_supa_url') && getKey('se_supa_key') ? 'Configured ✓' : 'Not configured';
+      document.getElementById('cloudBadge').textContent = getKey('se_supa_url') ? 'Cloud' : 'Local';
+
+      document.getElementById('providerList').innerHTML = Object.keys(state.providers).map(p => `
+        <div class="se-subcard p-3 rounded-xl flex items-center justify-between text-xs">
+          <div><div class="font-bold">${p}</div><div class="text-[10px] se-muted">${state.providers[p] ? 'Quick-Sync Enabled' : 'Disconnected'}</div></div>
+          <button type="button" data-prov="${p}" class="prov-toggle px-3 py-1.5 rounded-lg ${state.providers[p] ? 'bg-emerald-600/20 text-emerald-400' : 'bg-slate-700 text-slate-300'} font-semibold">${state.providers[p] ? 'Connected' : 'Connect'}</button>
+        </div>`).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['overview', 'inventory', 'orders', 'finances', 'accounts'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.b-tab').forEach(b => {
+        b.className = b.dataset.tab === tab ? 'b-tab flex flex-col items-center py-1 text-amber-400' : 'b-tab flex flex-col items-center py-1 text-slate-400';
+      });
+      document.getElementById('headerBreadcrumb').textContent = tab.charAt(0).toUpperCase() + tab.slice(1) + ' · Workshop';
+    }
+
+    function compressImg(file, cb, fail = () => toast('Unable to read that image')) {
+      const r = new FileReader();
+      r.onerror = fail;
+      r.onload = e => {
+        const img = new Image();
+        img.onerror = fail;
+        img.onload = () => {
+          const s = Math.min(1, 850 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = img.width * s; c.height = img.height * s;
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = e.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function renderStudio() {
+      if (!studioImg) return;
+      const c = document.getElementById('studioCanvas');
+      const ctx = c.getContext('2d');
+      c.width = studioImg.width; c.height = studioImg.height;
+      ctx.drawImage(studioImg, 0, 0);
+      const sharp = Number(document.getElementById('sSharp').value) / 100;
+      const cont = Number(document.getElementById('sCont').value);
+      const fac = (259 * (cont + 255)) / (255 * (259 - cont));
+      const d = ctx.getImageData(0, 0, c.width, c.height);
+      const src = new Uint8ClampedArray(d.data), dst = d.data, w = c.width, h = c.height;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = (y * w + x) * 4;
+          for (let k = 0; k < 3; k++) {
+            let v = src[i + k];
+            if (sharp > 0) {
+              const lap = 5 * v - src[((y - 1) * w + x) * 4 + k] - src[((y + 1) * w + x) * 4 + k] - src[(y * w + x - 1) * 4 + k] - src[(y * w + x + 1) * 4 + k];
+              v = v * (1 - sharp * 0.65) + lap * (sharp * 0.65);
+            }
+            dst[i + k] = Math.max(0, Math.min(255, fac * (v - 128) + 128));
+          }
+        }
+      }
+      ctx.putImageData(d, 0, 0);
+    }
+
+    function openWatchDetail(id) {
+      const w = state.watches.find(x => x.id === id);
+      if (!w) return;
+      document.getElementById('wmId').value = w.id;
+      document.getElementById('wmTitle').textContent = w.model;
+      document.getElementById('wmModel').value = w.model;
+      document.getElementById('wmStage').value = w.stage;
+      document.getElementById('wmPrice').value = w.targetPrice;
+      wmPhotos = { ...(w.photos || { found: '', movement: '', finished: '' }) };
+      wmChecks = [...(w.checklist || Array(8).fill(false))];
+      wmChecks[6] = !!(w.timingApproved || w.functionalApproved);
+
+      const hasPhoto = !!wmPhotos.finished;
+      document.getElementById('wmListingGate').innerHTML = `
+        <div class="font-bold">Listing Readiness Gate</div>
+        <div class="${(w.timingApproved || w.functionalApproved) ? 'text-emerald-400' : 'text-amber-400'}">${w.functionalApproved ? '✓ Quartz functional check approved' : w.timingApproved ? `✓ Timing approved (${w.avgRate >= 0 ? '+' : ''}${w.avgRate} s/day)` : '• Complete timing / functional check'}</div>
+        <div class="${hasPhoto ? 'text-emerald-400' : 'text-amber-400'}">${hasPhoto ? '✓ Finished photo attached' : '• Add a finished watch photo'}</div>
+      `;
+
+      document.getElementById('wmMeta').innerHTML = '<div class="font-bold">Watch record</div><div>Movement: '+esc(w.caliber || 'Unconfirmed')+' · Model ref: '+esc(w.modelRef || 'Unknown')+'</div><div>Cost: $'+(Number(w.buyCost||0)+Number(w.partsCost||0)).toFixed(2)+' · Asking: $'+Number(w.targetPrice||0).toFixed(2)+'</div><div>'+esc(w.sizing || '')+'</div><div>'+esc(w.notes || '')+'</div>';
+      renderWmPhotos();
+      document.getElementById('wmChecklist').innerHTML = STEPS.map((s, i) => `
+        <label class="flex items-center gap-1.5 se-subcard p-2 rounded-xl cursor-pointer">
+          <input type="checkbox" data-i="${i}" class="wm-cb accent-amber-500" ${wmChecks[i] ? 'checked' : ''} ${i===6?'disabled title="Use the timing wizard"':''} />
+          <span class="${wmChecks[i] ? 'line-through se-muted' : ''}">${s}</span>
+        </label>`).join('');
+      document.getElementById('watchModal').classList.remove('hidden');
+    }
+
+    function renderWmPhotos() {
+      document.getElementById('wmPhotos').innerHTML = ['found', 'movement', 'finished'].map(k => `
+        <div class="space-y-1">
+          <label class="aspect-square rounded-xl border border-dashed border-slate-600 se-subcard flex flex-col items-center justify-center overflow-hidden cursor-pointer">
+            ${wmPhotos[k] ? `<img src="${wmPhotos[k]}" class="w-full h-full object-cover" />` : `<span class="text-[10px] se-muted capitalize">${k}</span>`}
+            <input type="file" accept="image/*" capture="environment" data-k="${k}" class="wm-photo-in hidden" />
+          </label>
+          ${wmPhotos[k] ? `<button type="button" data-sk="${k}" class="wm-sharp w-full py-1 rounded-lg bg-amber-600 text-white text-[10px] font-semibold">Sharpen</button>` : ''}
+        </div>`).join('');
+    }
+
+    // Guided workflow engine. All saved watches retain the original data schema.
+    const $ = id => document.getElementById(id);
+    const money = n => '$' + Number(n || 0).toFixed(2);
+    const platforms = ['Facebook Marketplace','eBay','Vinted','Whatnot','Local','Other'];
+    const movements = ['Unconfirmed','Mechanical · pin-lever','Mechanical · jeweled','Automatic · pin-lever','Automatic · jeweled','Quartz'];
+    const positions = ['Dial up','Dial down','Crown down','Crown left','Crown up','Crown right'];
+    const taskNames = ['Case cleaned','Dial & hands inspected','Movement serviced','Movement lubrication / battery contacts','Mainspring / battery / power checked','Crystal repaired or replaced','Timing / function approved','Strap fitted & final photos'];
+    const stages = ['Pending','Done','Not needed'];
+    const flowNames = {
+      hub:['Choose a workflow',[]],
+      intake:['Watch intake',['Identity','Condition','Costs','Photos','Review']],
+      restoration:['Restoration',['Select watch','Assessment','Bench work','Costs & notes','Handoff']],
+      timing:['Timing & function',['Select watch','Test positions','Review']],
+      listing:['Listing wizard',['Select watch','Readiness','Listing copy','Review']],
+      sale:['Record a sale',['Select watch','Transaction','Review']],
+      expense:['Log expense',['Expense','Review']]
+    };
+    let flow = null;
+    let flowSerial = 0;
+    const draftKey = STORE_KEY + '_intake_draft';
+    const field = (label,key,type='text',opts={}) => {
+      const cls = 'field' + (opts.wide?' flow-wide':'');
+      const value = flow.d[key] ?? '';
+      const attrs = 'data-key="'+key+'" '+(opts.placeholder?'placeholder="'+esc(opts.placeholder)+'" ':'')+(opts.min!==undefined?'min="'+opts.min+'" ':'')+(opts.max!==undefined?'max="'+opts.max+'" ':'')+(opts.step?'step="'+opts.step+'" ':'')+(opts.readonly?'readonly ':'');
+      return '<label class="'+cls+'">'+esc(label)+ (type==='select'?'<select '+attrs+'>'+opts.options.map(x=>'<option value="'+esc(x)+'" '+(String(value)===String(x)?'selected':'')+'>'+esc(x||'Choose…')+'</option>').join('')+'</select>':type==='textarea'?'<textarea rows="4" '+attrs+'>'+esc(value)+'</textarea>':'<input type="'+type+'" '+attrs+'value="'+esc(value)+'">')+'</label>';
+    };
+    const grid = (...fields) => '<div class="flow-grid">'+fields.join('')+'</div>';
+    const panel = (title,content) => '<div class="flow-panel"><h4>'+esc(title)+'</h4>'+content+'</div>';
+    const summary = rows => '<div class="flow-summary">'+rows.map(([k,v])=>'<span class="se-muted">'+esc(k)+'</span><b>'+esc(v)+'</b>').join('')+'</div>';
+    const button = (action,label,primary=false) => '<button type="button" class="flow-btn '+(primary?'primary':'secondary')+'" data-action="'+action+'">'+esc(label)+'</button>';
+    const intro = (title,description) => '<h3>'+esc(title)+'</h3><p class="se-muted">'+esc(description)+'</p>';
+    const check = (key,label) => '<label class="flow-check"><input type="checkbox" data-key="'+key+'" '+(flow.d[key]?'checked':'')+'><span>'+esc(label)+'</span></label>';
+    const numberField = (label,key,opts={})=>field(label,key,'number',{min:0,step:'0.01',...opts});
+    const currentWatch = () => state.watches.find(w=>w.id===flow?.d.watchId);
+    const n = k => Number(flow.d[k] || 0);
+    const signed = v => (v>0?'+':'')+Number(v.toFixed(1));
+    const localDate = () => {let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+    const inferredType = w => w.movementType || 'Unconfirmed';
+    function flowError(message){$('flowError').textContent=message;$('flowError').hidden=!message;}
+    function persistDraft(){
+      if(flow?.kind==='intake'){try{localStorage.setItem(draftKey,JSON.stringify({d:flow.d,step:flow.step}));}catch(e){flowError('Draft storage unavailable. Keep this wizard open until you save or export.');}}
+    }
+    function openFlow(kind,id=null) {
+      flowSerial++;
+      const d={watchId:id||''};
+      if(kind==='intake') Object.assign(d,{model:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}});
+      if(kind==='expense') Object.assign(d,{label:'',amount:'',date:localDate(),category:'Parts / supplies'});
+      flow={kind,step:0,d,dirty:false,serial:flowSerial};
+      if(kind==='intake'){
+        try{const prev=JSON.parse(localStorage.getItem(draftKey)||'null');if(prev?.d){flow.d={...d,...prev.d};flow.step=Math.min(4,Math.max(0,Number(prev.step)||0));flow.dirty=true;}}catch(e){}
+      }
+      if(id && currentWatch()) initializeWatch();
+      $('flowModal').hidden=false; document.body.style.overflow='hidden';
+      renderFlow();
+      $('flowTitle').focus?.();
+    }
+    function closeFlow(force=false){
+      if(!force&&flow?.dirty&&flow.kind!=='intake'&&!confirm('Discard unsaved changes to this wizard?'))return;
+      persistDraft(); flow=null; flowSerial++;$('flowModal').hidden=true;document.body.style.overflow='';
+    }
+    function initializeWatch(){
+      const w=currentWatch();if(!w)return;
+      const d=flow.d;
+      if(flow.kind==='restoration'){
+        Object.assign(d,{condition:w.condition||'Unassessed',running:w.running||'Unknown',crystal:w.crystalCondition||'Unassessed',caseCondition:w.caseCondition||'Unassessed',dialCondition:w.dialCondition||'Unassessed',tasks:(w.tasks||taskNames.map((_,i)=>w.checklist?.[i]?'Done':'Pending')).slice(),parts: w.partsCost??0,notes:w.notes||'',partsNeeded:w.partsNeeded||'',ready:false});
+      }else if(flow.kind==='timing'){
+        Object.assign(d,{movementType:inferredType(w),rates:Array(6).fill(''),tolerance:'30',spreadLimit:'60',decision:'',testNotes:'',quartzRunning:false,quartzSet:false,quartzObserved:false,observation:''});
+      }else if(flow.kind==='listing'){
+        Object.assign(d,{platform:w.platform||'Facebook Marketplace',target:w.targetPrice||'',title:w.listingTitle||w.model,description:w.draftText||'',disclosure:w.disclosure||'',confirm:false,photos:{found:w.photos?.found||'',movement:w.photos?.movement||'',finished:w.photos?.finished||''}});
+      }else if(flow.kind==='sale'){
+        Object.assign(d,{platform:w.platform||'Facebook Marketplace',gross:'',fees:'0',shipping:'0',other:'0',date:localDate(),orderRef:'',paid:false,confirm:false});
+      }
+    }
+    function watchPicker(){
+      const active=state.watches.filter(w=>w.stage!=='Sold');
+      const w=currentWatch();
+      return intro('Choose a watch','Select an unsold watch from your inventory.')+
+      '<label class="field">Watch<select data-key="watchId"><option value="">Choose a watch…</option>'+active.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===flow.d.watchId?'selected':'')+'>'+esc(x.model)+' · '+esc(x.stage)+'</option>').join('')+'</select></label>'+
+      (w?panel('Current record',summary([['Stage',w.stage],['Movement',w.caliber||'Unconfirmed'],['Investment',money(Number(w.buyCost||0)+Number(w.partsCost||0))],['Target',money(w.targetPrice)]])):'')+
+      (!active.length?'<p class="flow-warn">No available watches. Add one through intake first.</p>'+button('intake','Start intake'):'');
+    }
+    function conditionFields(){
+      return grid(field('Overall condition','condition','select',{options:['Unassessed','Excellent','Good','Fair','Poor','Parts / donor']}),
+      field('Running status','running','select',{options:['Unknown','Running','Intermittent','Not running']}),
+      field('Crystal','crystal','select',{options:['Unassessed','Clear','Polish needed','Replace','Missing']}),
+      field('Case / plating','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),
+      field('Dial / hands','dialCondition','select',{wide:true,options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}));
+    }
+    function photoField(key,label){
+      const pic=flow.d.photos?.[key];
+      return '<div class="flow-photo">'+(pic?'<img src="'+esc(pic)+'" alt="'+esc(label)+'">':'')+'<div style="min-width:0;flex:1"><strong>'+esc(label)+'</strong><input aria-label="'+esc(label)+'" type="file" accept="image/*" data-photo="'+key+'">'+(pic?button('remove-'+key,'Remove photo'):'')+'</div></div>';
+    }
+    function costSummary(){
+      const total=n('buy')+n('shipping')+n('parts'),fee=n('target')*n('fee')/100,net=n('target')-fee-n('shipOut'),profit=net-total;
+      const cap=flow.d.category==='Home run (diver / telephone dial)'?50:flow.d.category==='Standard vintage'?15:null;
+      const maxBuy=Math.max(0,net/2-n('shipping')-n('parts'));
+      return summary([['Total investment',money(total)],['Estimated selling fee',money(fee)],['Estimated net proceeds',money(net)],['Estimated profit',money(profit)],['Break-even sale',n('fee')<100?money((total+n('shipOut'))/(1-n('fee')/100)):'Not calculable'],['Max watch price for 2× total cost',money(maxBuy)],['Suggested buy ceiling',cap===null?'Classify the watch first':money(Math.min(cap,maxBuy))]]);
+    }
+    function salesSummary(){
+      const w=currentWatch(),cost=Number(w?.buyCost||0)+Number(w?.partsCost||0),net=n('gross')-n('fees')-n('shipping')-n('other');
+      return summary([['Gross',money(n('gross'))],['Deductions',money(n('fees')+n('shipping')+n('other'))],['Net proceeds',money(net)],['Watch investment',money(cost)],['Realized profit',money(net-cost)],['Payout',flow.d.paid?'Received':'Pending']]);
+    }
+    function timingStats(){
+      const v=flow.d.rates.map(Number);return {mean:v.reduce((a,b)=>a+b,0)/v.length,spread:Math.max(...v)-Math.min(...v),min:Math.min(...v),max:Math.max(...v)};
+    }
+    function readiness(w){
+      const d=flow.d, items=[
+        [!!(w.timingApproved||w.functionalApproved),'Approved timing or functional test'],
+        [!!d.photos?.finished,'Finished watch photograph'],
+        [n('target')>0,'Positive asking price'],
+        [!!d.title?.trim(),'Listing title'],
+        [!!d.description?.trim(),'Listing description']
+      ];return items;
+    }
+    function listingCopy(){
+      const w=currentWatch(),d=flow.d;
+      let lines=[w.model+'.'];
+      if(w.caliber)lines.push('Movement: '+w.caliber+(w.movementType&&w.movementType!=='Unconfirmed'?' ('+w.movementType+')':'')+'.');
+      if(w.timingApproved&&w.avgRate!==null&&Number.isFinite(Number(w.avgRate)))lines.push('Tested across six positions; average rate '+signed(Number(w.avgRate))+' seconds per day at the time of testing.');
+      if(w.functionalApproved)lines.push('Quartz movement function checked.');
+      if(w.sizing)lines.push('Measurements: '+w.sizing+'.');
+      if(d.disclosure?.trim())lines.push('Condition: '+d.disclosure.trim());
+      return lines.join('\n\n');
+    }
+    function renderFlow(){
+      if(!flow)return;const {kind,step:s,d}=flow;
+      const [name,steps]=flowNames[kind];$('flowTitle').textContent=name;
+      const w=currentWatch();
+      $('flowSub').textContent=kind==='hub'?'Choose the next task for your watch business.':w?w.model:'Build your record one step at a time.';
+      $('flowProgress').innerHTML=steps.map((x,i)=>'<span class="'+(i===s?'active':i<s?'done':'')+'">'+(i<s?'✓ ':i+1+'. ')+esc(x)+'</span>').join('');
+      $('flowProgress').hidden=kind==='hub';
+      $('flowBack').hidden=kind==='hub';$('flowNext').hidden=kind==='hub';
+      $('flowBack').textContent=s===0?'Close':'Back';
+      $('flowStepNote').textContent=kind==='hub'?'':(s+1)+' of '+steps.length;
+      $('flowNext').disabled=!!flow.loadingPhoto;
+      $('flowNext').textContent=s===steps.length-1?({intake:'Save watch',restoration:'Save restoration',timing:'Save test',listing:'Save / mark listed',sale:'Record sale',expense:'Log expense'}[kind]||'Save'):'Continue →';
+      flowError('');
+      let h='';
+      if(kind==='hub'){
+        h='<div class="flow-choices">'+[['intake','Intake','Identify a watch, assess condition and plan costs.'],['restoration','Restoration','Track work, parts and bench readiness.'],['timing','Timegraph / function','Record all six positions or check quartz.'],['listing','Listing','Prepare copy, final photo and readiness.'],['sale','Record sale','Calculate actual profit and payout.'],['expense','Expense','Log a real business expense.']].map(([k,t,desc])=>'<button class="flow-choice" data-action="'+k+'"><strong>'+t+'</strong><small>'+desc+'</small></button>').join('')+'</div>';
+      }else if(kind==='intake'){
+        if(s===0)h=intro('Identify the watch','Enter what you know. Unknown details can stay blank; never guess a caliber.')+
+          grid(field('Watch name / model *','model','text',{wide:true,placeholder:'1974 Timex Viscount'}),field('Dial or case code','code','text',{wide:true,placeholder:'26550 02572'}))+button('decode','Decode Timex code')+ ' '+button('reset-intake','Start over')+
+          grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}),field('Movement type','movementType','select',{options:movements}))+panel('Optional photo identification',photoField('found','As-found photo')+'<p class="se-muted">Gemini suggestions are unverified. A configured key will send this photo to Gemini.</p>'+button('identify','Suggest ID with Gemini'))+'<div id="flowIdNote" class="se-muted" style="font-size:12px"></div>';
+        if(s===1)h=intro('Assess before spending','Record what you actually see, then plan the restoration.')+conditionFields()+grid(field('Watch classification','category','select',{wide:true,options:['Unclassified','Home run (diver / telephone dial)','Standard vintage','Parts / donor']}),field('Incoming source','source','text',{placeholder:'eBay lot, Whatnot, local…'}),field('Purchase date','purchaseDate','date'));
+        if(s===2)h=intro('Know your margins','Actual acquisition cost and a planning estimate. The fee assumption is editable, not a quote.')+
+          grid(numberField('Watch purchase price *','buy'),numberField('Inbound shipping','shipping'),numberField('Estimated parts cost','parts'),numberField('Target sale price','target'),numberField('Estimated fee (%)','fee',{max:99.99}),numberField('Outbound shipping','shipOut'))+panel('Live economics','<div id="flowLive">'+costSummary()+'</div>')+'<p class="se-muted">Your defaults: $50 maximum for home runs, $15 for standard vintage watches. The recommendation lowers that cap if your target and costs require it.</p>';
+        if(s===3)h=intro('Document the watch','Add photos now or later. The finished image becomes the primary inventory thumbnail.')+photoField('found','As found')+photoField('movement','Movement / caliber')+photoField('finished','Finished watch')+grid(field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Crystal diameter (mm)','crystalSize','number',{min:0,step:'0.1'}),field('Preferred platform','platform','select',{wide:true,options:platforms}),field('Condition / bench notes','notes','textarea',{wide:true}));
+        if(s===4)h=intro('Review your intake','Confirm the identity and financial details before adding this watch to inventory.')+panel('Watch',summary([['Name',d.model],['Reference',d.modelRef||'Unknown'],['Movement',d.caliber||'Unconfirmed'],['Year',d.year||'Unknown'],['Condition',d.condition],['Running',d.running],['Photos',Object.values(d.photos).filter(Boolean).length+' attached']]))+panel('Economics',costSummary())+'<p class="se-muted">New watches enter the Sourced stage, with a restoration checklist and no assumed timing approval.</p>';
+      }else if(kind==='restoration'){
+        if(s===0)h=watchPicker();
+        if(s===1)h=intro('Inspect & plan','Capture current condition and parts to locate.')+conditionFields()+grid(field('Parts / donor needs','partsNeeded','textarea',{wide:true,placeholder:'Crystal diameter, seconds hand, donor movement…'}));
+        if(s===2)h=intro('Bench work checklist','Mark work completed or not necessary. Timing approval is handled separately.')+taskNames.map((t,i)=>i===6?'':('<div class="flow-task"><strong>'+esc(t)+'</strong><select aria-label="'+esc(t)+'" data-task="'+i+'">'+stages.map(x=>'<option '+(d.tasks[i]===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>')).join('');
+        if(s===3)h=intro('Update cost & service notes','Use total actual parts cost for this watch, not an additional charge.')+grid(numberField('Total parts cost','parts'),field('Service notes','notes','textarea',{wide:true}))+panel('Investment',summary([['Purchase incl. inbound shipping',money(w.buyCost)],['Parts',money(n('parts'))],['Total',money(Number(w.buyCost||0)+n('parts'))]]));
+        if(s===4){const pending=d.tasks.slice(0,6).filter(x=>x==='Pending').length;h=intro('Bench handoff','Keep it on the bench until necessary work is complete.')+panel('Work status',summary([['Bench tasks still pending',pending],['Running status',d.running],['Parts needed',d.partsNeeded||'None noted']]))+check('ready','Bench work complete; ready for '+(w.movementType==='Quartz'?'functional check':'timegraph'))+'<p class="se-muted">Marking ready moves the watch to Testing; timing approval is not granted here. Pending bench tasks keep it in Bench.</p>';}
+      }else if(kind==='timing'){
+        if(s===0)h=watchPicker()+(w?grid(field('Movement type','movementType','select',{wide:true,options:movements})): '');
+        if(s===1){
+          if(d.movementType==='Quartz')h=intro('Quartz functional test','Record observed behavior instead of mechanical timegrapher values.')+check('quartzRunning','Watch runs reliably')+check('quartzSet','Crown / time setting works')+check('quartzObserved','Observed timekeeping against a reference')+grid(field('Observation details (duration / drift)','observation','textarea',{wide:true}));
+          else h=intro('Blind rate test','Enter signed seconds per day, including zero. The average stays hidden until all six positions are recorded. Pin-lever amplitude and beat error are intentionally excluded.')+'<div class="flow-grid">'+positions.map((pos,i)=>'<label class="field">'+(i+1)+'. '+pos+' <input aria-label="'+pos+'" type="number" step="0.1" data-rate="'+i+'" placeholder="s/day" value="'+esc(d.rates[i])+'"></label>').join('')+'</div>'+grid(numberField('Review target |avg| s/day','tolerance'),numberField('Review spread s/day','spreadLimit'))+'<p class="se-muted">Editable workshop targets, not a certification standard.</p>';
+        }
+        if(s===2){
+          if(d.movementType==='Quartz')h=intro('Review functional test','Approve only when the observed performance is acceptable.')+panel('Observed checks',summary([['Running',d.quartzRunning?'Yes':'No'],['Setting',d.quartzSet?'Yes':'No'],['Observed timekeeping',d.quartzObserved?'Yes':'No'],['Details',d.observation||'Not entered']]));
+          else {const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');h=intro('Review results','The six-position mean is an equal-weight estimate, not on-wrist accuracy.')+panel('Average rate','<div class="flow-stat">'+signed(t.mean)+' s/day</div><p class="'+(pass?'flow-ok':'flow-warn')+'">'+(pass?'Within your review targets':'Outside your review targets — investigate or document the exception.')+'</p>'+summary([['Fastest',signed(t.max)+' s/day'],['Slowest',signed(t.min)+' s/day'],['Positional spread',t.spread.toFixed(1)+' s/day']]))+panel('Recorded positions',summary(positions.map((p,i)=>[p,signed(Number(d.rates[i]))+' s/day'])));}
+          h+=grid(field('Decision *','decision','select',{wide:true,options:['','Approve','Needs adjustment / retest']}),field('Test notes / exception rationale','testNotes','textarea',{wide:true}));
+        }
+      }else if(kind==='listing'){
+        if(s===0)h=watchPicker();
+        if(s===1)h=intro('Listing readiness','Confirm a tested watch and a finished photo before listing. You can save a draft without passing these checks.')+panel('Readiness',readiness(w).slice(0,2).map(([ok,label])=>'<p class="'+(ok?'flow-ok':'flow-warn')+'">'+(ok?'✓ ':'○ ')+esc(label)+'</p>').join(''))+photoField('finished','Finished photograph')+grid(field('Condition disclosures','disclosure','textarea',{wide:true,placeholder:'Plating wear, crystal scratches, dial patina, etc.'}));
+        if(s===2)h=intro('Write the listing','Generate a factual starter from the watch record. Review and personalize it before posting.')+grid(field('Marketplace','platform','select',{options:platforms}),numberField('Asking price','target'),field('Listing title','title','text',{wide:true}),field('Description','description','textarea',{wide:true}))+button('generate','Generate factual draft')+' '+button('copy','Copy title & description');
+        if(s===3)h=intro('Review listing','No marketplace is contacted. Save the draft or mark the watch Listed manually.')+panel('Final checks',readiness(w).map(([ok,label])=>'<p class="'+(ok?'flow-ok':'flow-warn')+'">'+(ok?'✓ ':'○ ')+esc(label)+'</p>').join(''))+panel(d.title||'Untitled listing','<p style="white-space:pre-wrap">'+esc(d.description||'No description yet')+'</p>'+summary([['Platform',d.platform],['Asking',money(d.target)]]))+check('confirm','I reviewed the description and actually posted the listing. Mark as Listed.')+'<p class="se-muted">Leave unchecked to save as a draft and retain its current stage.</p>';
+      }else if(kind==='sale'){
+        if(s===0)h=watchPicker();
+        if(s===1)h=intro('Actual transaction','Enter the gross amount attributable to you (excluding sales tax collected by the platform), then actual deductions. No assumed price.')+grid(field('Platform','platform','select',{options:platforms}),field('Sale date','date','date'),numberField('Gross proceeds *','gross'),numberField('Platform fees','fees'),numberField('Shipping paid by you','shipping'),numberField('Other deductions','other'),field('Order / receipt ID (optional)','orderRef','text',{wide:true}))+check('paid','Payout already received')+panel('Live sale calculation','<div id="flowLive">'+salesSummary()+'</div>');
+        if(s===2)h=intro('Confirm sale & profit','This records the order once and marks the watch Sold.')+panel(w.model,salesSummary())+check('confirm','The sale is correct and ready to record.');
+      }else if(kind==='expense'){
+        if(s===0)h=intro('Enter an expense','Record the actual amount, not a preset. Only use this for business spending not already counted against a watch.')+grid(field('Description *','label','text',{wide:true}),numberField('Amount *','amount'),field('Date','date','date'),field('Category','category','select',{wide:true,options:['Parts / supplies','Shipping','Tools','Marketplace fee','Other']}));
+        if(s===1)h=intro('Review expense','The amount will be deducted from your tracked Found balance.')+panel('Expense',summary([['Description',d.label],['Category',d.category],['Date',d.date],['Amount',money(n('amount'))]]));
+      }
+      $('flowBody').innerHTML=h;
+      $('flowBody').scrollTop=0;
+    }
+    function validNum(k,{required=false,min=0,max=Infinity}={}){
+      const v=flow.d[k]; return (v===''||v==null)?!required:Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max;
+    }
+    function validateStep(){
+      const {kind,step:s,d}=flow,w=currentWatch();
+      if(['restoration','timing','listing','sale'].includes(kind)&&(!w||w.stage==='Sold'))return 'Choose an unsold watch.';
+      if(kind==='intake'){
+        if(s===0&&(!d.model.trim()||!validNum('year',{min:1800,max:new Date().getFullYear()+1})))return 'Enter a watch name and a valid year, or leave year blank.';
+        if(s===2&&(!validNum('buy',{required:true})||!['shipping','parts','target','shipOut'].every(k=>validNum(k))||!validNum('fee',{required:true,max:99.99})))return 'Enter a purchase price (0 if free); all costs must be nonnegative and the fee below 100%.';
+        if(s===3&&!['lug','crystalSize'].every(k=>validNum(k)))return 'Measurements must be nonnegative.';
+      }
+      if(kind==='restoration'){
+        if(s===3&&!validNum('parts',{required:true}))return 'Enter a valid parts total.';
+        if(s===4&&d.ready&&d.tasks.slice(0,6).some(x=>x==='Pending'))return 'Resolve the pending bench tasks before marking ready for testing.';
+      }
+      if(kind==='timing'){
+        if(s===0&&d.movementType==='Unconfirmed')return 'Select the movement type so the correct test is used.';
+        if(s===1&&d.movementType!=='Quartz'&&(d.rates.some(v=>v===''||!Number.isFinite(Number(v)))||!validNum('tolerance',{required:true})||!validNum('spreadLimit',{required:true})))return 'Enter all six signed readings and valid review targets.';
+        if(s===2){
+          if(!d.decision)return 'Choose whether to approve or retest.';
+          if(d.decision==='Approve'&&d.movementType==='Quartz'&&(!d.quartzRunning||!d.quartzSet||!d.quartzObserved||!d.observation.trim()))return 'Complete and document all quartz checks before approving.';
+          if(d.decision==='Approve'&&d.movementType!=='Quartz'){const t=timingStats();if((Math.abs(t.mean)>n('tolerance')||t.spread>n('spreadLimit'))&&!d.testNotes.trim())return 'Document why you are approving results outside your targets.';}
+        }
+      }
+      if(kind==='listing'){
+        if(s===2&&!validNum('target'))return 'Asking price cannot be negative.';
+        if(s===3&&d.confirm&&readiness(w).some(([ok])=>!ok))return 'Complete all readiness checks before marking Listed. Uncheck the box to save a draft.';
+      }
+      if(kind==='sale'){
+        if(s===1&&(!validNum('gross',{required:true,min:.01})||!['fees','shipping','other'].every(k=>validNum(k))||n('fees')+n('shipping')+n('other')>n('gross')||!d.date)) return 'Enter a sale date, a positive gross amount, and deductions no greater than gross.';
+        if(s===2&&!d.confirm)return 'Confirm the transaction before recording it.';
+      }
+      if(kind==='expense'&&s===0&&(!d.label.trim()||!validNum('amount',{required:true,min:.01})||!d.date))return 'Enter a description, date and positive expense amount.';
+      return '';
+    }
+    function finishFlow(){
+      const {kind,d}=flow,w=currentWatch();
+      const before=JSON.stringify(state);
+      let msg='',dest='inventory';
+      if(kind==='intake'){
+        state.watches.unshift({id:'w_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),model:d.model.trim(),code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:'Sourced',buyCost:n('buy')+n('shipping'),purchasePrice:n('buy'),inboundShipping:n('shipping'),partsCost:n('parts'),targetPrice:n('target'),estimatedFeePct:n('fee'),estimatedOutboundShipping:n('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes});
+        msg='Watch added to inventory';
+      }else if(kind==='restoration'){
+        Object.assign(w,{condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,partsNeeded:d.partsNeeded,partsCost:n('parts'),notes:d.notes,tasks:[...d.tasks],checklist:d.tasks.map((x,i)=>i===6?!!(w.timingApproved||w.functionalApproved):x==='Done'||x==='Not needed'),stage:d.ready?'Testing':'Bench',timingApproved:false,functionalApproved:false});
+        w.checklist[6]=false;w.tasks[6]='Pending';msg=d.ready?'Ready for testing':'Restoration saved';
+      }else if(kind==='timing'){
+        const approved=d.decision==='Approve',quartz=d.movementType==='Quartz';
+        w.movementType=d.movementType;w.timingApproved=approved&&!quartz;w.functionalApproved=approved&&quartz;
+        w.avgRate=quartz?null:Math.round(timingStats().mean*10)/10;
+        const record={date:new Date().toISOString(),movementType:d.movementType,approved,notes:d.testNotes,...(quartz?{running:d.quartzRunning,setting:d.quartzSet,observed:d.quartzObserved,observation:d.observation}:{positions:Object.fromEntries(positions.map((p,i)=>[p,Number(d.rates[i])])),...timingStats(),tolerance:n('tolerance'),spreadLimit:n('spreadLimit')})};
+        w.timingHistory=[record,...(w.timingHistory||[])];w.checklist=w.checklist||Array(8).fill(false);w.checklist[6]=approved;if(w.tasks)w.tasks[6]=approved?'Done':'Pending';
+        if(w.stage!=='Listed'||!approved)w.stage=approved?'Testing':'Bench';msg=approved?'Test approved':'Test saved for retest';
+      }else if(kind==='listing'){
+        Object.assign(w,{platform:d.platform,targetPrice:n('target'),listingTitle:d.title.trim(),draftText:d.description,disclosure:d.disclosure,photos:{...d.photos}});
+        if(d.confirm)w.stage='Listed';msg=d.confirm?'Marked listed':'Listing draft saved';
+      }else if(kind==='sale'){
+        const gross=n('gross'),net=gross-n('fees')-n('shipping')-n('other'),profit=net-Number(w.buyCost||0)-Number(w.partsCost||0);
+        w.stage='Sold';state.orders.unshift({id:'o_'+Date.now(),watchId:w.id,model:w.model,platform:d.platform,gross,net,profit,fees:n('fees'),shipping:n('shipping'),other:n('other'),saleDate:d.date,orderRef:d.orderRef,paidOut:d.paid});
+        state.ledger.unshift({label:'Sale: '+w.model,amount:profit,date:d.date});
+        if(d.paid){state.bankBalance+=net;state.ledger.unshift({label:'Found Payout ('+d.platform+')',amount:net,date:d.date});}
+        msg='Sale recorded';dest='orders';
+      }else if(kind==='expense'){
+        state.bankBalance-=n('amount');state.ledger.unshift({label:d.label.trim(),amount:-n('amount'),date:d.date,category:d.category});msg='Expense recorded';dest='finances';
+      }
+      if(!saveState()){state=JSON.parse(before);flowError('Save failed. Your wizard is still open. Free storage or export a backup and try again.');return;}
+      if(kind==='intake'){try{localStorage.removeItem(draftKey)}catch(e){}}
+      flow=null;closeFlow(true);renderAll();switchTab(dest);toast(msg);
+    }
+    function refreshLive(){const l=$('flowLive');if(l)l.innerHTML=flow.kind==='sale'?salesSummary():costSummary();}
+    function bindFlows(){
+      const bind=(id,kind)=>$(id).addEventListener('click',()=>openFlow(kind));
+      [['openWizardBtn','hub'],['ovIntakeBtn','intake'],['invNew','intake'],['ovRestorationBtn','restoration'],['ovTimegraphBtn','timing'],['ovListingBtn','listing'],['ovSaleBtn','sale'],['ordNewSaleBtn','sale'],['finExpenseBtn','expense']].forEach(([id,k])=>bind(id,k));
+      [['wmRestore','restoration'],['wmTiming','timing'],['wmList','listing']].forEach(([id,k])=>$(id).addEventListener('click',()=>{
+        const w=state.watches.find(x=>x.id===$('wmId').value);if(!w||w.stage==='Sold'){toast('Choose an unsold watch');return;}
+        // Preserve edits through the normal detail save mechanism before entering another wizard.
+        const changed=$('wmModel').value!==w.model||$('wmStage').value!==w.stage||Number($('wmPrice').value)!==Number(w.targetPrice)||JSON.stringify(wmPhotos)!==JSON.stringify(w.photos||{})||wmChecks.some((v,i)=>i!==6&&v!==!!w.checklist?.[i]);
+        if(changed){toast('Save watch detail changes first, then reopen this wizard.');return;}
+        $('watchModal').classList.add('hidden');openFlow(k,w.id);
+      }));
+      $('flowClose').addEventListener('click',()=>closeFlow());
+      $('flowBack').addEventListener('click',()=>{if(!flow)return;if(flow.step===0)closeFlow();else{flow.step--;persistDraft();renderFlow();}});
+      $('flowNext').addEventListener('click',()=>{if(!flow||flow.loadingPhoto)return;const err=validateStep();if(err){flowError(err);return;}if(flow.step===flowNames[flow.kind][1].length-1)finishFlow();else{flow.step++;persistDraft();renderFlow();}});
+      $('flowBody').addEventListener('input',e=>{
+        if(!flow)return;const t=e.target;
+        if(t.dataset.key){flow.d[t.dataset.key]=t.type==='checkbox'?t.checked:t.value;flow.dirty=true;persistDraft();refreshLive();}
+        if(t.dataset.rate!==undefined){flow.d.rates[Number(t.dataset.rate)]=t.value;flow.dirty=true;}
+        if(t.dataset.task!==undefined){flow.d.tasks[Number(t.dataset.task)]=t.value;flow.dirty=true;}
+        if(flow.kind!=='intake')flowError('');
+      });
+      $('flowBody').addEventListener('change',e=>{
+        if(!flow)return;const t=e.target;
+        if(t.dataset.key==='watchId'){initializeWatch();renderFlow();}
+        if(t.dataset.photo&&t.files[0]){const serial=flow.serial,k=t.dataset.photo;flow.loadingPhoto=true;$('flowNext').disabled=true;t.disabled=true;compressImg(t.files[0],u=>{if(flow?.serial!==serial)return;flow.loadingPhoto=false;flow.d.photos[k]=u;flow.dirty=true;persistDraft();renderFlow();},()=>{if(flow?.serial!==serial)return;flow.loadingPhoto=false;$('flowNext').disabled=false;t.disabled=false;flowError('Unable to read that image. Try a JPEG or PNG.');});}
+      });
+      $('flowBody').addEventListener('click',async e=>{
+        const a=e.target.closest('[data-action]')?.dataset.action;if(!a||!flow)return;
+        if(flowNames[a]){openFlow(a);return;}
+        if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){try{localStorage.removeItem(draftKey)}catch(e){}openFlow('intake');}return;}
+        if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.dirty=true;persistDraft();renderFlow();return;}
+        if(a==='decode'){
+          const dec=decodeCode(flow.d.code);if(!dec){flowError('This does not match the common 5+3+2 Timex pattern. Enter the reference and caliber manually.');return;}
+          for(const k of ['modelRef','caliber','year'])if(!flow.d[k])flow.d[k]=dec[k];
+          if(!flow.d.model)flow.d.model=dec.year+' Timex ('+dec.caliber+')';flow.dirty=true;persistDraft();renderFlow();$('flowIdNote').textContent='Candidate: model '+dec.modelRef+' · '+dec.caliber+' · '+dec.year+'. Verify against the actual movement and dial.';
+        }
+        if(a==='identify'){
+          if(!getKey('se_gemini_key')||!flow.d.photos.found){flowError('Add an as-found photo and configure Gemini in Accounts first.');return;}
+          const serial=flow.serial;$('flowIdNote').textContent='Requesting an unverified suggestion…';
+          try{const txt=await callGemini('Suggest a vintage watch identification only if visible. Return JSON with model, caliber, year; use empty strings when uncertain. Do not invent details.',flow.d.photos.found);const j=JSON.parse(txt.match(/\{[\s\S]*\}/)[0]);if(flow?.serial!==serial||flow.step!==0)return;for(const k of ['model','caliber','year'])if(!flow.d[k]&&j[k])flow.d[k]=String(j[k]);flow.dirty=true;persistDraft();renderFlow();$('flowIdNote').textContent='Unverified AI suggestion: '+String(j.model||'unknown')+' · '+String(j.caliber||'unknown')+' · '+String(j.year||'unknown')+'. Check visible markings.';}catch(e){if(flow?.serial===serial)flowError('Gemini request failed. Verify the key or enter details manually.');}
+        }
+        if(a==='generate'){if(flow.d.description.trim()&&!confirm('Replace your current description with a fresh factual draft?'))return;flow.d.description=listingCopy();flow.dirty=true;renderFlow();}
+        if(a==='copy'){const txt=flow.d.title+'\n\n'+flow.d.description;try{await navigator.clipboard.writeText(txt);toast('Listing text copied');}catch(e){flowError('Clipboard unavailable here. Select and copy the title and description fields manually.');}}
+      });
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&flow)closeFlow();});
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+
+      document.querySelectorAll('.b-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.getElementById('themeToggleBtn').addEventListener('click', () => document.body.classList.toggle('light-mode'));
+
+      // Guided quick actions
+      bindFlows();
+      document.getElementById('ovAccountsBtn').addEventListener('click', () => switchTab('accounts'));
+
+      // Inventory
+      document.getElementById('invSearch').addEventListener('input', renderAll);
+      document.querySelectorAll('.inv-filter').forEach(b => b.addEventListener('click', () => {
+        invFilter = b.dataset.stage;
+        document.querySelectorAll('.inv-filter').forEach(x => x.className = x.dataset.stage === invFilter ? 'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white' : 'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');
+        renderAll();
+      }));
+      document.getElementById('invList').addEventListener('click', e => {
+        const card = e.target.closest('.inv-card');
+        if (card) openWatchDetail(card.dataset.id);
+      });
+
+      // Watch Detail
+      document.getElementById('closeWmBtn').addEventListener('click', () => document.getElementById('watchModal').classList.add('hidden'));
+      document.getElementById('wmPhotos').addEventListener('change', e => {
+        if (e.target.classList.contains('wm-photo-in') && e.target.files[0]) {
+          compressImg(e.target.files[0], url => { wmPhotos[e.target.dataset.k] = url; renderWmPhotos(); });
+        }
+      });
+      document.getElementById('wmPhotos').addEventListener('click', e => {
+        const b = e.target.closest('.wm-sharp');
+        if (!b) return;
+        studioKey = b.dataset.sk;
+        const img = new Image();
+        img.onload = () => { studioImg = img; renderStudio(); document.getElementById('studioModal').classList.remove('hidden'); };
+        img.src = wmPhotos[studioKey];
+      });
+      document.getElementById('wmChecklist').addEventListener('change', e => {
+        if (e.target.classList.contains('wm-cb')) wmChecks[Number(e.target.dataset.i)] = e.target.checked;
+      });
+      document.getElementById('wmSaveBtn').addEventListener('click', () => {
+        const w = state.watches.find(x => x.id === document.getElementById('wmId').value);
+        if (w) {
+          const requested = document.getElementById('wmStage').value;
+          if (requested !== w.stage && requested === 'Sold') { toast('Use Record Sale to mark a watch sold.'); return; }
+          if (requested === 'Listed' && requested !== w.stage) { toast('Use Listing Wizard to mark a watch listed.'); return; }
+          if (requested === 'Listed' && (!wmPhotos.finished || !(w.timingApproved || w.functionalApproved))) { toast('Finish the listing readiness checks first.'); return; }
+          if (!document.getElementById('wmModel').value.trim()) { toast('Enter a watch name.'); return; }
+          w.model = document.getElementById('wmModel').value.trim();
+          w.stage = requested;
+          w.targetPrice = Math.max(0,Number(document.getElementById('wmPrice').value) || 0);
+          w.photos = { ...wmPhotos };
+          w.checklist = [...wmChecks];
+          w.checklist[6] = !!(w.timingApproved || w.functionalApproved);
+          if(w.tasks) w.tasks = w.tasks.map((t,i)=>i===6?(w.checklist[6]?'Done':'Pending'):w.checklist[i]?(t==='Not needed'?'Not needed':'Done'):'Pending');
+          saveState(); renderAll();
+          document.getElementById('watchModal').classList.add('hidden');
+          toast('Watch updated');
+        }
+      });
+      document.getElementById('wmDeleteBtn').addEventListener('click', () => {
+        if (!confirm('Remove this watch from inventory?')) return;
+        state.watches = state.watches.filter(x => x.id !== document.getElementById('wmId').value);
+        saveState(); renderAll();
+        document.getElementById('watchModal').classList.add('hidden');
+        toast('Watch removed');
+      });
+
+      // Photo Studio
+      document.getElementById('closeStudioBtn').addEventListener('click', () => document.getElementById('studioModal').classList.add('hidden'));
+      document.querySelectorAll('.s-sl').forEach(s => s.addEventListener('input', () => {
+        document.getElementById('sSharpVal').textContent = document.getElementById('sSharp').value + '%';
+        document.getElementById('sContVal').textContent = document.getElementById('sCont').value;
+        renderStudio();
+      }));
+      document.getElementById('studioApplyBtn').addEventListener('click', () => {
+        wmPhotos[studioKey] = document.getElementById('studioCanvas').toDataURL('image/jpeg', 0.82);
+        renderWmPhotos();
+        document.getElementById('studioModal').classList.add('hidden');
+        toast('Sharpened photo saved');
+      });
+
+      document.getElementById('ordersList').addEventListener('click', e => {
+        const b = e.target.closest('.payout-btn');
+        if (!b) return;
+        const o = state.orders.find(x => x.id === b.dataset.payoutId);
+        if (o && !o.paidOut) {
+          o.paidOut = true;
+          state.bankBalance += Number(o.net) || 0;
+          state.ledger.unshift({ label: `Found Payout (${o.platform})`, amount: o.net });
+          saveState(); renderAll();
+          toast('Payout added to Found balance');
+        }
+      });
+      document.getElementById('finGoalSaveBtn').addEventListener('click', () => {
+        state.goal = Number(document.getElementById('finGoalInput').value) || 500;
+        saveState(); renderAll(); toast('Goal updated');
+      });
+
+      // Accounts & Live Sync
+      document.getElementById('accGeminiKey').value = getKey('se_gemini_key');
+      document.getElementById('accSupaUrl').value = getKey('se_supa_url');
+      document.getElementById('accSupaKey').value = getKey('se_supa_key');
+      document.getElementById('accGeminiSave').addEventListener('click', () => {
+        setKey('se_gemini_key', document.getElementById('accGeminiKey').value.trim());
+        renderAll(); toast('Gemini key saved');
+      });
+      document.getElementById('accSupaSave').addEventListener('click', () => {
+        setKey('se_supa_url', document.getElementById('accSupaUrl').value.trim().replace(/\/$/, ''));
+        setKey('se_supa_key', document.getElementById('accSupaKey').value.trim());
+        renderAll(); toast('Supabase keys saved');
+      });
+      document.getElementById('accSupaPush').addEventListener('click', async () => {
+        const u = getKey('se_supa_url'), k = getKey('se_supa_key');
+        if (!u || !k) { toast('Enter Supabase URL & Key first'); return; }
+        try {
+          const r = await fetch(`${u}/rest/v1/second_era_state`, {
+            method: 'POST',
+            headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+            body: JSON.stringify({ id: 'primary', payload: state })
+          });
+          if (!r.ok) throw new Error();
+          toast('Pushed to Supabase ✓');
+        } catch (e) { toast('Supabase push failed — check table & RLS'); }
+      });
+      document.getElementById('accSupaPull').addEventListener('click', async () => {
+        const u = getKey('se_supa_url'), k = getKey('se_supa_key');
+        if (!u || !k) { toast('Enter Supabase URL & Key first'); return; }
+        try {
+          const r = await fetch(`${u}/rest/v1/second_era_state?id=eq.primary&select=payload`, {
+            headers: { apikey: k, Authorization: `Bearer ${k}` }
+          });
+          const rows = await r.json();
+          if (rows?.[0]?.payload) { state = rows[0].payload; saveState(); renderAll(); toast('Pulled from Supabase ✓'); }
+          else toast('No cloud backup found');
+        } catch (e) { toast('Supabase pull failed'); }
+      });
+      document.getElementById('providerList').addEventListener('click', e => {
+        const b = e.target.closest('.prov-toggle');
+        if (b) { state.providers[b.dataset.prov] = !state.providers[b.dataset.prov]; saveState(); renderAll(); }
+      });
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+        a.download = 'second_era_backup.json'; a.click();
+      });
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        if (!e.target.files[0]) return;
+        const r = new FileReader();
+        r.onload = ev => { try { state = JSON.parse(ev.target.result); saveState(); renderAll(); toast('Backup restored'); } catch (err) { toast('Invalid JSON'); } };
+        r.readAsText(e.target.files[0]);
+      });
+    });
+  </script>
+</body>
+</html>
