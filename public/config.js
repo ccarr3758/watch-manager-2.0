@@ -1,6 +1,5 @@
-// Public client configuration. Set these once before deploying.
-// Never put a service-role key, sb_secret_ key, or a database password here.
+// Public client configuration; the secret/service-role key is never included.
 window.SECOND_ERA_CONFIG = {
-  supabaseUrl: "",
-  supabasePublishableKey: ""
+  supabaseUrl: "https://tryszhmxndgnzogyfugc.supabase.co",
+  supabasePublishableKey: "sb_publishable_AZNPLWUHsAvnYVOUBN9lLw_ltqJxOXz"
 };

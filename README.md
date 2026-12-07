@@ -1,4 +1,6 @@
-# Second Era — automatic Supabase sync
+# Second Era — configured automatic Supabase sync
+
+**Your project URL and publishable key are already configured.** You have run the setup SQL and created your login, so proceed directly to step 5 to deploy.
 
 This release keeps the desktop and mobile layouts, guided workshop wizards,
 empty initial inventory, and manual Found payout/expense tracking.
