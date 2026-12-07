@@ -1,27 +1,86 @@
-# Second Era — Vercel deployment
+# Second Era — automatic Supabase sync
 
-This project is the upgraded Second Era Business Manager, packaged as a static Vercel website without a framework or compilation step. Six genuinely guided, branching question-by-question workflows replace the old forms. Inventory, orders, finances, photo studio and account settings are retained. Each wizard offers context-specific next steps. Existing data format and storage key are preserved.
+This release keeps the desktop and mobile layouts, guided workshop wizards,
+empty initial inventory, and manual Found payout/expense tracking.
+It replaces the old local database and manual Push/Pull with an authenticated
+private cloud workspace. No eBay or marketplace account connections.
 
-## Deploy from Windows (no GitHub required)
+## One-time setup
 
-1. Extract the ZIP into a folder.
-2. Install Node.js LTS from https://nodejs.org/ if needed.
-3. Open the extracted folder in a terminal (Command Prompt, PowerShell, or Windows Terminal).
-4. Run:
-   ```sh
-   npx vercel login
-   npx vercel --prod
-   ```
-5. Select your Vercel account, link to your existing Second Era project if desired (or create one), and retain the project directory as `.`. Vercel will return the production URL.
+1. Create or open a project at https://supabase.com/dashboard.
+2. Open SQL Editor, paste the contents of `supabase_setup.sql`, and run it.
+   It creates two new owner-protected tables. It does not delete or modify
+   any legacy `second_era_state` backup. Do not use the old shared-row
+   policy for the new tables.
+3. In Authentication > Users, create your email/password account (with
+   email confirmed by the administrator, or confirm it if using signup).
+   Disable public signups in your project's Auth settings if you want an
+   invite-only/private application. Use the same account on every device.
+4. Copy the project's URL and publishable key (legacy anon public key is
+   also supported) from the project's Connect/API Keys settings.
+   Edit `public/config.js` and fill in both values.
+   Never put a secret/service-role key, password, or database connection
+   string in this publicly served file.
+5. Deploy this ZIP's extracted folder as a static project on Vercel or
+   another static host. On Vercel, the included vercel.json selects
+   public/ as the output directory; no npm install or build is required.
+   Deploy from a Vercel plan that permits your intended use. For business
+   use, do not use the personal/noncommercial Hobby plan.
 
-## Deploy with GitHub
+The app will show the normal sign-in screen. Login once per browser/device;
+the Supabase session is restored on subsequent visits unless expired or
+signed out. A new account gets an empty workspace automatically. No
+sync buttons, manual cloud initialization, or database keys on each
+device are required when config.js is configured.
 
-Upload the extracted folder's contents (including `public/index.html` and `vercel.json`) into the root of a GitHub repository. In Vercel, select Add New > Project, import your repository, then Deploy. Select Other if prompted for a framework. No build or install command is required; the output directory is `public`.
+## Day-to-day workflow
 
-## Existing business data
+- Finish a wizard, save a watch, record a payout, or set the goal normally.
+  The operation is written directly to Supabase before success is shown.
+- Photos travel with the watch record; they are compressed and stored
+  in the authenticated workspace JSON, not in a separate Storage bucket.
+- Other signed-in devices get Realtime notifications and re-fetch the
+  latest workspace. A 15-second revision poll and focus/reconnect checks
+  are a fallback when Realtime is unavailable.
+- While an editor is open, remote updates are staged to prevent loss of
+  unsaved inputs. Independent watch edits can merge; conflicting edits
+  to the same record (or financial balance) require closing and reopening
+  the editor on the latest version. The app does not silently overwrite.
+- Draft intake inputs autosave privately to a per-device Supabase draft;
+  completed records are shared across devices. Drafts are not yet shared
+  across devices. Other wizards save when completed.
+- Internet access is required. If a save is not confirmed, do not repeat
+  the transaction until the status resolves. The app retains open wizard
+  inputs in memory, but is not an offline database.
 
-Before moving from a local file or another domain, open its Accounts tab and export the JSON backup. On your new Vercel URL, import that backup once. Browser storage is scoped to the site origin, so opening a new URL does not automatically carry over your old data. The sample watch in a new instance is not real inventory. API keys and settings stored in the old browser origin must be configured separately.
+## Existing data / upgrade
 
-## Important production limitations
+Keep the previous version and export its JSON data before replacing it.
+If this release opens on the same browser/origin and recognizes a prior
+local workspace, it offers one-time migration when the cloud workspace is
+first created. It removes the old local business copy only after the
+migration succeeds. Otherwise, sign in to the new empty cloud workspace
+and use Accounts > Import old backup. An existing cloud workspace cannot
+be overwritten using this import. Export data remains available for
+portability only. There is no local business database in this release.
 
-This is the same standalone application, not a new cloud-first backend. Data is browser-local by default; the existing Supabase push/pull feature is manual. Marketplace connectors are local toggles, not authenticated integrations. Do not use a publicly writable Supabase table or expose privileged keys. A shared multi-device business deployment with real accounts requires login, owner-scoped RLS, and a secure backend. The app currently loads Tailwind, Lucide, and Google Fonts from external CDNs; internet is required for the original styling and icons. No private user data or API keys are included in this package.
+If the old manual Supabase backup table exists, first recover/export its
+records using the old version if needed. Its policies should be reviewed
+and it should be restricted or retired after safely verifying migration.
+This release does not automatically read that unprotected shared row.
+
+## Notes
+
+Found remains a manual ledger, not a live banking API integration. Gemini
+is optional and its key is a per-browser setting; it is not synced.
+Business data is kept in cloud memory and Supabase only after migration,
+while authentication session/project configuration and a device identifier
+are kept in browser storage. Large photo-heavy collections may eventually
+benefit from normalized tables and a private Storage bucket rather than
+a single JSON workspace row.
+
+The client depends on Supabase JS v2, Tailwind and Lucide from CDNs. The
+JavaScript was syntax-checked and tested against a simulated Supabase
+backend, including auto-save, remote refresh, revision conflicts, drafts,
+and session/workspace restoration. Live connection and deployment still
+require your actual project credentials, database setup and hosting.

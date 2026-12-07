@@ -11,6 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
@@ -172,19 +174,151 @@
     .flow-footer .secondary{font-size:14px}
     @media(hover:hover){.guide-option:hover{border-color:#c8944b;background:#c8944b14}}
     @media(max-width:520px){.flow-header{padding:16px 16px 10px}.flow-body{padding:3px 16px 18px}.guide-question{margin-bottom:16px}.guide-option{padding:12px;gap:10px}.flow-progress{padding:0 16px 14px}.guide-result>strong{font-size:36px}}
+    /* Responsive studio: mobile keeps bottom navigation; desktop has a full workspace. */
+    .desktop-pagehead,.desktop-nav-label,.desktop-card-cost{display:none}
+    .found-account-top,.found-account-bottom,.found-brand{display:flex;align-items:center;gap:12px}
+    .found-account-top,.found-account-bottom{justify-content:space-between;flex-wrap:wrap}
+    .found-symbol{width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:#c8944b22;color:#dca757;font-size:22px;font-weight:800;flex:none}
+    .found-status{background:#64748b22;border:1px solid #64748b55;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:600}
+    .found-status.on{background:#22c55e16;border-color:#22c55e44;color:#22c55e}
+    .found-account-bottom{padding:14px 0 10px;margin-top:12px;border-top:1px solid #64748b33}
+    .found-account-bottom b{font-size:23px;letter-spacing:-.03em;display:block}
+    .found-account p{line-height:1.5;font-size:11px;margin:6px 0 0}
+    .inv-card:focus-visible,.b-tab:focus-visible{outline:2px solid #c8944b;outline-offset:3px}
+    @media(min-width:960px){
+      body{padding-bottom:0;--side-width:224px;--header-height:70px}
+      .app-header{height:var(--header-height);padding:0;z-index:40}
+      .app-header-inner{height:100%;max-width:none;padding:0 30px}
+      .app-header h1{font-size:20px}
+      .app-header #headerBreadcrumb{font-size:12px;margin-top:5px}
+      .app-header #openWizardBtn{padding:10px 17px;font-size:13px}
+      .app-header #themeToggleBtn{padding:10px}
+      .app-nav{position:fixed!important;inset:var(--header-height) auto 0 0!important;width:var(--side-width);border-top:0;border-right:1px solid #33415566;padding:22px 13px!important;background:#11161b;display:flex;flex-direction:column;justify-content:flex-start}
+      .app-nav-inner{display:flex!important;flex-direction:column;max-width:none;width:100%;gap:6px;padding:0}
+      .desktop-nav-label{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;color:#64748b;padding:8px 12px 13px}
+      .app-nav .b-tab{flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:13px;padding:13px 14px!important;border:1px solid transparent;border-radius:11px;width:100%;font-size:14px;color:#9caaba}
+      .app-nav .b-tab span{font-size:14px!important;margin:0!important;font-weight:600}
+      .app-nav .b-tab.text-amber-400{background:#c8944b16;border-color:#c8944b30;color:#e5b372}
+      .app-nav .b-tab:hover{background:#64748b14}
+      body.light-mode .app-nav{background:#f9f7f2;border-right-color:#dedbd3}
+      body.light-mode .app-nav .b-tab{color:#57534e}
+      body.light-mode .app-nav .b-tab.text-amber-400{color:#8a551a}
+      .app-main{max-width:none!important;width:calc(100% - var(--side-width))!important;margin:0 0 0 var(--side-width)!important;padding:30px 32px 40px!important;min-width:0}
+      .app-main>section:not(.hidden){max-width:1450px;margin:0 auto}
+      .desktop-pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:5px 0 16px}
+      .desktop-eyebrow{font-size:10px;font-weight:700;letter-spacing:.17em;color:#c8944b}
+      .desktop-pagehead h2{font-size:30px;letter-spacing:-.035em;font-weight:750;margin:4px 0}
+      .desktop-pagehead p{font-size:13px;color:#94a3b8}
+      body.light-mode .desktop-pagehead p{color:#57534e}
+      .desktop-date{font-size:12px;color:#94a3b8;white-space:nowrap;padding:7px 0}
+      #tab-overview:not(.hidden){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+      #tab-overview>.desktop-pagehead,#tab-overview>.overview-kpis,#tab-overview>.overview-goal{grid-column:1/-1;margin:0!important}
+      #tab-overview>.overview-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;grid-row:2}
+      #tab-overview>.overview-kpis>.se-card{padding:18px 20px;min-height:104px}
+      #tab-overview>.overview-kpis p:first-child{font-size:12px}
+      #tab-overview>.overview-kpis p:last-child{font-size:29px;letter-spacing:-.035em;margin-top:8px}
+      #tab-overview>.overview-goal{padding:22px}
+      #tab-overview #ovGoalText{font-size:25px}
+      #tab-overview>.overview-wizards,#tab-overview>.overview-activity{margin:0!important;padding:20px}
+      .overview-wizards>p,.overview-activity>p{font-size:13px}
+      .overview-wizards>.grid{gap:11px}
+      .overview-wizards button{min-height:83px;padding:12px;gap:12px}
+      .overview-wizards button i,.overview-wizards button svg{width:23px;height:23px;flex:none}
+      .overview-wizards button div.text-xs{font-size:14px}
+      .overview-wizards button div.text-\[10px\]{font-size:11px;line-height:1.4;margin-top:4px}
+      #ovActivity{font-size:13px}
+      #tab-inventory #invNew{width:auto;min-width:160px;padding:12px 20px;font-size:14px}
+      #invFilters .inv-filter{font-size:13px;padding:8px 15px}
+      #invList{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;align-items:stretch}
+      #invList>*{margin:0!important}
+      #invList .inv-card{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:12px;overflow:hidden;min-width:0}
+      #invList .inv-card:hover{border-color:#c8944b;box-shadow:0 8px 20px #0002}
+      #invList .inv-photo{width:100%;height:auto;aspect-ratio:1.25/1;object-fit:cover;object-position:center;flex:none;border-radius:11px}
+      #invList .inv-placeholder svg{width:48px;height:48px;opacity:.45}
+      #invList .inv-info{width:100%;padding:0 3px}
+      #invList .inv-title-row{align-items:flex-start;gap:5px}
+      #invList .inv-title-row h3{white-space:normal;font-size:15px;line-height:1.4;min-width:0}
+      #invList .inv-info>p{font-size:11px;margin-top:7px}
+      .desktop-card-cost{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding-top:12px;border-top:1px solid #64748b33}
+      .desktop-card-cost small{display:block;font-size:9px;letter-spacing:.1em;color:#94a3b8}
+      .desktop-card-cost strong{display:block;font-size:16px;margin-top:3px}
+      .inventory-empty{grid-column:1/-1}
+      #ordersList{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+      #ordersList>*{margin:0!important;padding:20px;font-size:14px;min-width:0}
+      #tab-finances:not(.hidden),#tab-accounts:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+      #tab-finances>.desktop-pagehead,#tab-accounts>.desktop-pagehead{grid-column:1/-1}
+      #tab-finances>*,#tab-accounts>*{margin:0!important}
+      #tab-finances>.se-card,#tab-accounts>.se-card{padding:20px}
+      #tab-accounts>.se-card:last-child{grid-column:1/-1;max-width:580px}
+      #tab-accounts .se-card h2,#tab-finances .se-card h2{font-size:17px}
+      #tab-accounts .se-card p,#tab-finances .se-card p{font-size:12px;line-height:1.6}
+      #ledgerList{font-size:13px}
+      .flow-overlay{padding:30px}
+      .flow-shell{width:min(100%,760px);max-width:760px}
+      .flow-header{padding:22px 34px 14px}
+      .flow-progress{padding-left:34px;padding-right:34px}
+      .flow-body{padding:10px 34px 30px}
+      .flow-footer{padding:16px 34px}
+      .guide-question h3{font-size:32px}
+      .guide-option{padding:17px 19px}
+      .guide-option strong{font-size:16px}
+      #watchModal>div{max-width:780px!important}
+      #studioModal>div{max-width:650px!important}
+    }
+    @media(min-width:1450px){body{--side-width:245px}.app-main{padding:38px 44px 45px!important}#invList{grid-template-columns:repeat(auto-fill,minmax(245px,1fr))}}
+    @media(min-width:960px) and (max-width:1150px){.app-main{padding:24px 20px!important}#tab-overview:not(.hidden){grid-template-columns:1fr}#tab-overview>.overview-wizards,#tab-overview>.overview-activity{grid-column:1/-1}.overview-wizards>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#tab-overview>.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-accounts:not(.hidden){grid-template-columns:1fr}}
+    body.cloud-locked > :not(#cloudGate):not(script){display:none!important}
+    body.cloud-locked{padding:0!important}
+    #cloudGate[hidden],#cloudGate [hidden]{display:none!important}
+    #cloudGate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#2f2921,#151a20 60%);color:#f1f5f9}
+    .cloud-card{width:min(100%,440px);background:#1d242d;border:1px solid #35404e;border-radius:24px;padding:28px;box-shadow:0 24px 80px #0005}
+    .cloud-card label{display:block;font-size:13px;font-weight:600;color:#cbd5e1}
+    .cloud-card input{display:block;width:100%;margin:7px 0 16px;padding:12px;background:#151a20;color:white;border:1px solid #475569;border-radius:10px}
+    .cloud-card button{border-radius:10px;padding:12px;font-weight:600;font-size:14px}
+    .cloud-card button[type=submit]{width:100%;background:#b45309;color:white}
+    .cloud-card button:disabled{opacity:.5}
 </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col cloud-locked">
+  <section id="cloudGate" aria-label="Secure workspace">
+    <div class="cloud-card">
+      <div class="flex items-center gap-3 mb-5"><div class="w-10 h-10 rounded-xl bg-amber-600 text-white font-bold grid place-items-center">S</div><div><div class="font-bold text-xl">Second Era</div><div class="text-xs text-slate-400">PRIVATE WORKSHOP</div></div></div>
+      <p id="cloudGateMessage" role="status" class="text-sm leading-relaxed text-slate-300 mb-5">Connecting to your workspace…</p>
+      <div id="cloudSetupPanel" hidden>
+        <h2 class="font-bold mb-3">Connect your Supabase project</h2>
+        <form id="cloudSetupForm">
+          <label>Project URL<input id="cloudUrl" type="url" required placeholder="https://your-project.supabase.co" autocomplete="off"></label>
+          <label>Publishable key<input id="cloudKey" type="text" required placeholder="sb_publishable_…" autocomplete="off"></label>
+          <button type="submit">Connect project</button>
+        </form>
+        <p class="text-xs text-slate-400 mt-4">For a shared deployment, configure config.js once before deploying. Never paste a secret or service-role key.</p>
+      </div>
+      <div id="cloudLoginPanel" hidden>
+        <h2 class="font-bold mb-3">Sign in</h2>
+        <form id="cloudLoginForm">
+          <label>Email<input id="cloudEmail" type="email" required autocomplete="username"></label>
+          <label>Password<input id="cloudPassword" type="password" required autocomplete="current-password"></label>
+          <button type="submit" id="cloudSignIn">Sign in to workspace</button>
+        </form>
+        <p class="text-xs text-slate-400 mt-4">Use the same account on every device. Your session is remembered automatically.</p>
+        <button type="button" id="cloudEditSetup" class="text-slate-400 mt-2">Change project</button>
+      </div>
+      <div id="cloudLoadPanel">
+        <button id="cloudRetry" type="button" class="bg-slate-700 text-white mr-2">Retry</button>
+        <button id="cloudCancelLogin" type="button" class="text-slate-400">Back to sign in</button>
+      </div>
+    </div>
+  </section>
 
   <!-- Top Header -->
-  <header class="bg-[#11161b]/95 backdrop-blur-md text-slate-100 sticky top-0 z-30 border-b border-slate-800 safe-top">
-    <div class="max-w-2xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+  <header class="app-header bg-[#11161b]/95 backdrop-blur-md text-slate-100 sticky top-0 z-30 border-b border-slate-800 safe-top">
+    <div class="app-header-inner max-w-2xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-xl bg-amber-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">S</div>
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm font-bold tracking-tight leading-none">Second Era</h1>
-            <span id="cloudBadge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-amber-300 border border-slate-700">Local</span>
+            <span id="cloudBadge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-amber-300 border border-slate-700">Sign in required</span>
           </div>
           <p id="headerBreadcrumb" class="text-[11px] text-slate-400 mt-0.5">Overview · Workshop</p>
         </div>
@@ -201,12 +335,13 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-2xl w-full mx-auto px-3.5 py-4 space-y-4">
+  <main class="app-main flex-1 max-w-2xl w-full mx-auto px-3.5 py-4 space-y-4">
 
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="space-y-4">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">YOUR WATCH BUSINESS</div><h2>Workshop overview</h2><p>From sourcing to restoration, sales and payouts.</p></div><span class="desktop-date" id="desktopToday"></span></div>
       <!-- Profit Goal Card -->
-      <div class="se-card rounded-2xl p-4 space-y-3 shadow-sm">
+      <div class="overview-goal se-card rounded-2xl p-4 space-y-3 shadow-sm">
         <div class="flex items-center justify-between">
           <div>
             <p class="text-[11px] uppercase tracking-wider se-muted font-semibold">Profit Goal Progress</p>
@@ -220,9 +355,9 @@
       </div>
 
       <!-- 4 Business KPIs -->
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="overview-kpis grid grid-cols-2 gap-2.5">
         <div class="se-card rounded-2xl p-3.5">
-          <p class="text-[11px] se-muted font-medium">Found Bank Balance</p>
+          <p class="text-[11px] se-muted font-medium">Recorded Found Balance</p>
           <p id="ovBank" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
         </div>
         <div class="se-card rounded-2xl p-3.5">
@@ -240,7 +375,7 @@
       </div>
 
       <!-- Quick Wizards Grid -->
-      <div class="se-card rounded-2xl p-4 space-y-2.5">
+      <div class="overview-wizards se-card rounded-2xl p-4 space-y-2.5">
         <p class="text-xs font-bold uppercase tracking-wider se-muted">Quick Wizards</p>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="ovIntakeBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
@@ -270,14 +405,14 @@
             <i data-lucide="link" class="w-4 h-4 text-purple-400 shrink-0"></i>
             <div>
               <div class="text-xs font-bold">Accounts &amp; Sync</div>
-              <div class="text-[10px] se-muted">Gemini, Supabase, etc.</div>
+              <div class="text-[10px] se-muted">Found, Gemini &amp; Supabase</div>
             </div>
           </button>
         </div>
       </div>
 
       <!-- Recent Activity Log -->
-      <div class="se-card rounded-2xl p-4 space-y-2.5">
+      <div class="overview-activity se-card rounded-2xl p-4 space-y-2.5">
         <p class="text-xs font-bold uppercase tracking-wider se-muted">Recent Activity</p>
         <div id="ovActivity" class="space-y-2 text-xs"></div>
       </div>
@@ -285,6 +420,7 @@
 
     <!-- TAB 2: INVENTORY -->
     <section id="tab-inventory" class="hidden space-y-3">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">COLLECTION</div><h2>Watch inventory</h2><p>Browse your watches and open a record to continue its workflow.</p></div><span id="inventoryCount" class="desktop-date"></span></div>
       <div class="relative">
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
         <input id="invSearch" type="text" placeholder="Search watch, dial code, caliber..." class="se-input w-full pl-10 pr-4 py-2.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
@@ -302,6 +438,7 @@
 
     <!-- TAB 3: ORDERS -->
     <section id="tab-orders" class="hidden space-y-3">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">TRANSACTIONS</div><h2>Sales &amp; orders</h2><p>Manually recorded sales, selling costs and Found payouts.</p></div></div>
       <div class="se-card rounded-2xl p-4 flex items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold">Orders &amp; Incoming Lots</h2>
@@ -314,6 +451,7 @@
 
     <!-- TAB 4: FINANCES -->
     <section id="tab-finances" class="hidden space-y-3.5">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">BUSINESS HEALTH</div><h2>Finances</h2><p>Track expenses, revenue and your profit goal.</p></div></div>
       <div class="se-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h2 class="text-sm font-bold">Finances &amp; Goal</h2>
@@ -321,7 +459,7 @@
         </div>
         <div class="grid grid-cols-2 gap-2 text-xs">
           <div class="se-subcard p-3 rounded-xl">
-            <div class="se-muted">Found Bank Balance</div>
+            <div class="se-muted">Recorded Found Balance</div>
             <div id="finBank" class="text-lg font-bold text-emerald-400 mt-0.5">$0.00</div>
           </div>
           <div class="se-subcard p-3 rounded-xl">
@@ -340,25 +478,26 @@
 
     <!-- TAB 5: ACCOUNTS & SYNC -->
     <section id="tab-accounts" class="hidden space-y-3.5">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">CONFIGURATION</div><h2>Accounts &amp; settings</h2><p>Bank tracking, optional AI and cloud settings, and backups.</p></div></div>
       <!-- Live Browser Connections -->
       <div class="se-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold">Live Cloud &amp; AI Accounts</h2>
-            <p class="text-[11px] se-muted">Connect directly from Safari / GitHub Pages.</p>
+            <h2 class="text-sm font-bold">AI &amp; Cloud Settings</h2>
+            <p class="text-[11px] se-muted">Optional AI and manual cloud backup settings.</p>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Live CORS</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Optional</span>
         </div>
 
         <!-- Gemini AI -->
         <div class="se-subcard p-3 rounded-xl space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i> Gemini AI</span>
-            <span id="accGeminiStatus" class="text-[10px] font-semibold text-amber-400">Offline Smart Mode</span>
+            <span id="accGeminiStatus" class="text-[10px] font-semibold text-amber-400">Not configured</span>
           </div>
           <div class="flex gap-1.5">
             <input id="accGeminiKey" type="password" placeholder="Paste Gemini API Key (AIza...)" class="se-input flex-1 px-2.5 py-1.5 rounded-lg text-xs font-mono" />
-            <button type="button" id="accGeminiSave" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Connect</button>
+            <button type="button" id="accGeminiSave" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Save key</button>
           </div>
         </div>
 
@@ -368,31 +507,26 @@
             <span class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i> Supabase Cloud Sync</span>
             <span id="accSupaStatus" class="text-[10px] font-semibold se-muted">Not configured</span>
           </div>
-          <input id="accSupaUrl" type="url" placeholder="https://xxxx.supabase.co" class="se-input w-full px-2.5 py-1.5 rounded-lg text-xs font-mono" />
-          <input id="accSupaKey" type="password" placeholder="Supabase Anon Public Key" class="se-input w-full px-2.5 py-1.5 rounded-lg text-xs font-mono" />
-          <div class="flex gap-2">
-            <button type="button" id="accSupaSave" class="flex-1 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold">Save Keys</button>
-            <button type="button" id="accSupaPush" class="flex-1 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Push Sync</button>
-            <button type="button" id="accSupaPull" class="flex-1 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Pull Sync</button>
-          </div>
-          <p class="text-[10px] se-muted">Requires a table <code class="font-mono">second_era_state</code> with columns <code class="font-mono">id (text pk)</code> and <code class="font-mono">payload (jsonb)</code>.</p>
+          <p id="cloudAccountNote" class="text-xs font-semibold">Not signed in</p>
+          <p id="cloudSyncNote" class="text-xs se-muted leading-relaxed">All changes save automatically to your private workspace.</p>
+          <button id="cloudSignOut" type="button" class="py-2 px-3 rounded-lg bg-slate-700 text-white text-xs font-semibold">Sign out</button>
         </div>
       </div>
 
-      <!-- Marketplace & Bank Connectors -->
+      <!-- Found bank tracking -->
       <div class="se-card rounded-2xl p-4 space-y-3">
         <div>
-          <h2 class="text-sm font-bold">Marketplace &amp; Bank Accounts</h2>
-          <p class="text-[11px] se-muted">Static browser apps cannot hold OAuth secrets for eBay/Vinted/Whatnot/Found directly—use Quick-Action Sync here until paired with a backend.</p>
+          <h2 class="text-sm font-bold">Found Bank</h2>
+          <p class="text-[11px] se-muted">Keep Found as your business banking account. Sales channels are recorded manually and no marketplace accounts are connected.</p>
         </div>
         <div id="providerList" class="space-y-2"></div>
       </div>
 
-      <!-- JSON Backup -->
+      <!-- Optional data portability (not sync) -->
       <div class="se-card rounded-2xl p-4 flex gap-2">
-        <button type="button" id="exportJsonBtn" class="flex-1 py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Export JSON</button>
+        <button type="button" id="exportJsonBtn" class="flex-1 py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Export data</button>
         <label class="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold text-center cursor-pointer">
-          Import JSON
+          Import old backup
           <input type="file" id="importJsonInput" accept=".json" class="hidden" />
         </label>
       </div>
@@ -401,8 +535,9 @@
   </main>
 
   <!-- Fixed Bottom Tab Bar -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#11161b]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
-    <div class="max-w-2xl mx-auto grid grid-cols-5 px-1 pt-1.5">
+  <nav class="app-nav fixed bottom-0 inset-x-0 z-40 bg-[#11161b]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
+    <div class="app-nav-inner max-w-2xl mx-auto grid grid-cols-5 px-1 pt-1.5">
+      <div class="desktop-nav-label">WORKSPACE</div>
       <button type="button" data-tab="overview" class="b-tab flex flex-col items-center py-1 text-amber-400">
         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
         <span class="text-[10px] font-semibold mt-0.5">Overview</span>
@@ -500,12 +635,10 @@
     let state = {
       goal: 500,
       bankBalance: 0,
-      watches: [
-        { id: 'w1', model: '1972 Timex Viscount (Test)', code: '26550 02572', caliber: 'M25', year: 1972, stage: 'Testing', buyCost: 15, partsCost: 10, targetPrice: 95, platform: 'eBay', sizing: '18mm / 31.2mm', timingApproved: false, avgRate: null, draftText: '', checklist: [true, true, true, true, true, true, false, false], photos: { found: '', movement: '', finished: '' }, notes: 'Sample bench watch' }
-      ],
+      watches: [],
       orders: [],
       ledger: [],
-      providers: { eBay: true, Vinted: true, Whatnot: false, Found: true }
+      providers: { Found: false }
     };
 
     let activeTab = 'overview';
@@ -515,15 +648,261 @@
     let wmPhotos = {};
     let wmChecks = [];
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORE_KEY);
-        if (raw) state = { ...state, ...JSON.parse(raw) };
-      } catch (e) {}
+    // Only recognize the exact, untouched factory seed. Never delete user-created or edited records.
+    const LEGACY_DEMO_WATCH = { id: 'w1', model: '1972 Timex Viscount (Test)', code: '26550 02572', caliber: 'M25', year: 1972, stage: 'Testing', buyCost: 15, partsCost: 10, targetPrice: 95, platform: 'eBay', sizing: '18mm / 31.2mm', timingApproved: false, avgRate: null, draftText: '', checklist: [true, true, true, true, true, true, false, false], photos: { found: '', movement: '', finished: '' }, notes: 'Sample bench watch' };
+    function canonical(value) {
+      if(Array.isArray(value)) return value.map(canonical);
+      if(value && typeof value==='object') return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
+      return value;
     }
-    function saveState() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); return true; } catch (e) { toast('Storage full or unavailable — export a backup before closing.'); return false; }
+    const demoSignature = JSON.stringify(canonical(LEGACY_DEMO_WATCH));
+    function normalizeProviders() {
+      // Prior provider toggles never authenticated a real account. Keep Found's manual ledger,
+      // but remove stale simulated connection flags rather than implying banking access.
+      const changed=JSON.stringify(state.providers)!==JSON.stringify({Found:false});
+      state.providers = { Found: false };
+      return changed;
     }
+    function cleanLegacyDemo() {
+      const before = state.watches.length;
+      state.watches = state.watches.filter(w => {
+        if(JSON.stringify(canonical(w))!==demoSignature) return true;
+        // A record that has entered a sale or ledger is not an untouched demonstration.
+        if(state.orders.some(o=>o.watchId===w.id||o.model===w.model) || state.ledger.some(l=>typeof l.label==='string'&&l.label.includes(w.model))) return true;
+        return false;
+      });
+      return before!==state.watches.length;
+    }
+    function normalizeState() {
+      const changed=normalizeProviders();
+      return cleanLegacyDemo()||changed;
+    }
+    const WORKSPACE_TABLE='second_era_workspaces';
+    const DRAFT_TABLE='second_era_intake_drafts';
+    const clone=value=>JSON.parse(JSON.stringify(value));
+    const freshWorkspace=()=>({goal:500,bankBalance:0,watches:[],orders:[],ledger:[],providers:{Found:false}});
+    const cloud={client:null,user:null,ready:false,loading:false,saving:false,revision:null,base:null,pending:null,channel:null,poll:null,epoch:0,conflict:false,uncertain:null,checking:false,realtime:false,status:'Sign in required',draft:null,draftTimer:null,draftQueue:Promise.resolve(),draftError:false};
+    function validWorkspace(x){
+      return x&&typeof x==='object'&&Array.isArray(x.watches)&&Array.isArray(x.orders)&&Array.isArray(x.ledger)&&Number.isFinite(x.bankBalance)&&Number.isFinite(x.goal)&&x.watches.every(w=>w&&typeof w.id==='string'&&typeof w.model==='string')&&x.orders.every(o=>o&&typeof o.id==='string'&&Number.isFinite(o.profit)&&Number.isFinite(o.net)&&Number.isFinite(o.gross))&&x.ledger.every(l=>l&&typeof l.label==='string'&&Number.isFinite(l.amount));
+    }
+    function syncStatus(message){
+      if(message)cloud.status=message;
+      $('cloudBadge').textContent=cloud.status;
+      $('accSupaStatus').textContent=cloud.status;
+      const note=$('cloudAccountNote');
+      if(note)note.textContent=cloud.user?(cloud.user.email||'Signed in')+' · '+(cloud.revision===null?'Loading your workspace':'Revision '+cloud.revision):'Not signed in';
+      if($('cloudSyncNote'))$('cloudSyncNote').textContent=cloud.conflict?'Another device changed the same record. Close the editor and reopen it from the latest cloud data.':cloud.uncertain?'Verifying the outcome of your last save. Do not submit the same operation again.':cloud.ready?'Your data saves directly to your private Supabase workspace.':'Sign in to open your workspace.';
+    }
+    const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+    // Three-way merge: only independent record edits can merge. Same-record conflicts fail closed.
+    function mergeRecordArray(base,local,remote){
+      if(![base,local,remote].every(a=>Array.isArray(a)&&a.every(x=>x&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length))return null;
+      const maps=[base,local,remote].map(a=>new Map(a.map(x=>[x.id,x])));
+      const out=new Map();
+      for(const id of new Set([...maps[0].keys(),...maps[1].keys(),...maps[2].keys()])){
+        const [b,l,r]=maps.map(m=>m.get(id));
+        let v;if(same(l,b))v=r;else if(same(r,b)||same(l,r))v=l;else return null;
+        if(v!==undefined)out.set(id,v);
+      }
+      return [...new Set([...local.map(x=>x.id),...remote.map(x=>x.id)])].filter(id=>out.has(id)).map(id=>out.get(id));
+    }
+    function mergeWorkspace(base,local,remote){
+      const result={};
+      for(const key of new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)])){
+        const b=base[key],l=local[key],r=remote[key];let v;
+        if(same(l,b))v=r;else if(same(r,b)||same(l,r))v=l;
+        else if(['watches','orders','ledger'].includes(key)){v=mergeRecordArray(b,l,r);if(v===null)return null;}
+        else return null;
+        if(v!==undefined)result[key]=v;
+      }
+      return result;
+    }
+    function snapshot(){return clone(state);}
+    function editorOpen(){return (flow&&flow.kind!=='done'&&flow.kind!=='hub')||!$('watchModal').classList.contains('hidden')||!$('studioModal').classList.contains('hidden');}
+    function currentEpoch(e){return cloud.epoch===e&&!!cloud.user;}
+    function gateMode(mode,message=''){
+      $('cloudGate').hidden=mode==='app';document.body.classList.toggle('cloud-locked',mode!=='app');
+      $('cloudSetupPanel').hidden=mode!=='setup';$('cloudLoginPanel').hidden=mode!=='login';$('cloudLoadPanel').hidden=mode!=='loading';
+      $('cloudGateMessage').textContent=message;
+    }
+    function configValid(url,key){
+      try{const u=new URL(url);if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))return false;if(u.username||u.password||u.search||u.hash)return false;
+        if(key.startsWith('sb_publishable_'))return true;
+        if(key.startsWith('sb_secret_'))return false;
+        const payload=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return payload.role==='anon';
+      }catch(e){return false;}
+    }
+    function getConfig(){
+      const cfg=window.SECOND_ERA_CONFIG||{};
+      const bundled={url:String(cfg.supabaseUrl||'').trim().replace(/\/$/,''),key:String(cfg.supabasePublishableKey||'').trim()};
+      if(configValid(bundled.url,bundled.key))return bundled;
+      return {url:getKey('se_supa_url').replace(/\/$/,''),key:getKey('se_supa_key')};
+    }
+    function legacyCandidate(){
+      // Read old browser data only for the first workspace migration, never as a runtime database.
+      try{const x=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(!validWorkspace(x))return null;
+        const old=snapshot();state=clone(x);normalizeState();const clean=snapshot();state=old;
+        return (clean.watches.length||clean.orders.length||clean.ledger.length||clean.bankBalance!==0||clean.goal!==500)?clean:null;
+      }catch(e){return null;}
+    }
+    async function readWorkspace(){
+      const {data,error}=await cloud.client.from(WORKSPACE_TABLE).select('owner_id, revision, payload').eq('owner_id',cloud.user.id).maybeSingle();
+      if(error)throw error;if(data&&!validWorkspace(data.payload))throw Error('Invalid cloud workspace');return data;
+    }
+    function applyRow(row,{render=true}={}){
+      if(!row||!validWorkspace(row.payload))throw Error('Invalid cloud workspace');
+      state=clone(row.payload);normalizeState();
+      cloud.base=snapshot();cloud.revision=Number(row.revision);cloud.pending=null;cloud.conflict=false;
+      if(render)renderAll();
+      syncStatus(cloud.realtime?'Synced · live':'Synced');
+    }
+    function showPending(){
+      if(cloud.pending){syncStatus(cloud.conflict?'Conflict · reopen editor':'Cloud update waiting');}
+    }
+    function drainRemote(){
+      if(cloud.ready&&cloud.pending&&!editorOpen()&&!cloud.saving&&!cloud.uncertain){applyRow(cloud.pending);}
+    }
+    async function refreshRemote(force=false){
+      if(!cloud.ready||cloud.checking||cloud.saving)return;
+      const epoch=cloud.epoch;cloud.checking=true;
+      try{
+        // Fetch the small revision first so photos are not repeatedly downloaded on idle polls.
+        const {data,error}=await cloud.client.from(WORKSPACE_TABLE).select('revision').eq('owner_id',cloud.user.id).maybeSingle();
+        if(error)throw error;if(!currentEpoch(epoch)||cloud.saving)return;
+        if(!data)throw Error('Workspace missing');
+        if(force||cloud.uncertain||Number(data.revision)>cloud.revision){
+          const row=await readWorkspace();if(!currentEpoch(epoch)||!row||cloud.saving)return;
+          if(cloud.uncertain){
+            const pending=cloud.uncertain;cloud.uncertain=null;
+            if(same(row.payload,pending.payload)&&Number(row.revision)>pending.revision){
+              // The operation was committed although the response was lost. Do not resubmit.
+              if(flow&&flow.kind!=='done') {flow=null;$('flowModal').hidden=true;document.body.style.overflow='';}
+              $('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');
+              if(pending.intake)clearDraft();
+              applyRow(row);toast('Previous save confirmed by Supabase');return;
+            }
+            if(Number(row.revision)>pending.revision){cloud.pending=row;cloud.conflict=true;showPending();if(!editorOpen())drainRemote();return;}
+            syncStatus('Save not committed · try again');
+          }
+          if(Number(row.revision)>cloud.revision){
+            if(editorOpen()){cloud.pending=row;showPending();}
+            else applyRow(row);
+          }else if(!cloud.conflict&&!cloud.uncertain)syncStatus(cloud.realtime?'Synced · live':'Synced');
+        }else if(!cloud.pending&&!cloud.conflict&&!cloud.uncertain)syncStatus(cloud.realtime?'Synced · live':'Synced');
+      }catch(e){if(currentEpoch(epoch))syncStatus(navigator.onLine===false?'Offline · not synced':'Connection interrupted');}
+      finally{if(cloud.epoch===epoch)cloud.checking=false;}
+    }
+    function subscribeWorkspace(epoch){
+      if(cloud.channel)cloud.client.removeChannel(cloud.channel);
+      cloud.channel=cloud.client.channel('second-era-'+cloud.user.id)
+        .on('postgres_changes',{event:'UPDATE',schema:'public',table:WORKSPACE_TABLE,filter:'owner_id=eq.'+cloud.user.id},()=>{if(currentEpoch(epoch))refreshRemote(true);})
+        .subscribe(status=>{if(!currentEpoch(epoch))return;cloud.realtime=status==='SUBSCRIBED';if(cloud.ready&&!cloud.saving&&!cloud.pending&&!cloud.conflict&&!cloud.uncertain)syncStatus(cloud.realtime?'Synced · live':'Synced · polling');if(cloud.realtime)refreshRemote(true);});
+      clearInterval(cloud.poll);cloud.poll=setInterval(()=>refreshRemote(false),15000);
+    }
+    async function saveState(){
+      normalizeState();
+      if(!cloud.ready||cloud.saving||cloud.conflict||cloud.uncertain||navigator.onLine===false){
+        if(cloud.base)state=clone(cloud.base);
+        syncStatus(cloud.conflict?'Conflict · reopen editor':cloud.uncertain?'Verifying last save':navigator.onLine===false?'Offline · not saved':'Not ready · not saved');
+        return false;
+      }
+      const epoch=cloud.epoch,base=clone(cloud.base),desired=snapshot();let candidate=desired,rev=cloud.revision;cloud.saving=true;syncStatus('Saving to cloud…');if(flow&&flow.kind!=='hub'&&flow.kind!=='done')flowError('Saving securely to Supabase…');
+      try{
+        for(let attempt=0;attempt<3;attempt++){
+          const {data,error}=await cloud.client.from(WORKSPACE_TABLE).update({payload:candidate,revision:rev+1}).eq('owner_id',cloud.user.id).eq('revision',rev).select('owner_id, revision, payload').maybeSingle();
+          if(!currentEpoch(epoch))return false;
+          if(error)throw error;
+          if(data){applyRow(data,{render:false});return true;}
+          const latest=await readWorkspace();if(!currentEpoch(epoch)||!latest)return false;
+          const merged=cloud.importing?null:mergeWorkspace(base,desired,latest.payload);
+          if(!merged){cloud.pending=latest;cloud.conflict=true;state=clone(cloud.base);showPending();return false;}
+          candidate=merged;rev=Number(latest.revision);
+        }
+        cloud.pending=await readWorkspace();cloud.conflict=true;state=clone(cloud.base);showPending();return false;
+      }catch(e){
+        if(currentEpoch(epoch)){
+          state=clone(cloud.base);cloud.uncertain={payload:candidate,revision:rev,intake:flow?.kind==='intake'};syncStatus('Checking last save · not confirmed');
+          setTimeout(()=>refreshRemote(true),800);
+        }
+        return false;
+      }finally{
+        if(cloud.epoch===epoch){cloud.saving=false;if(cloud.pending&&!editorOpen()&&!cloud.uncertain)drainRemote();}
+      }
+    }
+    function deviceId(){
+      let id=getKey('se_cloud_device_id');if(!id){id=(globalThis.crypto?.randomUUID?.()||'d-'+Date.now()+'-'+Math.random().toString(36).slice(2));setKey('se_cloud_device_id',id);}return id;
+    }
+    async function loadDraft(){
+      const epoch=cloud.epoch;
+      try {const {data,error}=await cloud.client.from(DRAFT_TABLE).select('payload').eq('owner_id',cloud.user.id).eq('device_id',deviceId()).maybeSingle();if(error)throw error;if(currentEpoch(epoch))cloud.draft=data?.payload||null;}catch(e){if(currentEpoch(epoch))cloud.draftError=true;}
+    }
+    function queueDraft(payload){
+      const epoch=cloud.epoch,owner=cloud.user?.id,client=cloud.client,id=deviceId();
+      if(!cloud.ready||!owner)return;
+      cloud.draftQueue=cloud.draftQueue.catch(()=>{}).then(async()=>{
+        if(!currentEpoch(epoch))return;
+        let result;
+        if(payload===null)result=await client.from(DRAFT_TABLE).delete().eq('owner_id',owner).eq('device_id',id);
+        else result=await client.from(DRAFT_TABLE).upsert({owner_id:owner,device_id:id,payload},{onConflict:'owner_id,device_id'});
+        if(currentEpoch(epoch)){cloud.draftError=!!result.error;if(result.error&&flow?.kind==='intake')flowError('Intake draft has not synced. Keep this page open and retry when connected.');}
+      }).catch(()=>{if(currentEpoch(epoch))cloud.draftError=true;});
+    }
+    function writeDraft(payload){cloud.draft=payload;clearTimeout(cloud.draftTimer);cloud.draftTimer=setTimeout(()=>{cloud.draftTimer=null;queueDraft(payload);},650);}
+    function clearDraft(){clearTimeout(cloud.draftTimer);cloud.draftTimer=null;cloud.draft=null;queueDraft(null);}
+    async function openWorkspace(session){
+      if(!session){lockCloud();return;}
+      const uid=session.user.id;if(cloud.user?.id===uid&&(cloud.loading||cloud.ready))return;
+      lockCloud(false);cloud.user=session.user;cloud.loading=true;const epoch=cloud.epoch;gateMode('loading','Loading your private workspace…');syncStatus('Loading cloud…');
+      try{
+        const verified=await cloud.client.auth.getUser();if(!currentEpoch(epoch))return;if(verified.error||verified.data.user?.id!==uid)throw Error('Session verification failed');
+        let row=await readWorkspace();if(!currentEpoch(epoch))return;
+        if(!row){
+          let initial=freshWorkspace(),legacy=legacyCandidate(),migrating=false;
+          if(legacy&&confirm('This browser contains existing Second Era data ('+legacy.watches.length+' watches, '+legacy.orders.length+' sales). Move it into this new private Supabase workspace? Your local copy will be removed only after the cloud save succeeds.')){initial=legacy;migrating=true;}
+          const result=await cloud.client.from(WORKSPACE_TABLE).insert({owner_id:uid,revision:0,payload:initial}).select('owner_id,revision,payload').maybeSingle();
+          if(!currentEpoch(epoch))return;
+          if(result.error){if(result.error.code==='23505'){row=await readWorkspace();migrating=false;}else throw result.error;}else row=result.data;
+          if(migrating&&row&&same(row.payload,initial)){try{localStorage.removeItem(STORE_KEY);}catch(e){}}
+        }
+        if(!row)throw Error('No workspace returned');
+        applyRow(row,{render:false});await loadDraft();if(!currentEpoch(epoch))return;
+        cloud.ready=true;cloud.loading=false;renderAll();gateMode('app');subscribeWorkspace(epoch);
+      }catch(e){if(currentEpoch(epoch)){cloud.loading=false;cloud.ready=false;gateMode('loading','Could not load your workspace. Check that the setup SQL has been applied and your account has permission. '+String(e?.message||''));syncStatus('Cloud unavailable');}}
+    }
+    function lockCloud(showLogin=true){
+      cloud.epoch++;clearInterval(cloud.poll);clearTimeout(cloud.draftTimer);cloud.draftTimer=null;
+      if(cloud.channel&&cloud.client)cloud.client.removeChannel(cloud.channel);cloud.channel=null;
+      Object.assign(cloud,{user:null,ready:false,loading:false,saving:false,revision:null,base:null,pending:null,checking:false,realtime:false,conflict:false,uncertain:null,draft:null,draftError:false});
+      state=freshWorkspace();flow=null;flowSerial++;wmPhotos={};wmChecks=[];studioImg=null;studioKey='';
+      if($('studioCanvas')){$('studioCanvas').width=1;$('studioCanvas').height=1;}
+      $('flowModal').hidden=true;$('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');document.body.style.overflow='';
+      if(showLogin){gateMode('login','Sign in to your Second Era account.');syncStatus('Sign in required');renderAll();$('flowBody').innerHTML='';$('wmPhotos').innerHTML='';$('wmModel').value='';$('wmId').value='';}
+    }
+    async function startCloud(){
+      const config=getConfig();
+      if(!configValid(config.url,config.key)){gateMode('setup','Enter your Supabase project URL and publishable (or legacy anon) key. Never enter a secret or service-role key.');return;}
+      if(!window.supabase?.createClient){gateMode('loading','Supabase client could not load. Check your internet connection and reload.');return;}
+      cloud.client=window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      cloud.client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT')lockCloud();else if(session)openWorkspace(session);else if(event==='INITIAL_SESSION')lockCloud();},0);});
+      gateMode('loading','Restoring your session…');
+      const {data,error}=await cloud.client.auth.getSession();if(error){lockCloud();$('cloudGateMessage').textContent=error.message;return;}if(data.session)await openWorkspace(data.session);else lockCloud();
+    }
+    function bindCloud(){
+      $('cloudSetupForm').addEventListener('submit',e=>{e.preventDefault();const url=$('cloudUrl').value.trim().replace(/\/$/,''),key=$('cloudKey').value.trim();if(!configValid(url,key)){$('cloudGateMessage').textContent='Enter a valid project URL and a publishable or legacy anon key. Secret/service-role keys are not permitted.';return;}setKey('se_supa_url',url);setKey('se_supa_key',key);location.reload();});
+      $('cloudLoginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!cloud.client)return;$('cloudSignIn').disabled=true;$('cloudGateMessage').textContent='Signing in…';
+        try{const {data,error}=await cloud.client.auth.signInWithPassword({email,password});if(error)throw error;$('cloudPassword').value='';await openWorkspace(data.session);}catch(err){$('cloudGateMessage').textContent=err.message||'Unable to sign in.';}finally{$('cloudSignIn').disabled=false;}});
+      $('cloudRetry').addEventListener('click',async()=>{if(cloud.user&&cloud.client){const {data,error}=await cloud.client.auth.getSession();if(error){lockCloud();return;}await openWorkspace(data.session);}else location.reload();});
+      $('cloudSignOut').addEventListener('click',async()=>{if(!cloud.client||cloud.saving||cloud.uncertain)return;if(editorOpen()&&!confirm('Close the open editor and sign out?'))return;if(cloud.draftTimer){clearTimeout(cloud.draftTimer);cloud.draftTimer=null;queueDraft(cloud.draft);}await cloud.draftQueue.catch(()=>{});const {error}=await cloud.client.auth.signOut({scope:'local'});if(error){toast('Unable to sign out: '+error.message);return;}lockCloud();});
+      $('cloudCancelLogin').addEventListener('click',async()=>{if(!cloud.client){location.reload();return;}await cloud.client.auth.signOut({scope:'local'});lockCloud();});
+      $('cloudEditSetup').addEventListener('click',()=>{gateMode('setup','Change the project connection for this device. A deployed config file takes priority.');const c=getConfig();$('cloudUrl').value=c.url;$('cloudKey').value=c.key;});
+      window.addEventListener('online',()=>refreshRemote(true));window.addEventListener('offline',()=>{if(cloud.ready)syncStatus('Offline · not synced');});window.addEventListener('focus',()=>refreshRemote(false));
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshRemote(false);});
+      // Prevent repeated writes / closing an editor in the middle of an awaited save.
+      document.addEventListener('click',e=>{if(cloud.saving){e.preventDefault();e.stopImmediatePropagation();}},true);
+      window.addEventListener('beforeunload',e=>{if(cloud.saving||cloud.uncertain||cloud.draftTimer||(flow?.kind==='intake'&&cloud.draftError)){e.preventDefault();e.returnValue='';}});
+      startCloud();
+    }
+
     function toast(msg) {
       const t = document.getElementById('toast');
       document.getElementById('toastMsg').textContent = msg;
@@ -558,6 +937,9 @@
     }
 
     function renderAll() {
+      normalizeState();
+      const desktopToday=document.getElementById('desktopToday');
+      if(desktopToday)desktopToday.textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
       // Overview
       const realizedProfit = state.orders.reduce((a, o) => a + (Number(o.profit) || 0), 0);
       const pending = state.orders.filter(o => !o.paidOut).reduce((a, o) => a + (Number(o.net) || 0), 0);
@@ -579,20 +961,22 @@
       // Inventory
       const q = document.getElementById('invSearch').value.trim().toLowerCase();
       const filtered = state.watches.filter(w => (invFilter === 'All' || w.stage === invFilter) && (!q || (w.model + w.code + w.caliber).toLowerCase().includes(q)));
-      document.getElementById('invList').innerHTML = filtered.map(w => {
+      document.getElementById('inventoryCount').textContent = filtered.length + ' watches';
+      document.getElementById('invList').innerHTML = filtered.length ? filtered.map(w => {
         const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
         return `
-          <div data-id="${w.id}" class="inv-card se-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer">
-            ${thumb ? `<img src="${thumb}" class="w-12 h-12 rounded-xl object-cover shrink-0" />` : `<div class="w-12 h-12 rounded-xl se-subcard flex items-center justify-center shrink-0"><i data-lucide="watch" class="w-5 h-5 se-muted"></i></div>`}
-            <div class="flex-1 min-w-0">
-              <div class="flex justify-between items-center gap-2">
+          <div data-id="${esc(w.id)}" tabindex="0" role="button" aria-label="Open ${esc(w.model)}" class="inv-card se-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer">
+            ${thumb ? `<img src="${esc(thumb)}" alt="${esc(w.model)}" class="inv-photo w-12 h-12 rounded-xl object-cover shrink-0" />` : `<div class="inv-photo inv-placeholder w-12 h-12 rounded-xl se-subcard flex items-center justify-center shrink-0"><i data-lucide="watch" class="w-5 h-5 se-muted"></i></div>`}
+            <div class="inv-info flex-1 min-w-0">
+              <div class="inv-title-row flex justify-between items-center gap-2">
                 <h3 class="text-sm font-bold truncate">${esc(w.model)}</h3>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400">${esc(w.stage)}</span>
               </div>
               <p class="text-[11px] se-muted font-mono">${esc(w.caliber)} · ${w.functionalApproved ? 'Functional check ✓' : w.timingApproved ? `Timing ${w.avgRate >= 0 ? '+' : ''}${w.avgRate}s/d ✓` : 'Needs testing'}</p>
+              <div class="desktop-card-cost"><div><small>INVESTED</small><strong>${money(Number(w.buyCost||0)+Number(w.partsCost||0))}</strong></div><div><small>ASKING</small><strong>${w.targetPrice?money(w.targetPrice):'—'}</strong></div></div>
             </div>
           </div>`;
-      }).join('');
+      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(state.watches.length?'No watches match this filter.':'Your inventory is empty. Select + Add watch to enter your first watch.')+'</div>';
 
       // Orders
       document.getElementById('ordersList').innerHTML = state.orders.length
@@ -600,7 +984,7 @@
           <div class="se-card rounded-2xl p-3.5 space-y-2 text-xs">
             <div class="flex justify-between font-bold"><span>${esc(o.model)} (${esc(o.platform)})</span><span class="text-emerald-400">Profit $${o.profit.toFixed(2)}</span></div>
             <div class="flex justify-between se-muted"><span>Sale $${o.gross} → Net $${o.net}</span><span>${o.paidOut ? 'Paid to Found ✓' : 'Pending Payout'}</span></div>
-            ${!o.paidOut ? `<button type="button" data-payout-id="${o.id}" class="payout-btn w-full py-1.5 rounded-xl bg-emerald-600 text-white font-semibold">Record Payout to Found (+$${o.net})</button>` : ''}
+            ${!o.paidOut ? `<button type="button" data-payout-id="${esc(o.id)}" class="payout-btn w-full py-1.5 rounded-xl bg-emerald-600 text-white font-semibold">Record Payout to Found (+$${o.net})</button>` : ''}
           </div>`).join('')
         : '<div class="se-card rounded-2xl p-5 text-center text-xs se-muted">No orders yet. Tap <b>+ Log Sale</b> above.</div>';
 
@@ -612,16 +996,20 @@
       document.getElementById('ledgerList').innerHTML = state.ledger.map(l => `<div class="se-card rounded-xl p-3 flex justify-between text-xs"><span>${esc(l.label)}</span><b class="${l.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${l.amount >= 0 ? '+' : '-'}$${Math.abs(l.amount).toFixed(2)}</b></div>`).join('');
 
       // Accounts
-      document.getElementById('accGeminiStatus').textContent = getKey('se_gemini_key') ? 'Connected ✓' : 'Offline Smart Mode';
-      document.getElementById('accSupaStatus').textContent = getKey('se_supa_url') && getKey('se_supa_key') ? 'Configured ✓' : 'Not configured';
-      document.getElementById('cloudBadge').textContent = getKey('se_supa_url') ? 'Cloud' : 'Local';
+      document.getElementById('accGeminiStatus').textContent = getKey('se_gemini_key') ? 'Key saved · unverified' : 'Not configured';
+      syncStatus();
 
-      document.getElementById('providerList').innerHTML = Object.keys(state.providers).map(p => `
-        <div class="se-subcard p-3 rounded-xl flex items-center justify-between text-xs">
-          <div><div class="font-bold">${p}</div><div class="text-[10px] se-muted">${state.providers[p] ? 'Quick-Sync Enabled' : 'Disconnected'}</div></div>
-          <button type="button" data-prov="${p}" class="prov-toggle px-3 py-1.5 rounded-lg ${state.providers[p] ? 'bg-emerald-600/20 text-emerald-400' : 'bg-slate-700 text-slate-300'} font-semibold">${state.providers[p] ? 'Connected' : 'Connect'}</button>
-        </div>`).join('');
 
+      document.getElementById('providerList').innerHTML = `
+        <div class="found-account se-subcard p-3 rounded-xl text-xs">
+          <div class="found-account-top">
+            <div class="found-brand"><div class="found-symbol">F</div><div><div class="font-bold">Found Business Banking</div><div class="se-muted">Manual balance &amp; payout tracking</div></div></div>
+            <span class="found-status">Not connected</span>
+          </div>
+          <div class="found-account-bottom"><div><div class="se-muted">Recorded balance</div><b>${money(state.bankBalance)}</b></div>
+          <span class="se-muted">Manual ledger</span></div>
+          <p class="se-muted">Record sales, expenses and payouts manually. A bank connection is not configured; this is a recorded balance, not a verified live Found balance.</p>
+        </div>`;
       if (window.lucide) lucide.createIcons();
     }
 
@@ -632,6 +1020,7 @@
         b.className = b.dataset.tab === tab ? 'b-tab flex flex-col items-center py-1 text-amber-400' : 'b-tab flex flex-col items-center py-1 text-slate-400';
       });
       document.getElementById('headerBreadcrumb').textContent = tab.charAt(0).toUpperCase() + tab.slice(1) + ' · Workshop';
+      document.querySelectorAll('.b-tab').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     }
 
     function compressImg(file, cb, fail = () => toast('Unable to read that image')) {
@@ -738,7 +1127,6 @@
     };
     let flow = null;
     let flowSerial = 0;
-    const draftKey = STORE_KEY + '_intake_draft';
     const field = (label,key,type='text',opts={}) => {
       const cls = 'field' + (opts.wide?' flow-wide':'');
       const value = flow.d[key] ?? '';
@@ -758,17 +1146,16 @@
     const localDate = () => {let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
     const inferredType = w => w.movementType || 'Unconfirmed';
     function flowError(message){$('flowError').textContent=message;$('flowError').hidden=!message;}
-    function persistDraft(){
-      if(flow?.kind==='intake'){try{localStorage.setItem(draftKey,JSON.stringify({d:flow.d,step:flow.step,guide:2}));}catch(e){flowError('Draft storage unavailable. Keep this wizard open until you save or export.');}}
-    }
+    function persistDraft(){if(flow?.kind==='intake')writeDraft({d:clone(flow.d),step:flow.step,guide:2});}
     function openFlow(kind,id=null) {
-      flowSerial++;
+      if(!cloud.ready||cloud.saving)return;
+      drainRemote();flowSerial++;
       const d={watchId:id||''};
       if(kind==='intake') Object.assign(d,{model:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}});
       if(kind==='expense') Object.assign(d,{label:'',amount:'',date:localDate(),category:'Parts / supplies'});
       flow={kind,step:0,d,dirty:false,serial:flowSerial};
       if(kind==='intake'){
-        try{const prev=JSON.parse(localStorage.getItem(draftKey)||'null');if(prev?.d){flow.d={...d,...prev.d};flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;}}catch(e){}
+        try{const prev=cloud.draft;if(prev?.d){flow.d={...d,...prev.d};flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;}}catch(e){}
       }
       if(id && currentWatch()){initializeWatch();if(['restoration','timing','listing','sale'].includes(kind))flow.step=1;}
       $('flowModal').hidden=false; document.body.style.overflow='hidden';
@@ -776,8 +1163,9 @@
       $('flowTitle').focus?.();
     }
     function closeFlow(force=false){
+      if(cloud.saving)return;
       if(!force&&flow?.dirty&&flow.kind!=='intake'&&!confirm('Discard unsaved changes to this wizard?'))return;
-      persistDraft(); flow=null; flowSerial++;$('flowModal').hidden=true;document.body.style.overflow='';
+      persistDraft(); flow=null; flowSerial++;$('flowModal').hidden=true;document.body.style.overflow='';drainRemote();
     }
     function initializeWatch(){
       const w=currentWatch();if(!w)return;
@@ -969,8 +1357,8 @@
       }
       return q;
     }
-    function guideAdvance(){
-      if(!flow||flow.loadingPhoto)return;
+    async function guideAdvance(){
+      if(!cloud.ready||cloud.saving||!flow||flow.loadingPhoto)return;
       const plan=questionPlan(),step=plan[flow.step];if(!step)return;
       const err=step.validate();if(err){flowError(err);return;}
       if(step.id==='net'){flow.d.fees=0;flow.d.shipping=0;flow.d.other=n('gross')-n('netKnown');}
@@ -982,7 +1370,7 @@
         if(['restoration','timing','listing','sale'].includes(flow.kind)&&(!w||w.stage==='Sold')){flowError('This watch is no longer available.');return;}
         if(flow.kind==='sale'&&(!validNum('gross',{required:true,min:.01})||n('fees')+n('shipping')+n('other')>n('gross')||!d.date)){flowError('Review the transaction amounts and date.');return;}
         if(flow.kind==='timing'&&d.decision==='Approve'&&d.movementType!=='Quartz'&&(Math.abs(timingStats().mean)>n('tolerance')||timingStats().spread>n('spreadLimit'))&&!d.testNotes.trim()){flowError('Document the exception before approving.');return;}
-        finishFlow();return;
+        await finishFlow();return;
       }
       flow.step++;persistDraft();renderFlow();
     }
@@ -1012,9 +1400,9 @@
     }
     function validateStep(){return questionPlan()[flow?.step]?.validate()||'';}
 
-    function finishFlow(){
+    async function finishFlow(){
+      if(!cloud.ready||cloud.saving)return;
       const {kind,d}=flow,w=currentWatch();
-      const before=JSON.stringify(state);
       let msg='',dest='inventory';
       if(kind==='intake'){
         state.watches.unshift({id:'w_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),model:d.model.trim(),code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:'Sourced',buyCost:n('buy')+n('shipping'),purchasePrice:n('buy'),inboundShipping:n('shipping'),partsCost:n('parts'),targetPrice:n('target'),estimatedFeePct:n('fee'),estimatedOutboundShipping:n('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes});
@@ -1034,20 +1422,22 @@
         if(d.confirm)w.stage='Listed';msg=d.confirm?'Marked listed':'Listing draft saved';
       }else if(kind==='sale'){
         const gross=n('gross'),net=gross-n('fees')-n('shipping')-n('other'),profit=net-Number(w.buyCost||0)-Number(w.partsCost||0);
-        w.stage='Sold';state.orders.unshift({id:'o_'+Date.now(),watchId:w.id,model:w.model,platform:d.platform,gross,net,profit,fees:n('fees'),shipping:n('shipping'),other:n('other'),saleDate:d.date,orderRef:d.orderRef,paidOut:d.paid});
-        state.ledger.unshift({label:'Sale: '+w.model,amount:profit,date:d.date});
-        if(d.paid){state.bankBalance+=net;state.ledger.unshift({label:'Found Payout ('+d.platform+')',amount:net,date:d.date});}
+        w.stage='Sold';state.orders.unshift({id:'o_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),watchId:w.id,model:w.model,platform:d.platform,gross,net,profit,fees:n('fees'),shipping:n('shipping'),other:n('other'),saleDate:d.date,orderRef:d.orderRef,paidOut:d.paid});
+        state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),label:'Sale: '+w.model,amount:profit,date:d.date});
+        if(d.paid){state.bankBalance+=net;state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),label:'Found Payout ('+d.platform+')',amount:net,date:d.date});}
         msg='Sale recorded';dest='orders';
       }else if(kind==='expense'){
-        state.bankBalance-=n('amount');state.ledger.unshift({label:d.label.trim(),amount:-n('amount'),date:d.date,category:d.category});msg='Expense recorded';dest='finances';
+        state.bankBalance-=n('amount');state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),label:d.label.trim(),amount:-n('amount'),date:d.date,category:d.category});msg='Expense recorded';dest='finances';
       }
-      if(!saveState()){state=JSON.parse(before);flowError('Save failed. Your wizard is still open. Free storage or export a backup and try again.');return;}
-      if(kind==='intake'){try{localStorage.removeItem(draftKey)}catch(e){}}
-      const savedWatch=kind==='intake'?state.watches[0]:w;
+      const savedId=kind==='intake'?state.watches[0].id:w?.id;
+      const savedOrderId=kind==='sale'?state.orders[0].id:null;
+      if(!await saveState()){if(flow)flowError('Cloud save not confirmed. Your wizard is still open. Check the sync status before retrying.');renderAll();return;}
+      if(kind==='intake')clearDraft();
+      const savedWatch=state.watches.find(x=>x.id===savedId);
       const next=kind==='intake'?'restoration':kind==='restoration'&&d.ready?'timing':kind==='timing'&&d.decision==='Approve'?'listing':kind==='listing'&&d.confirm?'sale':null;
       const nextLabel=next==='restoration'?'Start bench assessment':next==='timing'?'Start testing this watch':next==='listing'?'Prepare the listing':next==='sale'?'Record the sale when it sells':'';
       renderAll();switchTab(dest);toast(msg);
-      flow={kind:'done',step:0,d:{message:msg,detail:kind==='sale'?'Profit: '+money(state.orders[0].profit):kind==='restoration'&&!d.ready?'The watch remains on the bench.':savedWatch?.model||'The financial record has been saved.',next,nextLabel,watchId:savedWatch?.id||''},dirty:false,serial:++flowSerial};renderFlow();
+      flow={kind:'done',step:0,d:{message:msg,detail:kind==='sale'?'Profit: '+money(state.orders.find(x=>x.id===savedOrderId)?.profit||0):kind==='restoration'&&!d.ready?'The watch remains on the bench.':savedWatch?.model||'The financial record has been saved.',next,nextLabel,watchId:savedWatch?.id||''},dirty:false,serial:++flowSerial};renderFlow();
     }
     function refreshLive(){const l=$('flowLive');if(l)l.innerHTML=flow.kind==='sale'?salesSummary():costSummary();}
     function bindFlows(){
@@ -1062,9 +1452,9 @@
       }));
       $('flowClose').addEventListener('click',()=>closeFlow());
       $('flowBack').addEventListener('click',()=>{if(!flow)return;if(flow.step===0)closeFlow();else{flow.step--;persistDraft();renderFlow();}});
-      $('flowNext').addEventListener('click',()=>{guideAdvance();});
+      $('flowNext').addEventListener('click',()=>guideAdvance());
       $('flowBody').addEventListener('input',e=>{
-        if(!flow)return;const t=e.target;
+        if(!flow||cloud.saving)return;const t=e.target;
         if(t.dataset.key){flow.d[t.dataset.key]=t.type==='checkbox'?t.checked:t.value;flow.dirty=true;persistDraft();refreshLive();}
         if(t.dataset.rate!==undefined){flow.d.rates[Number(t.dataset.rate)]=t.value;flow.dirty=true;}
         if(t.dataset.task!==undefined){flow.d.tasks[Number(t.dataset.task)]=t.value;flow.dirty=true;}
@@ -1072,16 +1462,16 @@
         if($('timingReview')&&flow.kind==='timing'&&flow.d.rates.every(v=>v!=='')){const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');$('timingReview').textContent=pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.';$('timingReview').classList.toggle('pass',pass);}
       });
       $('flowBody').addEventListener('change',e=>{
-        if(!flow)return;const t=e.target;
+        if(!flow||cloud.saving)return;const t=e.target;
         if(t.dataset.key==='watchId'){initializeWatch();renderFlow();}
         if(t.dataset.photo&&t.files[0]){const serial=flow.serial,k=t.dataset.photo;flow.loadingPhoto=true;$('flowNext').disabled=true;t.disabled=true;compressImg(t.files[0],u=>{if(flow?.serial!==serial)return;flow.loadingPhoto=false;flow.d.photos[k]=u;flow.dirty=true;persistDraft();renderFlow();},()=>{if(flow?.serial!==serial)return;flow.loadingPhoto=false;$('flowNext').disabled=false;t.disabled=false;flowError('Unable to read that image. Try a JPEG or PNG.');});}
       });
       $('flowBody').addEventListener('click',async e=>{
-        if(!flow||flow.loadingPhoto)return;
+        if(!flow||cloud.saving||flow.loadingPhoto)return;
         const pick=e.target.closest('[data-watch]');
-        if(pick){const id=pick.dataset.watch;if(id!==flow.d.watchId){flow.d.watchId=id;initializeWatch();flow.dirty=true;}guideAdvance();return;}
+        if(pick){const id=pick.dataset.watch;if(id!==flow.d.watchId){flow.d.watchId=id;initializeWatch();flow.dirty=true;}await guideAdvance();return;}
         const task=e.target.closest('[data-task-answer]');
-        if(task){flow.d.tasks[Number(task.dataset.taskAnswer)]=task.dataset.value;flow.dirty=true;guideAdvance();return;}
+        if(task){flow.d.tasks[Number(task.dataset.taskAnswer)]=task.dataset.value;flow.dirty=true;await guideAdvance();return;}
         const ans=e.target.closest('[data-answer]');
         if(ans){
           const k=ans.dataset.answer,v=ans.dataset.value;
@@ -1090,7 +1480,7 @@
           if(k==='movementType'&&flow.kind==='timing'&&previous!==v){flow.d.rates=Array(6).fill('');flow.d.decision='';flow.d.testNotes='';flow.d.quartzRunning=false;flow.d.quartzSet=false;flow.d.quartzObserved=false;flow.d.observation='';}
           if(k==='workMode'&&previous!==v)flow.d.ready=false;
           if(k==='category'&&v==='Parts / donor'){flow.d.target='';flow.d.parts='0';}
-          flow.dirty=true;persistDraft();guideAdvance();return;
+          flow.dirty=true;persistDraft();await guideAdvance();return;
         }
         const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
         if(a==='finish-close'){closeFlow(true);return;}
@@ -1100,11 +1490,11 @@
           const dec=decodeCode(flow.d.code);
           if(!dec){flowError('This code does not match the common 5+3+2 pattern. Continue without decoding to enter details manually.');return;}
           for(const k of ['modelRef','caliber','year'])if(!flow.d[k])flow.d[k]=dec[k];
-          if(!flow.d.model)flow.d.model=dec.year+' Timex ('+dec.caliber+')';flow.dirty=true;persistDraft();guideAdvance();return;
+          if(!flow.d.model)flow.d.model=dec.year+' Timex ('+dec.caliber+')';flow.dirty=true;persistDraft();await guideAdvance();return;
         }
 
         if(flowNames[a]){openFlow(a);return;}
-        if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){try{localStorage.removeItem(draftKey)}catch(e){}openFlow('intake');}return;}
+        if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){clearDraft();openFlow('intake');}return;}
         if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.dirty=true;persistDraft();renderFlow();return;}
         if(a==='identify'){
           if(!getKey('se_gemini_key')||!flow.d.photos.found){flowError('Add an as-found photo and configure Gemini in Accounts first.');return;}
@@ -1114,11 +1504,10 @@
         if(a==='generate'){if(flow.d.description.trim()&&!confirm('Replace your current description with a fresh factual draft?'))return;flow.d.description=listingCopy();flow.dirty=true;renderFlow();}
         if(a==='copy'){const txt=flow.d.title+'\n\n'+flow.d.description;try{await navigator.clipboard.writeText(txt);toast('Listing text copied');}catch(e){flowError('Clipboard unavailable here. Select and copy the title and description fields manually.');}}
       });
-      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&flow)closeFlow();if(e.key==='Enter'&&flow&&e.target.matches?.('#flowBody input:not([type=file])')&&!$('flowNext').hidden){e.preventDefault();guideAdvance();}});
+      document.addEventListener('keydown',e=>{if(cloud.saving)return;if(e.key==='Escape'&&flow)closeFlow();if(e.key==='Enter'&&flow&&e.target.matches?.('#flowBody input:not([type=file])')&&!$('flowNext').hidden){e.preventDefault();guideAdvance();}});
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      loadState();
       renderAll();
 
       document.querySelectorAll('.b-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
@@ -1135,16 +1524,17 @@
         document.querySelectorAll('.inv-filter').forEach(x => x.className = x.dataset.stage === invFilter ? 'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white' : 'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');
         renderAll();
       }));
+      document.getElementById('invList').addEventListener('keydown', e => {const card=e.target.closest('.inv-card');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWatchDetail(card.dataset.id);}});
       document.getElementById('invList').addEventListener('click', e => {
         const card = e.target.closest('.inv-card');
         if (card) openWatchDetail(card.dataset.id);
       });
 
       // Watch Detail
-      document.getElementById('closeWmBtn').addEventListener('click', () => document.getElementById('watchModal').classList.add('hidden'));
+      document.getElementById('closeWmBtn').addEventListener('click', () => {if(cloud.saving)return;document.getElementById('watchModal').classList.add('hidden');drainRemote();});
       document.getElementById('wmPhotos').addEventListener('change', e => {
         if (e.target.classList.contains('wm-photo-in') && e.target.files[0]) {
-          compressImg(e.target.files[0], url => { wmPhotos[e.target.dataset.k] = url; renderWmPhotos(); });
+          const epoch=cloud.epoch;compressImg(e.target.files[0], url => { if(!currentEpoch(epoch))return;wmPhotos[e.target.dataset.k] = url; renderWmPhotos(); });
         }
       });
       document.getElementById('wmPhotos').addEventListener('click', e => {
@@ -1152,13 +1542,14 @@
         if (!b) return;
         studioKey = b.dataset.sk;
         const img = new Image();
-        img.onload = () => { studioImg = img; renderStudio(); document.getElementById('studioModal').classList.remove('hidden'); };
+        const epoch=cloud.epoch;img.onload = () => { if(!currentEpoch(epoch))return;studioImg = img; renderStudio(); document.getElementById('studioModal').classList.remove('hidden'); };
         img.src = wmPhotos[studioKey];
       });
       document.getElementById('wmChecklist').addEventListener('change', e => {
         if (e.target.classList.contains('wm-cb')) wmChecks[Number(e.target.dataset.i)] = e.target.checked;
       });
-      document.getElementById('wmSaveBtn').addEventListener('click', () => {
+      document.getElementById('wmSaveBtn').addEventListener('click', async () => {
+        if(!cloud.ready||cloud.saving)return;
         const w = state.watches.find(x => x.id === document.getElementById('wmId').value);
         if (w) {
           const requested = document.getElementById('wmStage').value;
@@ -1173,17 +1564,18 @@
           w.checklist = [...wmChecks];
           w.checklist[6] = !!(w.timingApproved || w.functionalApproved);
           if(w.tasks) w.tasks = w.tasks.map((t,i)=>i===6?(w.checklist[6]?'Done':'Pending'):w.checklist[i]?(t==='Not needed'?'Not needed':'Done'):'Pending');
-          saveState(); renderAll();
+          if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll();
           document.getElementById('watchModal').classList.add('hidden');
-          toast('Watch updated');
+          drainRemote();toast('Watch updated');
         }
       });
-      document.getElementById('wmDeleteBtn').addEventListener('click', () => {
+      document.getElementById('wmDeleteBtn').addEventListener('click', async () => {
+        if(!cloud.ready||cloud.saving)return;
         if (!confirm('Remove this watch from inventory?')) return;
         state.watches = state.watches.filter(x => x.id !== document.getElementById('wmId').value);
-        saveState(); renderAll();
+        if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll();
         document.getElementById('watchModal').classList.add('hidden');
-        toast('Watch removed');
+        drainRemote();toast('Watch removed');
       });
 
       // Photo Studio
@@ -1197,69 +1589,36 @@
         wmPhotos[studioKey] = document.getElementById('studioCanvas').toDataURL('image/jpeg', 0.82);
         renderWmPhotos();
         document.getElementById('studioModal').classList.add('hidden');
-        toast('Sharpened photo saved');
+        toast('Photo updated — save watch changes to sync');
       });
 
-      document.getElementById('ordersList').addEventListener('click', e => {
+      document.getElementById('ordersList').addEventListener('click', async e => {
+        if(!cloud.ready||cloud.saving)return;
         const b = e.target.closest('.payout-btn');
         if (!b) return;
         const o = state.orders.find(x => x.id === b.dataset.payoutId);
         if (o && !o.paidOut) {
           o.paidOut = true;
           state.bankBalance += Number(o.net) || 0;
-          state.ledger.unshift({ label: `Found Payout (${o.platform})`, amount: o.net });
-          saveState(); renderAll();
+          state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8), label: `Found Payout (${o.platform})`, amount: o.net });
+          if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll();
           toast('Payout added to Found balance');
         }
       });
-      document.getElementById('finGoalSaveBtn').addEventListener('click', () => {
+      document.getElementById('finGoalSaveBtn').addEventListener('click', async () => {
+        if(!cloud.ready||cloud.saving)return;
         state.goal = Number(document.getElementById('finGoalInput').value) || 500;
-        saveState(); renderAll(); toast('Goal updated');
+        if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll(); toast('Goal updated');
       });
 
       // Accounts & Live Sync
       document.getElementById('accGeminiKey').value = getKey('se_gemini_key');
-      document.getElementById('accSupaUrl').value = getKey('se_supa_url');
-      document.getElementById('accSupaKey').value = getKey('se_supa_key');
       document.getElementById('accGeminiSave').addEventListener('click', () => {
         setKey('se_gemini_key', document.getElementById('accGeminiKey').value.trim());
         renderAll(); toast('Gemini key saved');
       });
-      document.getElementById('accSupaSave').addEventListener('click', () => {
-        setKey('se_supa_url', document.getElementById('accSupaUrl').value.trim().replace(/\/$/, ''));
-        setKey('se_supa_key', document.getElementById('accSupaKey').value.trim());
-        renderAll(); toast('Supabase keys saved');
-      });
-      document.getElementById('accSupaPush').addEventListener('click', async () => {
-        const u = getKey('se_supa_url'), k = getKey('se_supa_key');
-        if (!u || !k) { toast('Enter Supabase URL & Key first'); return; }
-        try {
-          const r = await fetch(`${u}/rest/v1/second_era_state`, {
-            method: 'POST',
-            headers: { apikey: k, Authorization: `Bearer ${k}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
-            body: JSON.stringify({ id: 'primary', payload: state })
-          });
-          if (!r.ok) throw new Error();
-          toast('Pushed to Supabase ✓');
-        } catch (e) { toast('Supabase push failed — check table & RLS'); }
-      });
-      document.getElementById('accSupaPull').addEventListener('click', async () => {
-        const u = getKey('se_supa_url'), k = getKey('se_supa_key');
-        if (!u || !k) { toast('Enter Supabase URL & Key first'); return; }
-        try {
-          const r = await fetch(`${u}/rest/v1/second_era_state?id=eq.primary&select=payload`, {
-            headers: { apikey: k, Authorization: `Bearer ${k}` }
-          });
-          const rows = await r.json();
-          if (rows?.[0]?.payload) { state = rows[0].payload; saveState(); renderAll(); toast('Pulled from Supabase ✓'); }
-          else toast('No cloud backup found');
-        } catch (e) { toast('Supabase pull failed'); }
-      });
-      document.getElementById('providerList').addEventListener('click', e => {
-        const b = e.target.closest('.prov-toggle');
-        if (b) { state.providers[b.dataset.prov] = !state.providers[b.dataset.prov]; saveState(); renderAll(); }
-      });
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        if(!cloud.ready)return;
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
         a.download = 'second_era_backup.json'; a.click();
@@ -1267,9 +1626,22 @@
       document.getElementById('importJsonInput').addEventListener('change', e => {
         if (!e.target.files[0]) return;
         const r = new FileReader();
-        r.onload = ev => { try { state = JSON.parse(ev.target.result); saveState(); renderAll(); toast('Backup restored'); } catch (err) { toast('Invalid JSON'); } };
+        r.onload = async ev => {
+          if(!cloud.ready||cloud.saving)return;
+          try{
+            const incoming=JSON.parse(ev.target.result);
+            if(!validWorkspace(incoming))throw Error('Invalid backup');
+            if(state.watches.length||state.orders.length||state.ledger.length||state.bankBalance!==0||cloud.revision!==0){toast('Import is only available in a new, empty workspace.');return;}
+            if(!confirm('Import this backup into your private cloud workspace?'))return;
+            state=clone(incoming);cloud.importing=true;
+            if(!await saveState()){renderAll();toast('Import not confirmed. Check sync status.');return;}
+            renderAll();toast('Backup imported into Supabase');
+          }catch(e){toast('Invalid backup');}
+          finally{cloud.importing=false;$('importJsonInput').value='';}
+        };
         r.readAsText(e.target.files[0]);
       });
+      bindCloud();
     });
   </script>
 </body>
