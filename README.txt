@@ -1,0 +1,7 @@
+Beta 6.5 PWA + technical library patch, based on Beta 6.4 index.html.
+1. Back up GitHub and Supabase. Apply Beta 6.4 first if not already applied.
+2. Run library-storage.sql once in Supabase SQL editor. It creates a private PDF bucket and owner-only read/upload policies. No existing tables changed.
+3. Merge public/ files into existing GitHub public/ folder (do not replace entire folder). If index.html has changed since 6.4, merge the two header buttons and final library markup/script instead of overwriting. Keep all other files including bank.js, beta2.js, parts.js and existing server code.
+4. Deploy Vercel. Open in Chrome, sign in, select Library and import the 28 PDFs from your existing timex service ZIP (extract first). Upload in smaller batches if necessary. PDFs are private to the signed-in user and shared across their devices.
+5. Chrome may show Install app in header or address bar when eligible; otherwise Chrome menu > Cast, save and share > Install page as app. No automatic popup guaranteed. Existing service worker, if any, may be replaced by the network-only worker at the root scope; check existing PWA behavior before merging.
+Reader uses browser native PDF support; mobile fallback opens signed PDF separately. No offline business data or PDF caching, bookmarks, full-text index, restoration matching, or PDF deletion implemented. Internet required. Existing auth session used; signed links expire after one hour. New icon is a simple SE monogram. No live deployment, browser or Supabase testing performed; JavaScript syntax checks only.

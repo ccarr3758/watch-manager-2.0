@@ -325,7 +325,7 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button type="button" id="themeToggleBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" aria-label="Toggle Theme">
+        <button type="button" id="seInstall" hidden class="px-2 py-2 rounded-xl bg-amber-600 text-white text-xs">Install app</button><button type="button" id="seLibraryOpen" class="px-2 py-2 rounded-xl bg-slate-800 text-white text-xs">Library</button><button type="button" id="themeToggleBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" aria-label="Toggle Theme">
           <i data-lucide="sun" class="w-4 h-4"></i>
         </button>
         <button type="button" id="openWizardBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition inline-flex items-center gap-1 shadow-sm">
@@ -1666,5 +1666,7 @@
 <script src="bank.js"></script>
 <script src="beta2.js"></script>
 <script src="parts.js"></script>
+<style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
+<dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js"></script>
 </body>
 </html>
