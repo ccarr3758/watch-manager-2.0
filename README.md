@@ -86,13 +86,11 @@ The current Supabase workspace remains the sole data store. No database migratio
 - Market research uses the saved primary genuine finished/intake/movement image and identity fields. One authenticated Gemini grounded request returns all tiers. Provider search evidence is required for comparable title and price; fabricated or ungrounded results fail closed. Source links may be Google grounding redirects, not direct marketplace URLs. Sold status is AI-reported evidence until manually confirmed by opening the source. Active listings are not completed sales. Google search does not supply reliable listing image URLs; no images are invented. Rejecting a comparable invalidates the associated projection until re-researched or manually replaced.
 - The negative profit display now uses signed currency (e.g. −$14.85) and rounded-zero neutral, positive green, negative red in both themes.
 
-### Free-only Gemini market configuration (Vercel)
+### Gemini market configuration (Beta 5.1)
 
-1. In Google AI Studio, create/use a **Free Tier project with Cloud Billing disabled**. Do not attach a billing account. The search-specific API key must come from that project. Google publishes model and grounding free-tier availability/limits at https://ai.google.dev/gemini-api/docs/pricing. The free tier may have tighter project-specific quotas or model availability; free-tier input may be used for Google's product improvement.
-2. Add the server-only variables `GEMINI_MARKET_API_KEY` (the free-project key) and `GEMINI_MARKET_FREE_ONLY=true` only after verifying the project is billing-disabled. Never put the key in public/config.js. The flag is a configuration safeguard, not an independent Google billing check.
-3. The research endpoint pins `gemini-2.5-flash-lite` with Google Search grounding; no retries to a paid provider/model, no automatic research on open, no fallback to the existing listing-generation key. If access/quota/model is unavailable, research shows an error and leaves existing estimates intact. Manual valuation remains available.
-4. Existing `GEMINI_API_KEY` listing-generation configuration remains separate and unchanged. To ensure no charges, keep its project billing disabled too.
-5. Redeploy only once the intended Vercel update and free-only variables are both ready.
+Use the existing server-side `GEMINI_API_KEY`. The owner confirmed the project has billing disabled; no additional environment variable or separate key is needed. The market endpoint remains pinned to `gemini-2.5-flash-lite` with Google Search grounding and never falls back to another model. Keep billing disabled in Google AI Studio: the application cannot independently verify Google billing status. If quota or provider access fails, existing research is preserved and manual valuations remain available.
+
+Beta 5.1 adds native finger-tracking scroll snapping to both photo galleries, including momentum and an enlarged viewer with photo navigation. Existing zoom buttons are preserved; pinching remains browser-native. No database migrations.
 
 ### Mobile update
 
