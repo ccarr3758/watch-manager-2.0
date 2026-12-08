@@ -229,16 +229,16 @@
       #ovActivity{font-size:13px}
       #tab-inventory #invNew{width:auto;min-width:160px;padding:12px 20px;font-size:14px}
       #invFilters .inv-filter{font-size:13px;padding:8px 15px}
-      #invList{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;align-items:stretch}
-      #invList>*{margin:0!important}
-      #invList .inv-card{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:12px;overflow:hidden;min-width:0}
-      #invList .inv-card:hover{border-color:#c8944b;box-shadow:0 8px 20px #0002}
-      #invList .inv-photo{width:100%;height:auto;aspect-ratio:1.25/1;object-fit:cover;object-position:center;flex:none;border-radius:11px}
-      #invList .inv-placeholder svg{width:48px;height:48px;opacity:.45}
-      #invList .inv-info{width:100%;padding:0 3px}
-      #invList .inv-title-row{align-items:flex-start;gap:5px}
-      #invList .inv-title-row h3{white-space:normal;font-size:15px;line-height:1.4;min-width:0}
-      #invList .inv-info>p{font-size:11px;margin-top:7px}
+      :is(#invList,#partList){display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;align-items:stretch}
+      :is(#invList,#partList)>*{margin:0!important}
+      :is(#invList,#partList) .inv-card{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:12px;overflow:hidden;min-width:0}
+      :is(#invList,#partList) .inv-card:hover{border-color:#c8944b;box-shadow:0 8px 20px #0002}
+      :is(#invList,#partList) .inv-photo{width:100%;height:auto;aspect-ratio:1.25/1;object-fit:cover;object-position:center;flex:none;border-radius:11px}
+      :is(#invList,#partList) .inv-placeholder svg{width:48px;height:48px;opacity:.45}
+      :is(#invList,#partList) .inv-info{width:100%;padding:0 3px}
+      :is(#invList,#partList) .inv-title-row{align-items:flex-start;gap:5px}
+      :is(#invList,#partList) .inv-title-row h3{white-space:normal;font-size:15px;line-height:1.4;min-width:0}
+      :is(#invList,#partList) .inv-info>p{font-size:11px;margin-top:7px}
       .desktop-card-cost{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding-top:12px;border-top:1px solid #64748b33}
       .desktop-card-cost small{display:block;font-size:9px;letter-spacing:.1em;color:#94a3b8}
       .desktop-card-cost strong{display:block;font-size:16px;margin-top:3px}
@@ -265,7 +265,7 @@
       #watchModal>div{max-width:780px!important}
       #studioModal>div{max-width:650px!important}
     }
-    @media(min-width:1450px){body{--side-width:245px}.app-main{padding:38px 44px 45px!important}#invList{grid-template-columns:repeat(auto-fill,minmax(245px,1fr))}}
+    @media(min-width:1450px){body{--side-width:245px}.app-main{padding:38px 44px 45px!important}:is(#invList,#partList){grid-template-columns:repeat(auto-fill,minmax(245px,1fr))}}
     @media(min-width:960px) and (max-width:1150px){.app-main{padding:24px 20px!important}#tab-overview:not(.hidden){grid-template-columns:1fr}#tab-overview>.overview-wizards,#tab-overview>.overview-activity{grid-column:1/-1}.overview-wizards>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#tab-overview>.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-accounts:not(.hidden){grid-template-columns:1fr}}
     body.cloud-locked > :not(#cloudGate):not(script){display:none!important}
     body.cloud-locked{padding:0!important}
@@ -437,6 +437,13 @@
       <button class="se-action" type="button" id="clearSearch">Clear search</button><button class="se-action" type="button" id="partsOpen">Parts &amp; donors</button><button type="button" id="invNew" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Add watch</button><div id="invList" class="space-y-2.5"></div>
     </section>
 
+    <section id="tab-parts" class="hidden space-y-3">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">COLLECTION</div><h2>Parts inventory</h2><p>Original components, donors and restoration opportunities.</p></div><span id="partsCount" class="desktop-date"></span></div>
+      <input id="partsSearch" class="se-input w-full p-3 rounded-2xl" type="search" placeholder="Search parts, caliber, condition, bin…" aria-label="Search parts">
+      <div id="partsFilters" class="b2-pills"></div>
+      <div class="b2-pills"><button id="partsNew" class="se-action">+ Add part</button><button id="partsBulk" class="se-action">Receive lot</button><button id="partsHarvest" class="se-action">Harvest donor</button><button id="partsBuild" class="se-action">Build opportunities</button></div>
+      <div id="partsLots"></div><div id="partList" class="space-y-2.5"></div>
+    </section>
     <!-- TAB 3: ORDERS -->
     <section id="tab-orders" class="hidden space-y-3">
       <div class="desktop-pagehead"><div><div class="desktop-eyebrow">TRANSACTIONS</div><h2>Sales &amp; orders</h2><p>Manually recorded sales, selling costs and Found payouts.</p></div></div>
@@ -548,7 +555,7 @@
 
   <!-- Fixed Bottom Tab Bar -->
   <nav class="app-nav fixed bottom-0 inset-x-0 z-40 bg-[#11161b]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
-    <div class="app-nav-inner max-w-2xl mx-auto grid grid-cols-5 px-1 pt-1.5">
+    <div class="app-nav-inner max-w-2xl mx-auto grid grid-cols-6 px-1 pt-1.5">
       <div class="desktop-nav-label">WORKSPACE</div>
       <button type="button" data-tab="overview" class="b-tab flex flex-col items-center py-1 text-amber-400">
         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
@@ -558,6 +565,7 @@
         <i data-lucide="watch" class="w-5 h-5"></i>
         <span class="text-[10px] font-medium mt-0.5">Inventory</span>
       </button>
+      <button type="button" data-tab="parts" class="b-tab flex flex-col items-center py-1 text-slate-400"><i data-lucide="cog" class="w-5 h-5"></i><span class="text-[10px] font-medium mt-0.5">Parts</span></button>
       <button type="button" data-tab="orders" class="b-tab flex flex-col items-center py-1 text-slate-400">
         <i data-lucide="shopping-bag" class="w-5 h-5"></i>
         <span class="text-[10px] font-medium mt-0.5">Orders</span>
@@ -1033,7 +1041,7 @@
 
     function switchTab(tab) {
       activeTab = tab;
-      ['overview', 'inventory', 'orders', 'finances', 'accounts'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      ['overview', 'inventory', 'parts', 'orders', 'finances', 'accounts'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
       document.querySelectorAll('.b-tab').forEach(b => {
         b.className = b.dataset.tab === tab ? 'b-tab flex flex-col items-center py-1 text-amber-400' : 'b-tab flex flex-col items-center py-1 text-slate-400';
       });
@@ -1238,7 +1246,7 @@
         [n('target')>0,'Positive asking price'],
         [!!d.title?.trim(),'Listing title'],
         [!!d.description?.trim(),'Listing description'],
-        [!(w.tasks||taskNames.map((_,i)=>w.checklist?.[i]?'Done':'Pending')).slice(0,6).includes('Pending')&&!w.partsNeeded,'Required bench work resolved']
+        [!(w.tasks||taskNames.map((_,i)=>w.checklist?.[i]?'Done':'Pending')).slice(0,6).includes('Pending')&&!w.partsNeeded&&!w.movementNeed?.required,'Required bench work resolved']
       ];return items;
     }
     function listingCopy(){
@@ -1305,11 +1313,11 @@
         d.workMode='work'; add('bench-plan','Plan','Your bench work plan','Intake is your inspection. Update only the operations that need attention.',()=>benchEditor(d),()=>'',{next:'Continue'});
         add('actual-cost','Costs','What is the total parts cost so far?','Enter total actual costs already spent/allocated, excluding newly selected stock which is added automatically.',()=>numberField('Actual parts cost ($)','parts')+panel('Investment',summary([['Acquisition',money(w.buyCost)],['Parts',money(n('parts'))],['Total',money(Number(w.buyCost||0)+n('parts'))]])),positive('parts'));
         add('note','Bench','Anything else to remember?','Record service notes or findings for your next session.',()=>field('Bench notes','notes','textarea'));
-        add('handoff','Review',d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim()?'Is it ready for testing?':'Save the current bench status','A watch is never approved for timing just because restoration is complete.',()=>{
-          const ready=d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim();
+        add('handoff','Review',d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim()&&!w?.movementNeed?.required?'Is it ready for testing?':'Save the current bench status','A watch is never approved for timing just because restoration is complete.',()=>{
+          const ready=d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim()&&!w?.movementNeed?.required;
           if(!ready){d.ready=false;return panel('Remaining bench work',summary([['Pending operations',d.tasks.slice(0,6).map((t,i)=>t==='Pending'?taskNames[i]:null).filter(Boolean).join(', ')||'None'],['Parts / findings',d.partsNeeded||'None recorded'],['Next stage','Bench']]))}
           return yesNo('ready','Ready for '+(w.movementType==='Quartz'?'functional check':'timegraph'),'Keep on bench');
-        },()=>'',{choice:d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim(),next:'Save bench progress'});
+        },()=>'',{choice:d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim()&&!w?.movementNeed?.required,next:'Save bench progress'});
       }
       if(kind==='timing'&&w){
         if(w.movementType==='Unconfirmed'||!w.movementType&&inferredType(w)==='Unconfirmed')add('movement','Setup','What movement are you testing?','Mechanical and quartz movements follow different tests.',()=>choice('movementType',movements.filter(v=>v!=='Unconfirmed')),()=>d.movementType!=='Unconfirmed'?'':'Choose the movement type.',{choice:true});
@@ -1413,9 +1421,10 @@
         if(d.idMethod==='parts'){for(const item of selectedParts())item.quantity--;state.watches[0].source='Parts bin';}state.watches[0].tasks=intakeTasks(d);msg='Watch added to inventory';
       }else if(kind==='restoration'){
         if(d.partIds?.length){const parts=selectedParts();if(parts.length!==d.partIds.length){flowError('A selected component is no longer available.');return;}for(const item of parts)item.quantity--;w.components=[...(w.components||[]),...parts.map(x=>({id:x.id,name:x.name,cost:x.unitCost}))];d.parts=Number(d.parts||0)+sum(parts,x=>x.unitCost);}
-        Object.assign(w,{condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,partsNeeded:d.partsNeeded,partsCost:n('parts'),notes:d.notes,tasks:[...d.tasks],checklist:d.tasks.map((x,i)=>i===6?!!(w.timingApproved||w.functionalApproved):x==='Done'||x==='Not needed'),stage:d.ready?'Testing':'Bench',timingApproved:false,functionalApproved:false});
+        Object.assign(w,{condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,partsNeeded:d.partsNeeded,partsCost:n('parts'),notes:d.notes,tasks:[...d.tasks],checklist:d.tasks.map((x,i)=>i===6?!!(w.timingApproved||w.functionalApproved):x==='Done'||x==='Not needed'),stage:d.ready&&!w.movementNeed?.required?'Testing':'Bench',timingApproved:false,functionalApproved:false});
         w.checklist[6]=false;w.tasks[6]='Pending';w.serviceHistory=[{date:new Date().toISOString(),tasks:[...w.tasks],partsCost:w.partsCost,notes:w.notes,partsNeeded:w.partsNeeded},...(w.serviceHistory||[])];msg=d.ready?'Ready for testing':'Restoration saved';
       }else if(kind==='timing'){
+        if(w.movementNeed?.required){flowError('Resolve the movement replacement requirement before approving testing.');return;}
         const approved=d.decision==='Approve',quartz=d.movementType==='Quartz';
         w.movementType=d.movementType;w.timingApproved=approved&&!quartz;w.functionalApproved=approved&&quartz;
         w.avgRate=quartz?null:Math.round(timingStats().mean*10)/10;
@@ -1423,6 +1432,7 @@
         w.timingHistory=[record,...(w.timingHistory||[])];w.checklist=w.checklist||Array(8).fill(false);w.checklist[6]=approved;if(w.tasks)w.tasks[6]=approved?'Done':'Pending';
         if(w.stage!=='Listed'||!approved)w.stage=approved?'Testing':'Bench';msg=approved?'Test approved':'Test saved for retest';
       }else if(kind==='listing'){
+        if(d.confirm&&w.movementNeed?.required){flowError('Resolve the movement replacement requirement before listing.');return;}
         Object.assign(w,{platform:d.platform,targetPrice:n('target'),listingTitle:d.title.trim(),draftText:d.description,disclosure:d.disclosure,photos:{...d.photos}});
         w.listings=Array.isArray(w.listings)?w.listings:[];const prior=w.listings.find(x=>x.platform===d.platform);const channel={platform:d.platform,price:n('target'),title:d.title.trim(),description:d.description,status:d.confirm?'Listed':prior?.status==='Listed'?'Listed':'Draft',updated:localDate()};w.listings=w.listings.filter(x=>x.platform!==d.platform);w.listings.push(channel);if(d.confirm)w.stage='Listed';msg=d.confirm?'Marked listed':'Listing draft saved';
       }else if(kind==='sale'){
@@ -1653,5 +1663,6 @@
     });
   </script>
 <script src="beta2.js"></script>
+<script src="parts.js"></script>
 </body>
 </html>

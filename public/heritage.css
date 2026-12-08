@@ -209,3 +209,32 @@ body:not(.light-mode) .watch-hero{background:#171815}
 #wmViewerTrack{height:100%;width:100%;background:#111}
 #wmViewerTrack[hidden],#wmZoomImage[hidden]{display:none!important}
 .watch-viewer-nav{display:flex;align-items:center;justify-content:space-between;padding:0 12px 8px;gap:8px;font-size:12px}
+
+/* Parts uses the same inventory cards and native swipe track as watches. */
+.part-dialog{max-width:880px}
+.part-dialog .guide-options{margin:14px 0}
+.part-tile{text-align:left;display:flex;flex-direction:column;justify-content:center;gap:5px;width:100%}
+.part-tile small{color:inherit;opacity:.75}
+.part-footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ac936344;padding-top:12px;margin-top:15px;gap:8px}
+.part-primary{background:#b88b50!important;border-color:#b88b50!important;color:#171714!important;font-weight:700}
+.part-calibers{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:5px;margin:12px 0}
+.part-calibers button{margin:0}
+.part-rule{border:1px solid #ac936366;padding:12px;border-radius:10px;margin:12px 0;background:#ac936311}
+.part-harvest{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px}
+.part-dialog .part-check{display:flex;align-items:center;gap:8px;padding:9px;margin:0;border:1px solid #ac936333;border-radius:8px}
+.part-dialog .part-check input{width:18px;flex:none;accent-color:#b88b50}
+.part-check small{margin-left:auto;color:#d88979}
+.part-error{color:#d88979;font-size:13px;margin-top:8px}
+.part-dialog .part-drop{display:flex;cursor:pointer;min-height:100px;margin-top:12px}
+.part-dialog .part-drop input{display:none}
+.part-drop small{display:block}
+.part-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.part-thumbs>div{width:112px}
+.part-thumbs img{width:112px;height:90px;object-fit:cover;border-radius:8px}
+.part-thumbs button{font-size:10px;padding:4px}
+.part-detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.part-gallery{height: min(50vh,420px)}
+.part-zoom{height:min(72vh,650px);background:#111;border-radius:10px}
+.part-watch-match,.part-lot{padding:12px;margin-top:10px}
+.part-lot{flex-wrap:wrap}
+@media(max-width:600px){.part-detail-layout{grid-template-columns:1fr}.part-gallery{height:300px}.part-dialog .guide-options{gap:7px!important}.part-dialog .guide-option{min-height:66px!important}}

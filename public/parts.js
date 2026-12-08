@@ -1,0 +1,289 @@
+/* Second Era Parts Workshop: same revision-guarded cloud workspace as watch inventory. */
+const PART_CALIBERS={
+ 'Manual wind':['M21','M22','M23','M24','M25','M27','M72','M75','M78','M79','M80','M81','M87','M100','M101','M102','M104','M105','M106','M114'],
+ 'Automatic':['M26','M29','M31','M32','M33','M74','M107','M108','M109'],
+ 'Electric':['M40','M41','M67'],
+ 'Quartz':[]
+};
+const PART_TYPES=['Complete dial + movement + hands','Movement','Dial','Hands','Case','Crystal','Crown / stem','Strap','Other'];
+const PART_CONDITIONS=['Serviced','Working / unserviced','Untested','Damaged','New old stock'];
+const calendarKinds={M24:'No date',M25:'Date only',M27:'Day/date',M31:'No date',M32:'Date only',M33:'Day/date',M100:'No date',M101:'Date only',M102:'Day/date',M104:'No date',M105:'Date only',M106:'Day/date',M107:'No date',M108:'Date only',M109:'Day/date'};
+const caliberKey=v=>{const s=String(v||'').trim().toUpperCase();const m=s.match(/^M?0*(\d{1,4})$/);return m?'M'+Number(m[1]):s&& !/^(UNKNOWN|UNCONFIRMED|UNIDENTIFIED|N\/A)$/.test(s)?s:''};
+const caliberType=c=>Object.keys(PART_CALIBERS).find(t=>PART_CALIBERS[t].includes(caliberKey(c)))||'';
+const partStock=()=>state.parts.filter(p=>p.type!=='Lot reserve'&&!p.voided);
+const partLots=()=>state.parts.filter(p=>p.type==='Lot reserve'&&!p.voided);
+const findPart=id=>state.parts.find(p=>p.id===id&&!p.voided);
+const isTimex=w=>/\btimex\b/i.test(w.brand||'')||/\btimex\b/i.test(w.model||'')||!!w.movementNeed?.timex;
+const balanceDamage=w=>w.movementNeed?.reason==='Damaged balance'||/\b(?:bad|broken|damaged|bent|failed|missing)\s+balance\b|\bbalance\s+(?:is\s+)?(?:bad|broken|damaged|bent|failed|missing)\b/i.test(w.partsNeeded||'');
+function watchNeedsMovement(w){return !!w&&!w.disassembled&&!['Sold','Listed'].includes(w.stage)&&w.category!=='Parts / donor'&&isTimex(w)&&!!caliberKey(w.caliber)&&(w.movementNeed?.required===true||(!w.movementNeed&&balanceDamage(w)));}
+function replacementMatches(w,p){return watchNeedsMovement(w)&&!!p&&p.quantity>0&&!p.voided&&p.type==='Movement'&&p.brand==='Timex'&&['Serviced','Working / unserviced','New old stock'].includes(p.condition)&&!!caliberKey(p.caliber)&&caliberKey(w.caliber)===caliberKey(p.caliber)&&(!caliberType(w.caliber)||p.movementType===caliberType(w.caliber));}
+const matchingWatches=p=>state.watches.filter(w=>replacementMatches(w,p));
+const matchingParts=w=>partStock().filter(p=>replacementMatches(w,p));
+const partCents=v=>Math.round(Number(v)*100);
+const partAmount=c=>c/100;
+function validPartMoney(v){return v!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=1000000}
+function makeLot(name,cost,count,source=''){if(!name.trim()||!validPartMoney(cost)||!Number.isInteger(count)||count<1||count>10000)throw Error('Enter a lot name, total and expected item count.');return {id:uid(),name:name.trim(),type:'Lot reserve',quantity:1,originalQuantity:1,unitCost:partAmount(partCents(cost)),originalCost:partAmount(partCents(cost)),expectedCount:count,receivedCount:0,source,date:localDate(),open:true};}
+function allocateLot(lot,quantity){
+ if(!lot||!lot.open||!Number.isInteger(quantity)||quantity<1)throw Error('Lot is not open.');
+ const remaining=partCents(lot.unitCost),left=Math.max(0,lot.expectedCount-lot.receivedCount),take=Math.min(left,quantity);
+ const allocated=take===left?remaining:Math.floor(remaining*take/left);
+ lot.unitCost=partAmount(remaining-allocated);lot.receivedCount+=quantity;
+ return allocated;
+}
+// Exact manufacturer part references verified from supplied Timex Model 32, page 32.2.
+// No generic checklist entry is asserted compatible with another caliber.
+const M32_COMPONENTS=[
+ ['Dial plate assembly','100'],['Movement plate assembly','118'],['Barrel assembly',''],['Second wheel assembly',''],['Third wheel assembly',''],['Fourth wheel assembly',''],['Cannon pinion assembly',''],['Minute wheel assembly',''],['Crown and stem assembly',''],['Rocking bar bushing',''],['Click',''],['Rocking bar assembly',''],['Set lever',''],['Intermediate winding pinion','450'],['Winding stem pinion','450/1'],['Wind and set pinion','452'],['Winding bridge','495/2'],['Winding ratchet wheel lock washer','495/3'],['Hour wheel washer',''],['Escape wheel assembly','705'],['Pallet lever assembly','710'],['Balance assembly','721'],['Hairspring wedge pin','740'],['Rotor plate assembly','1130'],['Mounting ring','1142/2'],['Ratchet wheel','1409/1'],['Planet winding pinion',''],['Date ring',''],['Hour wheel','2558'],['Date wheel assembly',''],['Date detent spring',''],['Rotor plate screw','51130'],['Set lever screw','5443'],['Mounting ring screw','51142/3']
+];
+// These exploded-view tables are individually checked against the model manuals (page x.2).
+const VERIFIED_COMPONENTS={
+ M24:[['Dial plate assembly','100'],['Movement plate assembly','118'],['Barrel with mainspring','180/1'],['Second wheel assembly','201/1'],['Third wheel assembly','210'],['Seconds wheel assembly','227'],['Cannon pinion assembly','242'],['Hour wheel','255'],['Minute wheel assembly','260'],['Winding stem with crown','401/1'],['Ratchet wheel','416'],['Rocking bar bushing','423/1'],['Rocking bar','437'],['Setting lever','443'],['Setting wheel','450'],['Stem wind pinion','450/1'],['Wind and set pinion','452'],['Ratchet wheel washer','495'],['Winding bridge','495/2'],['Hour wheel washer','498/1'],['Escape wheel','705'],['Pallet lever assembly','710'],['Balance assembly','721'],['Hairspring wedge pin','740'],['Balance screw assembly','816'],['Pillar screw','5100'],['Set lever screw','5443']],
+ M25:[['Dial plate assembly','100'],['Movement plate assembly','118'],['Barrel assembly','180/1'],['Second wheel assembly','201/1'],['Third wheel assembly','210'],['Fourth wheel assembly','227'],['Cannon pinion assembly','242'],['Minute wheel assembly','260'],['Crown and stem assembly','401/1'],['Ratchet wheel','416'],['Rocking bar bushing','423/1'],['Rocking bar assembly','437'],['Set lever','443'],['Intermediate winding pinion','450'],['Winding stem pinion','450/1'],['Wind and set pinion','452'],['Ratchet wheel washer','495'],['Winding bridge','495/2'],['Hour wheel washer','498/1'],['Escape wheel assembly','705'],['Pallet lever assembly','710'],['Balance assembly','721'],['Hairspring wedge pin','740'],['Date wheel assembly','2556'],['Date ring','2557/1'],['Hour wheel','2558'],['Detent spring','2576'],['Pillar screw','5100'],['Set lever screw','5443']],
+ M31:[['Dial plate assembly','100'],['Movement plate assembly','118'],['Barrel with mainspring','180/1'],['Second wheel assembly','201/1'],['Third wheel assembly','210'],['Seconds wheel assembly','227'],['Cannon pinion assembly','242'],['Hour wheel','255'],['Minute wheel assembly','260'],['Winding stem with crown','401/1'],['Rocking bar bushing','423/1'],['Click','425'],['Rocking bar','437'],['Setting lever','443'],['Setting wheel','450'],['Stem wind pinion','450/1'],['Wind and set pinion','452'],['Retaining ring','495/1'],['Winding bridge','495/2'],['Winding ratchet wheel lock washer','495/3'],['Hour wheel washer','498/1'],['Escape wheel assembly','704'],['Pallet lever assembly','713'],['Balance assembly','721'],['Hairspring wedge pin','740'],['Balance screw assembly','816'],['Rotor plate assembly','1130'],['Mounting ring','1142/1'],['Ratchet wheel','1409/1'],['Planet winding pinion','1481/1'],['Planet pinion assembly','1482/2'],['Winding ratchet wheel assembly','1489'],['Pillar screw','5100'],['Set lever screw','5443'],['Rotor plate screw','51130'],['Mounting ring screw','51142/1'],['Mounting ring screw (other)','51142/3']],
+ M32:M32_COMPONENTS
+};
+function donorChecklist(cal,type,whole=false,withDial=false){
+ const c=caliberKey(cal);
+ const rows=VERIFIED_COMPONENTS[c]?VERIFIED_COMPONENTS[c].map(([name,number])=>({name,number})):['Electric','Quartz'].includes(type)?[{name:'Crown / stem',number:''},{name:'Movement plate assembly',number:''}]:(
+ ['Barrel / mainspring assembly','Second wheel','Third wheel','Fourth wheel','Escape wheel','Pallet lever','Cannon pinion','Minute wheel','Hour wheel','Winding pinion','Setting lever','Click','Crown / stem','Dial plate assembly','Movement plate assembly','Balance assembly',...(type==='Automatic'?['Rotor / winding assembly']:[]),...(calendarKinds[c]!=='No date'?['Date ring and calendar components (if fitted)']:[]),...(calendarKinds[c]==='Day/date'?['Day wheel']:[])].map(name=>({name,number:''})));
+ if(whole||withDial)rows.push({name:'Dial',number:''},{name:'Hands',number:''});
+ if(whole)rows.push({name:'Case',number:''},{name:'Crystal',number:''},{name:'Strap',number:''});
+ return rows.map(r=>({...r,keep:false}));
+}
+const plateOrBalance=name=>/balance|hairspring|(?:main|movement|dial)\s*(?:plate|frame)/i.test(name);
+function applyDamageRule(rows,bad){if(bad)for(const r of rows)if(plateOrBalance(r.name))r.keep=false;return rows;}
+// For balance damage, both structural plates are conservatively excluded from recovery.
+function stockRows(d,total,lotId='',donorId=''){
+ const q=Number(d.qty),cal=caliberKey(d.caliber);
+ if(!Number.isInteger(q)||q<1||q>10000||!Number.isSafeInteger(total)||total<0)throw Error('Invalid quantity or cost.');
+ const harvest=d.harvest===true;
+ const rows=harvest?applyDamageRule(d.rows,d.bad).filter(r=>r.keep):[{name:d.name.trim()||[cal,d.type].filter(Boolean).join(' '),number:d.number||''}];
+ if(!rows.length)throw Error('Select at least one physically checked component.');
+ if(!harvest&&!d.type)throw Error('Choose a part category.');
+ const per=Math.floor(total/(rows.length*q)),rem=total-per*rows.length*q;
+ const eventId=uid(),out=[];
+ for(let i=0;i<rows.length;i++){
+  const r=rows[i],extra=Math.max(0,Math.min(q,rem-i*q)),base={name:harvest?[cal,r.name].filter(Boolean).join(' '):r.name,type:harvest?(['Dial','Hands','Case','Crystal','Strap','Crown / stem'].includes(r.name)?r.name:'Other'):d.type,brand:'Timex',caliber:cal,movementType:d.movementType||'',condition:harvest?'Recovered · inspect':d.condition,fit:d.fit||'',location:d.location||'',photos:harvest?[]:[...(d.photos||[])],partNumber:r.number||'',eventId,lotId:lotId||undefined,donorId:donorId||undefined,date:localDate(),source:d.source||'',donorDamage:d.bad?'Damaged balance and main plate discarded':undefined};
+  for(const [quantity,cost] of [[q-extra,per],[extra,per+1]])if(quantity)out.push({...base,id:uid(),quantity,originalQuantity:quantity,unitCost:partAmount(cost)});
+ }
+ return out;
+}
+function replaceMovement(w,p){
+ if(!replacementMatches(w,p))throw Error('No longer an eligible exact-caliber replacement.');
+ const repair={id:uid(),partId:p.id,cost:p.unitCost,caliber:caliberKey(w.caliber),date:localDate(),balanceDamage:balanceDamage(w),previousNeed:clone(w.movementNeed||null),previousPartsNeeded:w.partsNeeded||'',previousStage:w.stage,previousTiming:!!w.timingApproved,previousFunctional:!!w.functionalApproved,previousAvg:w.avgRate??null,previousTasks:clone(w.tasks||[]),previousChecklist:clone(w.checklist||[])};
+ p.quantity--;w.partsCost=roundMoney(Number(w.partsCost||0)+Number(p.unitCost||0));w.components=[...(w.components||[]),{id:p.id,name:p.name,cost:p.unitCost,repairId:repair.id}];w.movementRepairs=[repair,...(w.movementRepairs||[])];w.movementNeed={required:false,resolved:repair.id};w.stage='Bench';
+ // Never erase unrelated findings or approve the newly installed movement.
+ if(/^\s*(?:(?:bad|broken|damaged|bent|failed|missing)\s+balance|balance\s+(?:is\s+)?(?:bad|broken|damaged|bent|failed|missing))[.!]?\s*$/i.test(w.partsNeeded||''))w.partsNeeded='';
+ w.timingApproved=false;w.functionalApproved=false;w.avgRate=null;
+ if(w.tasks?.length>6)w.tasks[6]='Pending';if(w.checklist?.length>6)w.checklist[6]=false;
+ repair.after=clone(repairWatchState(w));return repair;
+}
+function repairWatchState(w){return {stage:w.stage,partsCost:w.partsCost,partsNeeded:w.partsNeeded||'',movementNeed:w.movementNeed||null,timingApproved:!!w.timingApproved,functionalApproved:!!w.functionalApproved,avgRate:w.avgRate??null,tasks:w.tasks||[],checklist:w.checklist||[],components:w.components||[]};}
+function canUndoRepair(w,r){return r&&!r.harvested&&w.movementRepairs?.[0]?.id===r.id&&findPart(r.partId)&&!findPart(r.partId).voided&&same(repairWatchState(w),r.after);}
+function undoRepair(w,r){if(!canUndoRepair(w,r))throw Error('Repair or stock changed; cannot safely reverse.');const p=findPart(r.partId);p.quantity++;w.partsCost=roundMoney(w.partsCost-r.cost);w.components=w.components.filter(c=>c.repairId!==r.id);w.movementRepairs.shift();w.movementNeed=r.previousNeed;w.partsNeeded=r.previousPartsNeeded;w.stage=r.previousStage;w.timingApproved=r.previousTiming;w.functionalApproved=r.previousFunctional;w.avgRate=r.previousAvg;w.tasks=r.previousTasks;w.checklist=r.previousChecklist;}
+function canUndoStock(p){
+ const rows=partStock().filter(x=>x.eventId&&x.eventId===p.eventId);if(!rows.length||!rows.every(x=>x.quantity===x.originalQuantity&&!x.bankPurchaseId))return false;
+ if(!p.donorId)return true;
+ const w=state.watches.find(x=>x.id===p.donorId);if(!w||w.stage==='Sold')return false;
+ return (w.disassembled&&w.donorHarvest?.eventId===p.eventId&&w.buyCost===0&&w.partsCost===0)||!!w.movementRepairs?.find(r=>r.harvestEventId===p.eventId&&r.harvested);
+}
+function undoStock(p){
+ if(!canUndoStock(p))throw Error('Cannot undo consumed, bank-linked or changed donor stock.');
+ const rows=partStock().filter(x=>x.eventId===p.eventId),lot=p.lotId&&findPart(p.lotId);
+ if(lot){lot.unitCost=roundMoney(lot.unitCost+sum(rows,x=>x.unitCost*x.quantity));lot.receivedCount=Math.max(0,lot.receivedCount-(p.receivedUnits||p.originalQuantity));}
+ if(p.donorId){const w=state.watches.find(x=>x.id===p.donorId),repair=w.movementRepairs?.find(r=>r.harvestEventId===p.eventId);if(repair){repair.harvested=false;delete repair.harvestEventId;}else{const h=w.donorHarvest;w.disassembled=false;w.stage=h.previousStage;w.buyCost=h.buyCost;w.partsCost=h.partsCost;delete w.donorHarvest;delete w.originalDonorCost;}}
+ rows.forEach(x=>{x.voided=true;x.quantity=0;});
+}
+let partsFilter='All',partDraft=null,partOverlay=null,partPage='',partBusy=false;
+const partTile=(name,desc,action,value='')=>'<button type="button" class="guide-option part-tile" data-paction="'+esc(action)+'" data-value="'+esc(value)+'"><strong>'+esc(name)+'</strong><small>'+esc(desc)+'</small></button>';
+const partButton=(label,action,value='',primary=false)=>'<button type="button" class="se-action '+(primary?'part-primary':'')+'" data-paction="'+esc(action)+'" data-value="'+esc(value)+'">'+esc(label)+'</button>';
+const partField=(name,label,value='',type='text',extra='')=>'<label>'+esc(label)+'<input class="se-input" name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" '+extra+'></label>';
+function freshPart(lotId=''){return {type:'',movementType:'',caliber:'',name:'',number:'',condition:'',qty:1,cost:'0',location:'',fit:'',source:'',photos:[],lotId,harvest:false,bad:false,rows:[],watchId:'',repairId:'',harvestPage:0};}
+function renderParts(){
+ const query=String($('partsSearch')?.value||'').trim().toLowerCase();
+ const all=partStock().filter(p=>p.quantity>0),rows=all.filter(p=>(partsFilter==='All'||(partsFilter==='Assemblies'?p.type===PART_TYPES[0]:p.type===partsFilter))&&(!query||[p.name,p.caliber,p.condition,p.fit,p.location,p.partNumber].join(' ').toLowerCase().includes(query)));
+ $('partsCount').textContent=rows.length+' of '+all.length+' stock records';
+ $('partsFilters').innerHTML=['All','Movement','Dial','Hands','Assemblies','Case','Crystal','Crown / stem','Strap','Other'].map(v=>partButton(v,'filter',v,partsFilter===v)).join('');
+ $('partsLots').innerHTML=partLots().filter(l=>l.open||l.unitCost>0).map(l=>'<div class="se-card part-lot b2-row"><div><b>'+esc(l.name)+'</b><div class="se-muted text-xs">'+l.receivedCount+' / '+l.expectedCount+' received · '+money(l.unitCost)+' unallocated</div></div><div>'+partButton(l.open?'Resume sorting':'Reopen lot','resume',l.id)+ (l.open?partButton('Finish sorting','finishlot',l.id):'')+'</div></div>').join('');
+ $('partList').innerHTML=rows.length?rows.map(p=>{const photo=p.photos?.[0],match=matchingWatches(p).length;return '<div data-part-id="'+esc(p.id)+'" tabindex="0" role="button" aria-label="Open '+esc(p.name)+'" class="inv-card se-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer">'+(photo?'<img src="'+esc(photo)+'" alt="'+esc(p.name)+'" class="inv-photo w-12 h-12 rounded-xl object-cover shrink-0" />':'<div class="inv-photo inv-placeholder w-12 h-12 rounded-xl se-subcard flex items-center justify-center shrink-0"><i data-lucide="cog" class="w-5 h-5 se-muted"></i></div>')+'<div class="inv-info flex-1 min-w-0"><div class="inv-title-row flex justify-between items-center gap-2"><h3 class="text-sm font-bold truncate">'+esc(p.name)+'</h3><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400">'+esc(p.condition||'Unassessed')+'</span></div><p class="text-[11px] se-muted font-mono">'+esc([p.caliber,p.type,p.location].filter(Boolean).join(' · '))+' · '+p.quantity+' available</p>'+(match?'<p class="profit-positive text-xs">'+match+' restoration match'+(match===1?'':'es')+'</p>':'')+'<div class="desktop-card-cost"><div><small>UNIT COST</small><strong>'+money(p.unitCost)+'</strong></div><div><small>AVAILABLE</small><strong>'+p.quantity+'</strong></div></div></div></div>'}).join(''):'<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(all.length?'No matching parts.':'No parts yet. Add a component or receive a lot.')+'</div>';
+ if(window.lucide)lucide.createIcons();
+}
+const beforePartsRender=renderAll;renderAll=function(){beforePartsRender();renderParts()};
+const beforePartsSwitch=switchTab;switchTab=function(tab){beforePartsSwitch(tab);if(tab==='parts')renderParts()};
+partsDialog=function(){switchTab('parts')};
+function partReady(){return cloud.ready&&!cloud.saving&&!cloud.conflict&&!cloud.uncertain&&!partBusy;}
+function openPartWizard(mode='single',lotId='',watchId='',repairId=''){
+ if(!partReady())return;drainRemote();if(!partReady())return;
+ partDraft=freshPart(lotId);partDraft.watchId=watchId;partDraft.repairId=repairId;
+ if(mode==='lot'){partPage='lot';partDraft.lotName='';partDraft.lotCost='';partDraft.lotShipping='0';partDraft.expected='100'}
+ else if(mode==='harvest'){partDraft.harvest=true;partDraft.type='Movement';partDraft.condition='Damaged';partPage='type';
+  const w=state.watches.find(x=>x.id===watchId);if(w){partDraft.caliber=caliberKey(w.caliber);partDraft.movementType=caliberType(w.caliber);partDraft.bad=!!repairId?!!w.movementRepairs?.find(x=>x.id===repairId)?.balanceDamage:balanceDamage(w);partDraft.whole=!repairId;partDraft.rows=donorChecklist(partDraft.caliber,partDraft.movementType,partDraft.whole);applyDamageRule(partDraft.rows,partDraft.bad);partPage=!partDraft.caliber||!partDraft.movementType?'type':partDraft.bad?'harvest':'damage';}}
+ else partPage='category';
+ renderPartWizard();
+}
+function partDialog(title,body,handler){
+ document.querySelector('.b2-overlay')?.remove();
+ const el=document.createElement('div');el.className='b2-overlay';el.innerHTML='<section class="se-card b2-dialog part-dialog" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="b2-row"><h2>'+esc(title)+'</h2>'+partButton('Close','close')+'</div>'+body+'<p class="part-error" role="alert"></p></section>';document.body.append(el);partOverlay=el;
+ el.addEventListener('click',async e=>{const b=e.target.closest('[data-paction]');if(!b||partBusy||cloud.saving)return;try{if(b.dataset.paction==='close'){if(partDraft&&partPage!=='saved'&&!confirm('Discard this unsaved step? Saved lot items remain in stock.'))return;partDraft=null;el.remove();drainRemote();return}await handler(b.dataset.paction,b.dataset.value,el)}catch(err){el.querySelector('.part-error').textContent=err.message||'Unable to complete this action.'}});
+ return el;
+}
+const partFooter=(back,next,label='Continue')=>'<div class="part-footer">'+(back?partButton('← Back','goto',back):'<span></span>')+(next?partButton(label,next,'',true):'')+'</div>';
+function partPhotoFields(d){return '<label class="b2-drop part-drop" tabindex="0"><span style="font-size:26px">＋</span><span><strong>Reference photos</strong><small>Drop photos here or tap to browse · up to 6</small></span><input type="file" accept="image/*" multiple aria-label="Reference photos" data-part-photo></label><div class="part-thumbs">'+d.photos.map((p,i)=>'<div><img src="'+esc(p)+'" alt="Photo '+(i+1)+'">'+partButton(i?'Make primary':'Primary','primary',String(i))+partButton('Remove','removephoto',String(i))+'</div>').join('')+'</div>';}
+function renderPartWizard(){
+ const d=partDraft;if(!d)return;let body='',title='',back='';
+ const lot=d.lotId&&findPart(d.lotId),context=lot?'Bulk intake · '+lot.receivedCount+' received':d.harvest?'Donor recovery':'Component intake';
+ const header='<p class="se-muted text-xs">'+esc(context)+' · '+esc(({category:'1 · Component',type:'2 · Movement type',caliber:'3 · Caliber',condition:'4 · Condition',damage:'4 · Damage',harvest:'5 · Recover',details:'5 · Details',review:'6 · Review',lot:'Lot setup',saved:'Complete'})[partPage]||'')+'</p>';
+ switch(partPage){
+ case 'lot':title='Receive a parts lot';body=partField('lotName','Lot name',d.lotName)+partField('lotCost','Purchase price ($)',d.lotCost,'number','min="0" step=".01"')+partField('lotShipping','Shipping and tax ($)',d.lotShipping,'number','min="0" step=".01"')+partField('expected','Expected original items',d.expected,'number','min="1" step="1"')+partField('source','Source / vendor',d.source)+ '<p class="se-muted">Cost is reserved in cloud inventory and allocated as you sort. Unallocated cost remains visible; no duplicate expense.</p>'+partFooter('', 'createlot','Start sorting');break;
+ case 'category':title='What is on your bench?';body='<div class="guide-options">'+PART_TYPES.map(v=>partTile(v,v===PART_TYPES[0]?'Keep original assembly together':v==='Movement'?'Complete mechanism':v==='Other'?'Internal part or hardware':'Individual component','category',v)).join('')+'</div>';if(lot)body+=partFooter('', 'end','Pause sorting');break;
+ case 'type':title='Movement type';body='<p class="se-muted">Timex movement catalog · custom calibers may be entered.</p>'+'<div class="guide-options">'+Object.keys(PART_CALIBERS).map(v=>partTile(v,v==='Manual wind'?'Hand wound':v==='Automatic'?'Self winding':v==='Electric'?'Electric / unknown':'Quartz','type',v)).join('')+'</div>'+partFooter(d.harvest?'':'category','');break;
+ case 'caliber':title='Choose exact caliber';body='<p class="se-muted">No cross-caliber interchangeability. '+esc(d.movementType)+'</p><div class="part-calibers">'+(PART_CALIBERS[d.movementType]||[]).map(v=>partButton(v,'caliber',v,d.caliber===v)).join('')+'</div>'+partField('caliber','Other caliber (blank = unidentified)',d.caliber)+partFooter('type','customcal');break;
+ case 'condition':title='Component condition';body='<div class="guide-options">'+PART_CONDITIONS.map(v=>partTile(v,v==='Serviced'?'Ready for fitment check':v==='Damaged'?'Inspect or harvest':v==='Untested'?'Identify/test later':'Record current condition','condition',v)).join('')+'</div>'+partFooter(['Case','Crystal','Strap'].includes(d.type)?'category':'caliber','');break;
+ case 'damage':title='What is damaged?';body='<div class="guide-options">'+partTile('Damaged balance','Discard balance and main plate; recover remaining parts','damage','balance')+partTile('Other damage','Select each physically recoverable part','damage','other')+'</div>'+partFooter(d.watchId?'':'condition','');break;
+ case 'harvest':title='Recover donor components';body='<p class="se-muted">'+(VERIFIED_COMPONENTS[d.caliber]?'Timex '+d.caliber+' service manual, page '+d.caliber.slice(1)+'.2.':'Inspection checklist; factory part numbers not verified for this caliber. Confirm each present component.')+'</p>'+(d.bad?'<div class="part-rule">Balance and main plate are permanently excluded (both plates conservatively excluded). No balance repair recommendation.</div>':'')+'<div class="part-harvest">'+d.rows.map((r,i)=>({...r,i})).slice(d.harvestPage*8,d.harvestPage*8+8).map(({i,...r})=>'<label class="part-check"><input type="checkbox" data-recover="'+i+'" '+(r.keep?'checked':'')+' '+(d.bad&&plateOrBalance(r.name)?'disabled':'')+'><span>'+esc(r.name)+(r.number?' · #'+esc(r.number):'')+'</span>'+(d.bad&&plateOrBalance(r.name)?'<small>Discard</small>':'')+'</label>').join('')+'</div><div class="b2-row">'+partButton('Previous','harvestpage','-1')+'<span>'+ (d.harvestPage+1)+' / '+Math.max(1,Math.ceil(d.rows.length/8))+' · '+d.rows.filter(r=>r.keep).length+' selected</span>'+partButton('Next','harvestpage','1')+'</div>'+partButton('All eligible parts verified','recoverall')+partField('customPart','Additional verified component','')+partButton('Add component to checklist','addrecover')+partFooter('damage','harvestnext');break;
+ case 'details':title='Stock details';body=(d.harvest?'':partField('name','Part name (optional for movements)',d.name,'text','placeholder="e.g. Silver Marlin dial"')+partField('number','Factory part number (optional)',d.number))+partField('qty',d.harvest?'Identical donor movements':'Quantity',d.qty,'number','min="1" step="1"')+(lot?'<p class="se-muted">Cost will be allocated from '+esc(lot.name)+'.</p>':d.watchId?'<p class="se-muted">'+(d.repairId?'Removed movement: original cost remains with the watch. Recovered parts carry zero added acquisition cost.':'Donor cost transfers to recovered stock.')+'</p>':partField('cost','Unit acquisition cost ($)',d.cost,'number','min="0" step=".01"'))+partField('location','Storage location (optional)',d.location)+partField('fit','Fit / measurements / notes (optional)',d.fit)+(!lot&&!d.watchId?partField('source','Source (optional)',d.source):'')+(d.harvest?'<p class="se-muted">Photograph individual recovered components from their own stock cards after saving.</p>':partPhotoFields(d))+partFooter(d.harvest?'harvest':'condition','review');break;
+ case 'review':title='Ready to inventory';body=summary([['Component',d.harvest?'Recovered donor components':d.name||[d.caliber,d.type].join(' ')],['Caliber',d.caliber||'Unidentified'],['Movement type',d.movementType||'—'],['Calendar',calendarKinds[d.caliber]||'Unconfirmed'],['Condition',d.condition],['Quantity',d.qty],['Cost',lot?'Allocated from lot':d.watchId?'Transferred / zero additional':money(Number(d.cost)*Number(d.qty))],['Location',d.location||'Not assigned']])+(d.harvest?'<p>'+d.rows.filter(r=>r.keep).length+' verified component groups selected.</p>':'<p class="se-muted">Exact movement matches are checked after saving. Physical fit still requires confirmation.</p>')+partFooter('details','save','Save to parts bin');break;
+ case 'saved':title='Added to parts inventory';body='<div class="part-rule">Cloud save confirmed. '+esc(d.savedMessage||'')+'</div><div class="guide-options">'+partTile('Add next component','Continue sorting','next')+partTile('View parts inventory','Review stock and matches','end')+'</div>';break;
+ }
+ const el=partDialog(title,header+body,partWizardAction);
+ el.addEventListener('input',e=>{const t=e.target;if(t.dataset.recover!==undefined){const r=d.rows[Number(t.dataset.recover)];if(r&&!(d.bad&&plateOrBalance(r.name)))r.keep=t.checked;return}if(t.name&&t.name!=='customPart')d[t.name]=t.value});
+ bindPartUploads(el,d,renderPartWizard);
+}
+function bindPartUploads(el,d,rerender){
+ const zone=el.querySelector('.part-drop');if(!zone)return;
+ const load=async files=>{if(partBusy||!partReady())return;partBusy=true;zone.classList.add('drag');try{
+ const images=[];for(const f of [...files].filter(f=>f.type.startsWith('image/')).slice(0,6-d.photos.length))images.push(await new Promise((ok,no)=>compressImg(f,ok,()=>no(Error('Unable to read that image.')))));
+ if(!el.isConnected)return;d.photos.push(...images);rerender();
+ }catch(e){if(el.isConnected)el.querySelector('.part-error').textContent=e.message}finally{partBusy=false;zone.classList.remove('drag')}};
+ zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag')});zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));zone.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files)});zone.addEventListener('change',e=>load(e.target.files||[]));zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zone.querySelector('input').click()}});
+}
+async function saveParts(message,el){partBusy=true;try{return await commit2(message,el)}finally{partBusy=false}}
+function validatePartDetails(d){
+ const q=Number(d.qty);if(!Number.isInteger(q)||q<1||q>10000||(!d.lotId&&!d.watchId&&!validPartMoney(d.cost)))throw Error('Enter a positive whole quantity and valid cost.');
+ if(d.watchId&&!d.caliber)throw Error('Identify the donor caliber before harvesting.');
+ if(d.watchId&&q!==1)throw Error('A watch-linked donor must have quantity one.');
+ if(!d.harvest&&!d.name.trim()&&!(d.caliber&&['Movement',PART_TYPES[0]].includes(d.type)))throw Error('Name this component.');
+ if(d.harvest&&!applyDamageRule(d.rows,d.bad).some(r=>r.keep))throw Error('Confirm at least one recoverable component.');
+ if(d.caliber&&caliberType(d.caliber)&&d.movementType&&caliberType(d.caliber)!==d.movementType)throw Error('Caliber does not match selected movement type.');
+}
+async function partWizardAction(a,v,el){
+ const d=partDraft;if(!d||!partReady())return;
+ if(a==='goto'){partPage=v}
+ else if(a==='category'){d.type=v;d.harvest=false;d.bad=false;d.rows=[];d.caliber='';d.movementType='';partPage=['Case','Crystal','Strap'].includes(v)?'condition':'type'}
+ else if(a==='type'){d.movementType=v;d.caliber='';partPage='caliber'}
+ else if(a==='caliber'||a==='customcal'){d.caliber=caliberKey(a==='caliber'?v:d.caliber);if(d.caliber&&caliberType(d.caliber)&&caliberType(d.caliber)!==d.movementType)throw Error('Select the correct movement type.');partPage=d.harvest?'damage':'condition'}
+ else if(a==='condition'){d.condition=v;if(v!=='Damaged'){d.harvest=false;d.bad=false;d.rows=[];}partPage=v==='Damaged'&&['Movement',PART_TYPES[0]].includes(d.type)?'damage':'details'}
+ else if(a==='damage'){d.bad=v==='balance'||d.bad;d.harvest=true;d.condition='Damaged';d.harvestPage=0;d.rows=applyDamageRule(donorChecklist(d.caliber,d.movementType,d.whole,d.type===PART_TYPES[0]),d.bad);partPage='harvest'}
+ else if(a==='harvestpage'){d.harvestPage=Math.max(0,Math.min(Math.ceil(d.rows.length/8)-1,d.harvestPage+Number(v)))}
+ else if(a==='recoverall'){if(!confirm('Confirm every eligible listed part is physically present and recoverable, except the locked discard items.'))return;d.rows.forEach(r=>r.keep=true);applyDamageRule(d.rows,d.bad)}
+ else if(a==='addrecover'){const name=val(el,'customPart').trim();if(!name)throw Error('Enter the verified component name.');if(d.bad&&plateOrBalance(name))throw Error('Balance and main plate cannot be recovered.');if(d.rows.some(r=>r.name.toLowerCase()===name.toLowerCase()))throw Error('Already on checklist.');d.rows.push({name,number:'',keep:true})}
+ else if(a==='harvestnext'){if(!applyDamageRule(d.rows,d.bad).some(r=>r.keep))throw Error('Select physically verified recoverable components.');partPage='details'}
+ else if(a==='primary'){const p=d.photos.splice(Number(v),1)[0];if(p)d.photos.unshift(p)}
+ else if(a==='removephoto'){d.photos.splice(Number(v),1)}
+ else if(a==='createlot'){if(!validPartMoney(d.lotCost)||!validPartMoney(d.lotShipping))throw Error('Enter valid acquisition costs.');const lot=makeLot(d.lotName,Number(d.lotCost)+Number(d.lotShipping),Number(d.expected),d.source);state.parts.unshift(lot);if(!await saveParts('Lot received',el)){partDraft=null;el.remove();return}partDraft=freshPart(lot.id);partPage='category'}
+ else if(a==='review'){validatePartDetails(d);partPage='review'}
+ else if(a==='save'){
+  validatePartDetails(d);const lot=d.lotId&&findPart(d.lotId),q=Number(d.qty);if(d.lotId&&(!lot||!lot.open))throw Error('Lot closed or changed.');
+  const w=d.watchId&&state.watches.find(x=>x.id===d.watchId),repair=d.repairId&&w?.movementRepairs?.find(r=>r.id===d.repairId);
+  if(d.watchId&&(!w||w.disassembled||w.stage==='Sold'||(d.repairId?(!repair||repair.harvested):w.category!=='Parts / donor')))throw Error('Donor record is no longer eligible.');
+  if(w&&caliberKey(repair?.caliber||w.caliber)&&caliberKey(repair?.caliber||w.caliber)!==caliberKey(d.caliber))throw Error('Donor caliber must match the original recorded movement.');
+  const total=lot?allocateLot(lot,q):w?(repair?0:partCents(actualCost(w))):partCents(d.cost)*q;
+  const rows=stockRows(d,total,d.lotId,d.watchId);rows.forEach(r=>r.receivedUnits=q);state.parts.unshift(...rows);
+  if(repair){repair.harvested=true;repair.harvestEventId=rows[0].eventId;}
+  else if(w){if(!w.caliber)w.caliber=d.caliber;w.donorHarvest={eventId:rows[0].eventId,previousStage:w.stage,buyCost:w.buyCost,partsCost:w.partsCost};w.disassembled=true;w.stage='Donor disassembled';w.originalDonorCost=actualCost(w);w.buyCost=0;w.partsCost=0;}
+  const matches=rows.reduce((n,p)=>n+matchingWatches(p).length,0);
+  if(!await saveParts('Parts added',el)){partDraft=null;el.remove();return}
+  d.savedMessage=matches?matches+' exact-caliber restoration match(es) found.':'Stock is available in Parts.';partPage='saved';
+ }
+ else if(a==='next'){partDraft=freshPart(d.lotId);partPage='category'}
+ else if(a==='end'){partDraft=null;el.remove();switchTab('parts');drainRemote();return}
+ renderPartWizard();
+}
+function openPartDetail(id){
+ if(!partReady())return;drainRemote();const p=findPart(id);if(!p||p.type==='Lot reserve')return;partDraft=null;
+ const d={photos:[...(Array.isArray(p.photos)?p.photos:[])],location:p.location||'',fit:p.fit||'',name:p.name,condition:p.condition||'Untested',partNumber:p.partNumber||'',caliber:p.caliber||'',movementType:p.movementType||''};
+ const pics=d.photos, matches=matchingWatches(p);
+ const gallery=pics.length?'<div class="watch-hero watch-photo-track part-gallery">'+pics.map((src,i)=>'<button class="watch-slide" data-paction="zoom" data-value="'+i+'" aria-label="Enlarge photograph '+(i+1)+'"><img src="'+esc(src)+'" alt="Part photo '+(i+1)+'"></button>').join('')+'</div><div class="watch-photo-toolbar">'+partButton('←','prev')+'<small class="se-muted part-photo-count">1 / '+pics.length+'</small>'+partButton('→','next')+'</div><div class="watch-thumbs">'+pics.map((src,i)=>'<button class="watch-thumb" data-paction="pic" data-value="'+i+'"><img src="'+esc(src)+'" alt="Photo '+(i+1)+'"></button>').join('')+'</div>':'<div class="watch-hero"><div class="watch-empty">No reference photograph yet</div></div>';
+ const body='<div class="part-detail-layout"><div>'+gallery+'</div><div>'+summary([['Category',p.type],['Caliber',p.caliber||'Unidentified'],['Movement type',p.movementType||'Unconfirmed'],['Condition',p.condition||'Unassessed'],['Available',p.quantity],['Unit cost',money(p.unitCost)],['Storage',p.location||'Not assigned'],['Factory part',p.partNumber||'Unverified'],['Source / lot',p.lotId?findPart(p.lotId)?.name||'Lot':p.source||'—'],['Donor',p.donorId?state.watches.find(w=>w.id===p.donorId)?.model||'Donor watch':p.donorDamage||'—'],['Fit / notes',p.fit||'—']])+(matches.length?'<div class="part-rule"><b>Restoration opportunities</b>'+matches.map(w=>'<div class="b2-row"><span>'+esc(w.model)+' · '+esc(w.caliber)+'</span>'+partButton('Install replacement','install',w.id)+'</div>').join('')+'</div>':'')+(p.type===PART_TYPES[0]?'<p class="se-muted">Find a case. Verify case, dial and stem dimensions before building.</p>':'')+partButton('Edit details / photos','edit')+(canUndoStock(p)?partButton('Reverse this intake','undo'):'')+'</div></div>';
+ const el=partDialog(p.name,body,async(a,v,el)=>{
+  if(a==='edit'){editPart(id,d);return}
+  if(a==='undo'){if(!confirm('Reverse the whole unused intake entry? Confirm recovered parts are returned to their prior physical state, if applicable. Stock and cost allocation will be restored.'))return;undoStock(p);if(await saveParts('Intake reversed',el))drainRemote();return}
+  if(a==='install'){const w=state.watches.find(x=>x.id===v);openInstall(w,p);return}
+  const track=el.querySelector('.part-gallery');if(!track)return;const i=Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
+  if(a==='pic'||a==='next'||a==='prev'){track.scrollLeft=Math.max(0,Math.min(pics.length-1,a==='pic'?Number(v):i+(a==='next'?1:-1)))*track.clientWidth;return}
+  if(a==='zoom')openPartZoom(id,pics,Number(v));
+ });
+ const track=el.querySelector('.part-gallery');track?.addEventListener('scroll',()=>{el.querySelector('.part-photo-count').textContent=(Math.round(track.scrollLeft/Math.max(1,track.clientWidth))+1)+' / '+pics.length},{passive:true});
+}
+function openPartZoom(id,pics,index){
+ const body='<div class="part-zoom watch-photo-track">'+pics.map((src,i)=>'<div class="watch-slide"><img src="'+esc(src)+'" alt="Part photo '+(i+1)+'"></div>').join('')+'</div><div class="watch-photo-toolbar">'+partButton('←','prev')+partButton('Back to part','return')+partButton('→','next')+'</div>';
+ const el=partDialog('Reference photos',body,(a,v,el)=>{if(a==='return')return openPartDetail(id);const track=el.querySelector('.part-zoom');track.scrollLeft=Math.max(0,Math.min(pics.length-1,Math.round(track.scrollLeft/Math.max(1,track.clientWidth))+(a==='next'?1:-1)))*track.clientWidth;});
+ const track=el.querySelector('.part-zoom');track.scrollLeft=index*track.clientWidth;
+}
+function editPart(id,d){
+ const p=findPart(id);if(!p)return;partDraft=d;
+ const body=partField('name','Name',d.name)+partField('caliber','Exact Timex caliber (blank = unknown)',d.caliber)+'<div class="guide-options">'+Object.keys(PART_CALIBERS).map(t=>partTile(t,d.movementType===t?'Selected':'','type',t)).join('')+'</div><p class="se-muted">Movement type: '+esc(d.movementType||'Unconfirmed')+'</p><div class="guide-options">'+[...PART_CONDITIONS,'Recovered · inspect'].map(t=>partTile(t,d.condition===t?'Selected':'','condition',t)).join('')+'</div><p class="se-muted">Condition: '+esc(d.condition)+'</p>'+partField('partNumber','Factory part number',d.partNumber)+partField('location','Storage location',d.location)+partField('fit','Fit / notes',d.fit)+partPhotoFields(d)+partButton('Save details','save','',true);
+ const el=partDialog('Edit component',body,async(a,v,el)=>{
+  if(a==='primary'){const pic=d.photos.splice(Number(v),1)[0];if(pic)d.photos.unshift(pic)}
+  else if(a==='removephoto')d.photos.splice(Number(v),1);
+  else if(a==='type')d.movementType=v;
+  else if(a==='condition')d.condition=v;
+  else if(a==='save'){
+   if(!partReady()||!d.name.trim())throw Error('Enter a name.');const c=caliberKey(d.caliber);if(c&&caliberType(c)&&caliberType(c)!==d.movementType)throw Error('Movement type does not match known caliber.');
+   Object.assign(p,{name:d.name.trim(),caliber:c,brand:p.brand||'Timex',movementType:d.movementType,condition:d.condition,partNumber:d.partNumber,location:d.location,fit:d.fit,photos:[...d.photos]});partDraft=null;if(await saveParts('Part updated',el))openPartDetail(id);return;
+  }
+  editPart(id,d);
+ });
+ el.addEventListener('input',e=>{if(e.target.name)d[e.target.name]=e.target.value});bindPartUploads(el,d,()=>editPart(id,d));
+}
+function openInstall(w,p){
+ if(!replacementMatches(w,p))return;partDraft=null;
+ partDialog('Confirm movement installation',summary([['Watch',w.model],['Replacement',p.name],['Exact caliber',p.caliber],['Condition',p.condition],['Cost transferred to watch',money(p.unitCost)]])+'<p class="se-muted">Only confirm after physically checking fit and installing this movement. Existing timing approval will be cleared. The removed movement can be harvested separately; no balance repair is proposed.</p>'+partButton('Confirm installed','confirm','',true),async(a,v,el)=>{
+  if(a!=='confirm'||!partReady())return;const current=state.watches.find(x=>x.id===w.id),stock=findPart(p.id);const repair=replaceMovement(current,stock);
+  if(await saveParts('Replacement installed; ready for bench checks',el)){
+   $('watchModal').classList.add('hidden');switchTab('parts');openPartWizard('harvest','',current.id,repair.id);
+  }
+ });
+}
+function openMovementNeed(id){
+ const w=state.watches.find(x=>x.id===id);if(!w||w.disassembled||['Listed','Sold'].includes(w.stage))return;partDraft=null;
+ partDialog('What does this watch need?', '<p class="se-muted">Confirm the actual movement code and damage. This will enable exact-caliber stock matching.</p>'+partField('caliber','Exact Timex caliber',w.caliber||'')+'<div class="guide-options">'+partTile('Damaged balance','Replacement only · discard balance and main plate','need','Damaged balance')+partTile('Complete movement replacement','Other irreparable movement damage','need','Complete replacement')+partTile('Clear movement requirement','Cancel this matching request','need','None')+'</div>',async(a,v,el)=>{
+ if(a!=='need'||!partReady())return;const c=caliberKey(val(el,'caliber'));if(v!=='None'&&!c)throw Error('Confirm an exact caliber first.');
+ if(v!=='None'){w.caliber=c;w.movementNeed={required:true,reason:v,timex:true};w.stage='Bench';w.timingApproved=false;w.functionalApproved=false;if(w.tasks?.length>6)w.tasks[6]='Pending';if(w.checklist?.length>6)w.checklist[6]=false;}else w.movementNeed={required:false};
+ if(await saveParts('Movement requirement updated',el))openWatchDetail(id);
+ });
+}
+function renderWatchPartMatches(w){
+ if(!w||w.disassembled||['Listed','Sold'].includes(w.stage))return;
+ const node=$('wmExtra');const matches=matchingParts(w);let html='<div class="se-subcard part-watch-match"><b>Restoration parts</b>';
+ if(watchNeedsMovement(w))html+='<p class="se-muted">Exact '+esc(w.caliber)+' replacement required'+(balanceDamage(w)?' · balance and main plate discard rule':'')+'.</p>'+(matches.length?matches.map(p=>'<div class="b2-row"><span>'+esc(p.name)+' · '+esc(p.condition)+' · '+money(p.unitCost)+'</span><button class="se-action" data-part-install="'+esc(p.id)+'">Install</button></div>').join(''):'<p>No eligible replacement in stock.</p>');
+ html+='<button class="se-action" data-movement-need="'+esc(w.id)+'">Record / update movement need</button>';
+ for(const r of w.movementRepairs||[])if(!r.harvested)html+='<div class="b2-row"><span>Removed '+esc(r.caliber)+' · pending donor harvest</span><button class="se-action" data-harvest-repair="'+esc(r.id)+'">Harvest</button></div>';
+ const latest=w.movementRepairs?.[0];if(canUndoRepair(w,latest))html+='<button class="se-action" data-undo-repair="'+esc(latest.id)+'">Reverse last installation</button>';node.innerHTML+=html+'</div>';
+}
+const beforePartsDetail=openWatchDetail;openWatchDetail=function(id){beforePartsDetail(id);renderWatchPartMatches(state.watches.find(w=>w.id===id))};
+donorDialog=function(id){const w=state.watches.find(x=>x.id===id);if(w&&w.category==='Parts / donor'&&!w.disassembled){$('watchModal').classList.add('hidden');openPartWizard('harvest','',id)}};
+function buildOpportunities(){
+ const assemblies=partStock().filter(p=>p.quantity>0&&p.type===PART_TYPES[0]&&p.condition!=='Damaged');
+ const dials=partStock().filter(p=>p.quantity>0&&p.type==='Dial'&&p.caliber&&p.condition!=='Damaged');
+ partDraft=null;partDialog('Build opportunities','<p class="se-muted">These are sourcing leads only, not confirmed physical compatibility. No family interchangeability is assumed.</p>'+assemblies.map(p=>'<div class="b2-row"><span>'+esc(p.name)+' · '+p.quantity+' available<br><small>Find a suitable case; verify dimensions.</small></span>'+partButton('Open','detail',p.id)+'</div>').join('')+dials.map(p=>{const m=partStock().filter(x=>x.type==='Movement'&&x.quantity>0&&x.condition!=='Damaged'&&x.brand===p.brand&&caliberKey(x.caliber)===caliberKey(p.caliber)&&caliberKey(p.caliber));return m.length?'<div class="b2-row"><span>'+esc(p.name)+' · '+esc(p.caliber)+'<br><small>'+m.length+' exact-caliber movement candidate(s); confirm dial feet and fit.</small></span>'+partButton('Open','detail',p.id)+'</div>':''}).join('')+(!assemblies.length&&!dials.length?'<p>No assemblies or identified dials in stock.</p>':''),(a,v)=>{if(a==='detail')openPartDetail(v)});
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ $('partsOpen').onclick=()=>switchTab('parts');
+ $('partsNew').onclick=()=>openPartWizard();
+ $('partsBulk').onclick=()=>openPartWizard('lot');
+ $('partsHarvest').onclick=()=>openPartWizard('harvest');
+ $('partsBuild').onclick=buildOpportunities;
+ $('partsSearch').addEventListener('input',renderParts);
+ $('partList').addEventListener('keydown',e=>{const card=e.target.closest('[data-part-id]');if(card&&['Enter',' '].includes(e.key)){e.preventDefault();openPartDetail(card.dataset.partId)}});
+ $('tab-parts').addEventListener('click',async e=>{
+ const card=e.target.closest('[data-part-id]');if(card){openPartDetail(card.dataset.partId);return}
+ const b=e.target.closest('[data-paction]');if(!b)return;const a=b.dataset.paction,v=b.dataset.value;
+ if(a==='filter'){partsFilter=v;renderParts();return}if(!partReady())return;
+ if(a==='resume'){const l=findPart(v);if(!l)return;if(!l.open){l.open=true;if(!await saveParts('Lot reopened'))return}openPartWizard('single',v)}
+ if(a==='finishlot'){const l=findPart(v);if(!l||!confirm('Pause this lot as finished? Any unallocated cost remains reserved; reopen to sort additional items.'))return;l.open=false;await saveParts('Lot sorting finished')}
+ });
+ $('wmExtra').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!partReady())return;const w=detailRecord();if(b.dataset.movementNeed)openMovementNeed(b.dataset.movementNeed);else if(b.dataset.partInstall)openInstall(w,findPart(b.dataset.partInstall));else if(b.dataset.undoRepair){const r=w.movementRepairs?.find(x=>x.id===b.dataset.undoRepair);if(canUndoRepair(w,r)&&confirm('Confirm the replacement was physically removed and returned to stock, and the original movement restored. Reverse inventory and cost?')){undoRepair(w,r);if(await saveParts('Installation reversed'))openWatchDetail(w.id)}}else if(b.dataset.harvestRepair){$('watchModal').classList.add('hidden');openPartWizard('harvest','',w.id,b.dataset.harvestRepair)}});
+});
+
+const partsLock=lockCloud;lockCloud=function(...args){partDraft=null;partOverlay=null;partBusy=false;return partsLock(...args)};
