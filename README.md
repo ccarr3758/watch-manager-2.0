@@ -72,3 +72,34 @@ Only the Transactions product is requested. The app makes no transfer, payment, 
 Run `node tests/regression.cjs` and `node tests/integration.cjs`. Tests are offline simulated workflow / provider tests; they do not authenticate against your real Supabase, Gemini or Found. They cover watch acquisition and estimates, bench and timing, listing, sale and reversal, component stock, payout/expense arithmetic, compatibility with the current workspace schema, provider authentication, encrypted token storage and read-only endpoint restriction. JavaScript syntax checks passed. Live desktop/mobile rendering, CSS fitting at your exact screen size, actual provider credential verification and concurrent device edits still need acceptance testing on the deployed version. The current environment did not have a functioning Chromium binary, so no visual browser test is claimed.
 
 Photos still live within the compressed workspace JSON; private object storage migration is deferred rather than risking disruption to existing photos. The nominal crystal-seat candidate is not a catalog-verified replacement size. Multi-quantity reservation and more granular movement-specific compatibility checking, automatic marketplace connections, and automatic published listings are not included. There is no fake integration or fabricated bank balance. Backups import only into empty workspaces; export before upgrading. The UI is compact, but very long drafts or narrow phone screens remain scrollable for accessibility.
+
+## Beta 4
+Compact finance activity, expandable financial reports, account mapping moved to Settings. Only public/beta2.js and public/heritage.css need replacing for an existing Beta 3 install. Refresh Found to reprocess imported entries. No new integrations or database changes.
+
+## Beta 5 — photo-first watch detail & market research
+
+The current Supabase workspace remains the sole data store. No database migration is required: each watch carries optional `marketResearch` (current estimates/evidence) and `marketHistory` (up to 12 previous valuations). All existing watches, original photos, orders, expenses and bank connections remain compatible. No sample records are installed.
+
+- Large genuine-photo gallery, finished image first, all extra photos retained and shown, next/previous controls, swipe and tap to zoom. Edit exposes existing upload, sharpening, checklist and record fields. Restoration, Timing and Listing remain separate wizards.
+- Five condition tiers, defaulting to Cleaned & Serviced every time the watch opens. All tiers store range, asking, and quick-sale price. Selecting a tier is temporary; only the explicit Use price confirmation changes the actual asking price. Each estimate shows profit after anticipated fees/shipping and estimated restoration, before general overhead.
+- Dashboard/Finances projected sales and profit use the Cleaned & Serviced asking price ONLY. Watches missing a valid serviced valuation are excluded and coverage is shown; an arbitrary target price is never silently treated as a serviced estimate. Sold/disassembled/donor watches are excluded. Use manual valuation to enter researched numbers without an AI request.
+- Market research uses the saved primary genuine finished/intake/movement image and identity fields. One authenticated Gemini grounded request returns all tiers. Provider search evidence is required for comparable title and price; fabricated or ungrounded results fail closed. Source links may be Google grounding redirects, not direct marketplace URLs. Sold status is AI-reported evidence until manually confirmed by opening the source. Active listings are not completed sales. Google search does not supply reliable listing image URLs; no images are invented. Rejecting a comparable invalidates the associated projection until re-researched or manually replaced.
+- The negative profit display now uses signed currency (e.g. −$14.85) and rounded-zero neutral, positive green, negative red in both themes.
+
+### Free-only Gemini market configuration (Vercel)
+
+1. In Google AI Studio, create/use a **Free Tier project with Cloud Billing disabled**. Do not attach a billing account. The search-specific API key must come from that project. Google publishes model and grounding free-tier availability/limits at https://ai.google.dev/gemini-api/docs/pricing. The free tier may have tighter project-specific quotas or model availability; free-tier input may be used for Google's product improvement.
+2. Add the server-only variables `GEMINI_MARKET_API_KEY` (the free-project key) and `GEMINI_MARKET_FREE_ONLY=true` only after verifying the project is billing-disabled. Never put the key in public/config.js. The flag is a configuration safeguard, not an independent Google billing check.
+3. The research endpoint pins `gemini-2.5-flash-lite` with Google Search grounding; no retries to a paid provider/model, no automatic research on open, no fallback to the existing listing-generation key. If access/quota/model is unavailable, research shows an error and leaves existing estimates intact. Manual valuation remains available.
+4. Existing `GEMINI_API_KEY` listing-generation configuration remains separate and unchanged. To ensure no charges, keep its project billing disabled too.
+5. Redeploy only once the intended Vercel update and free-only variables are both ready.
+
+### Mobile update
+
+Replace `public/index.html`, `public/beta2.js`, `public/heritage.css`, and `api/integrations.js` in your existing GitHub repository, preserving paths. The mobile patch ZIP includes these files, package metadata, README and tests; existing config and SQL are unchanged. The full Vercel ZIP is a complete deployable project. Do not import an old workspace backup, rerun SQL or change Supabase settings for Beta 5.
+
+### Verification
+
+Run `npm test` to execute offline regressions and mocked integrations. No production Supabase, Google, or Found calls are made by the tests. Real Google grounding depends on free-project availability and the quality of indexed marketplace evidence; manually check source listings before relying on their sale status or prices.
+
+The mocked Chromium browser acceptance check passed at 390 × 844 and 1280 × 900: original-photo priority, navigation and zoom, hidden editor, default serviced tier, quick-sale selection and explicit price application, independent projections, and signed profit styling. Optional repeat: with Playwright installed locally and a local copy of the Tailwind CDN script, run `TAILWIND_JS=/path/to/tailwind.js node tests/browser.cjs` (optionally set `CHROMIUM_PATH`). It blocks all nonlocal requests and uses only temporary fixtures. Actual Safari/iPhone, real Gemini and authenticated Supabase acceptance still require a live test.

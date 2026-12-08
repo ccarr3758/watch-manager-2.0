@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Second Era" />
+  <meta name="theme-color" content="#151a20" />
+  <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-32.png"><link rel="manifest" href="manifest.webmanifest"><title>Second Era — Watch Business &amp; Restoration Wizard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #151a20;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+    body.light-mode {
+      background-color: #f4f2ec;
+      color: #1c1917;
+    }
+    .safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input, select, textarea { font-size: 16px !important; }
+    @media (min-width: 640px) { input, select, textarea { font-size: 14px !important; } }
+
+    .se-card {
+      background-color: #1d242d;
+      border: 1px solid #2b3543;
+    }
+    body.light-mode .se-card {
+      background-color: #ffffff;
+      border: 1px solid #e5e0d5;
+    }
+    .se-subcard {
+      background-color: #151a20;
+      border: 1px solid #2b3543;
+    }
+    body.light-mode .se-subcard {
+      background-color: #f8f6f1;
+      border: 1px solid #e5e0d5;
+    }
+    .se-input {
+      background-color: #151a20;
+      border: 1px solid #334155;
+      color: #f8fafc;
+    }
+    body.light-mode .se-input {
+      background-color: #ffffff;
+      border: 1px solid #d6d3cd;
+      color: #1c1917;
+    }
+    .se-muted { color: #94a3b8; }
+    body.light-mode .se-muted { color: #57534e; }
+      /* Focused workshop wizard: responsive shell, fixed controls, accessible contrast */
+    [hidden]{display:none!important}
+    .flow-overlay{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,8,13,.78);backdrop-filter:blur(5px)}
+    .flow-shell{width:min(100%,680px);max-height:92dvh;border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px #0006}
+    .flow-header{padding:20px 22px 15px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+    .flow-kicker{font-size:10px;letter-spacing:.16em;color:#dca757;font-weight:700}
+    .flow-header h2{font-size:23px;line-height:1.2;font-weight:750;margin:6px 0 4px}
+    .flow-header p{font-size:12px;margin:0}
+    .flow-icon{border:1px solid #66708566;border-radius:12px;width:36px;height:36px;font-size:23px;line-height:1;background:transparent;color:inherit;flex:none}
+    .flow-progress{display:flex;gap:5px;padding:0 22px 14px;flex:none}
+    .flow-progress span{flex:1;min-width:0;border-top:3px solid #66708555;padding-top:6px;font-size:10px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .flow-progress .done{border-color:#b78b48;color:#dca757}
+    .flow-progress .active{border-color:#f4b85f;color:inherit;font-weight:700}
+    .flow-body{overflow:auto;overscroll-behavior:contain;padding:2px 22px 20px;min-height:0}
+    .flow-body h3{font-size:19px;font-weight:700;margin:0 0 5px}
+    .flow-body p{font-size:13px;line-height:1.5;margin:0 0 12px}
+    .flow-body label.field{display:grid;gap:5px;font-size:12px;font-weight:600;min-width:0}
+    .flow-body .field input,.flow-body .field select,.flow-body .field textarea{width:100%;min-width:0;border-radius:10px;padding:11px;border:1px solid #64748b66;background:#0d141d70;color:inherit;box-sizing:border-box}
+    body.light-mode .flow-body .field input,body.light-mode .flow-body .field select,body.light-mode .flow-body .field textarea{background:#fff;border-color:#d6d3cd}
+    .flow-body select option{color:#111;background:#fff}
+    .flow-body .field textarea{resize:vertical;min-height:80px}
+    .flow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+    .flow-wide{grid-column:1/-1}
+    .flow-panel{border:1px solid #64748b55;border-radius:15px;padding:14px;margin:12px 0;background:#64748b0c}
+    .flow-panel h4{font-size:13px;font-weight:700;margin:0 0 8px}
+    .flow-panel p{margin:5px 0}
+    .flow-summary{display:grid;grid-template-columns:1fr auto;gap:9px;font-size:13px;align-items:center}
+    .flow-summary b{text-align:right;overflow-wrap:anywhere}
+    .flow-btn{font:inherit;font-size:12px;font-weight:700;border-radius:11px;padding:11px 13px;border:1px solid #64748b55;cursor:pointer;white-space:normal}
+    .flow-btn.primary{background:#bd761b;color:white;border-color:#bd761b}
+    .flow-btn.secondary{background:transparent;color:inherit}
+    .flow-btn:disabled{opacity:.45;cursor:not-allowed}
+    .flow-btn:focus-visible,.flow-icon:focus-visible,.flow-body :focus-visible{outline:2px solid #e5a84d;outline-offset:3px}
+    .flow-footer{padding:12px 22px 16px;border-top:1px solid #64748b44;display:flex;align-items:center;gap:12px;justify-content:space-between;flex:none}
+    .flow-footer span{font-size:11px;text-align:center}
+    .flow-error{margin:0 22px 8px;padding:10px;border:1px solid #ef444466;color:#fca5a5;border-radius:10px;font-size:12px}
+    body.light-mode .flow-error{color:#991b1b}
+    .flow-photo{border:1px dashed #64748b88;border-radius:12px;padding:10px;display:flex;align-items:center;gap:12px}
+    .flow-photo img{width:70px;height:70px;object-fit:cover;border-radius:8px}
+    .flow-photo input{max-width:100%}
+    .flow-photo strong{font-size:12px}
+    .flow-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .flow-choice{text-align:left;padding:15px;border:1px solid #64748b55;border-radius:13px;background:transparent;color:inherit;cursor:pointer}
+    .flow-choice strong{display:block;font-size:14px;margin-bottom:5px}
+    .flow-choice small{display:block;font-size:12px;line-height:1.4;color:#94a3b8}
+    body.light-mode .flow-choice small{color:#57534e}
+    .flow-task{display:flex;flex-direction:column;gap:6px;padding:11px 0;border-bottom:1px solid #64748b33}
+    .flow-task strong{font-size:13px}
+    .flow-task select{color:inherit;background:transparent;border:1px solid #64748b66;padding:7px;border-radius:8px}
+    .flow-stat{font-size:25px;font-weight:750;letter-spacing:-.025em}
+    .flow-ok{color:#16a34a;font-weight:700}
+    .flow-warn{color:#d59538;font-weight:700}
+    .flow-check{display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.4;margin:10px 0}
+    .flow-check input{margin-top:3px;accent-color:#bd761b}
+    @media(max-width:520px){.flow-overlay{padding:0;align-items:flex-end}.flow-shell{width:100%;max-height:94dvh;border-radius:22px 22px 0 0}.flow-header{padding:16px}.flow-progress{padding:0 16px 12px}.flow-body{padding:2px 16px 16px}.flow-footer{padding:12px 16px max(12px,env(safe-area-inset-bottom))}.flow-error{margin:0 16px 8px}.flow-header h2{font-size:20px}.flow-grid{gap:10px}.flow-progress span{font-size:9px}}
+    /* One task, one question. Responsive decision cards with large tap targets. */
+    .flow-shell{max-width:660px}
+    .flow-header h2{font-size:17px;letter-spacing:-.015em}
+    .flow-header{padding:18px 24px 12px}
+    .flow-progress{display:flex;align-items:center;gap:12px;padding-bottom:18px}
+    .flow-progress span{flex:none;border:0;padding:0;font-weight:700;letter-spacing:.09em;font-size:10px}
+    .guide-progress-track{height:5px;border-radius:9px;background:#64748b33;flex:1;overflow:hidden}
+    .guide-progress-track div{height:100%;border-radius:9px;background:#c8944b;transition:width .2s}
+    .flow-body{padding:4px 24px 24px}
+    .guide-question{margin-bottom:22px}
+    .guide-question h3{font-size:clamp(23px,4vw,30px);line-height:1.15;letter-spacing:-.035em;font-weight:750;margin:0 0 10px}
+    .guide-question p,.guide-muted{font-size:13px;line-height:1.55;color:#a6b2bc}
+    body.light-mode .guide-question p,body.light-mode .guide-muted{color:#57534e}
+    .guide-options{display:flex;flex-direction:column;gap:9px}
+    .guide-option{width:100%;display:flex;align-items:center;gap:13px;border:1px solid #73809644;border-radius:15px;padding:15px 13px;text-align:left;background:#64748b0b;min-height:64px;color:inherit;cursor:pointer;transition:background .15s,border .15s}
+    .guide-option>span:nth-child(2){min-width:0;flex:1}
+    .guide-option strong{display:block;font-size:15px;font-weight:680;line-height:1.25}
+    .guide-option small{display:block;font-size:12px;color:#a6b2bc;line-height:1.45;margin-top:4px}
+    body.light-mode .guide-option small{color:#57534e}
+    .guide-option.chosen{border-color:#c8944b;background:#c8944b11}
+    .guide-dot{display:flex;border:1px solid #73809666;border-radius:50%;height:23px;width:23px;align-items:center;justify-content:center;flex:none;color:#d9a55c;font-weight:bold;font-size:13px}
+    .guide-option.chosen .guide-dot{border-color:#c8944b;background:#b17c39;color:white}
+    .guide-arrow{font-size:23px;color:#94a3b8;font-weight:300}
+    .guide-option img,.guide-watch{width:50px;height:50px;border-radius:10px;object-fit:cover;display:grid;place-items:center;background:#64748b22;font-size:25px;flex:none}
+    .guide-content>.field{margin:0 0 14px}
+    .guide-content>.field>input[type=number]{font-size:28px!important;padding:16px;font-weight:700;letter-spacing:-.02em}
+    .guide-content>.field>input[type=text]{padding:16px;font-size:17px!important}
+    .guide-content>.field textarea{min-height:112px}
+    .guide-details{margin:15px 0;border:1px solid #64748b44;border-radius:13px;padding:12px}
+    .guide-details summary{font-size:13px;cursor:pointer;font-weight:600;color:#d2a361}
+    body.light-mode .guide-details summary{color:#885d29}
+    .guide-details[open] summary{margin-bottom:12px}
+    .guide-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+    .guide-callout{padding:14px;border-radius:13px;border:1px solid #c8944b55;background:#c8944b0b;margin:15px 0;font-size:13px;line-height:1.5}
+    .guide-callout.pass{border-color:#22c55e55;background:#22c55e0b}
+    .guide-position{display:flex;flex-direction:column;align-items:center;gap:16px;margin:12px 0 25px}
+    .guide-position>span{font-size:10px;letter-spacing:.14em;color:#a6b2bc}
+    .guide-dial{width:100px;height:100px;position:relative;border-radius:50%;border:6px solid #bdc3c8;background:radial-gradient(circle,#e6e1d4,#b8b7aa);box-shadow:inset 0 0 0 3px #423a2b}
+    .guide-dial>span{font-size:13px;position:absolute;left:50%;top:6px;transform:translateX(-50%);color:#2c2924;font-weight:750}
+    .guide-dial>b,.guide-dial>i{position:absolute;width:3px;height:33px;top:50%;left:50%;transform-origin:top;background:#3d4146;border-radius:2px}
+    .guide-dial>b{transform:rotate(135deg);height:30px}.guide-dial>i{transform:rotate(225deg);height:39px}
+    .guide-dial>em{position:absolute;width:10px;height:15px;background:#bdc3c8;right:-15px;top:calc(50% - 7px);border-radius:3px}
+    .guide-dial.back{background:repeating-radial-gradient(circle,#8f969d 0px,#b8bfc6 4px,#90979e 5px)}
+    .guide-dial.back>span,.guide-dial.back>b,.guide-dial.back>i{display:none}
+    .guide-result{border:1px solid #c8944b66;border-radius:18px;padding:20px;text-align:center;margin-bottom:14px;background:#c8944b09}
+    .guide-result>span{font-size:10px;letter-spacing:.16em;color:#d2a361;font-weight:700}
+    .guide-result>strong{display:block;font-size:42px;line-height:1.2;font-weight:800;letter-spacing:-.04em;margin:7px 0}
+    .guide-result>strong small{font-size:17px}
+    .guide-result>div{font-size:13px;color:#94a3b8}
+    .guide-success{text-align:center;padding:15px 0 25px}
+    .guide-success>span{display:grid;place-items:center;background:#22c55e1c;color:#22c55e;border-radius:50%;width:64px;height:64px;margin:0 auto 15px;font-size:32px}
+    .guide-success h3{font-size:24px;font-weight:750}
+    .guide-success p{font-size:13px;color:#94a3b8}
+    .flow-footer .primary{min-width:135px;font-size:14px;padding:13px 18px}
+    .flow-footer .secondary{font-size:14px}
+    @media(hover:hover){.guide-option:hover{border-color:#c8944b;background:#c8944b14}}
+    @media(max-width:520px){.flow-header{padding:16px 16px 10px}.flow-body{padding:3px 16px 18px}.guide-question{margin-bottom:16px}.guide-option{padding:12px;gap:10px}.flow-progress{padding:0 16px 14px}.guide-result>strong{font-size:36px}}
+    /* Responsive studio: mobile keeps bottom navigation; desktop has a full workspace. */
+    .desktop-pagehead,.desktop-nav-label,.desktop-card-cost{display:none}
+    .found-account-top,.found-account-bottom,.found-brand{display:flex;align-items:center;gap:12px}
+    .found-account-top,.found-account-bottom{justify-content:space-between;flex-wrap:wrap}
+    .found-symbol{width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:#c8944b22;color:#dca757;font-size:22px;font-weight:800;flex:none}
+    .found-status{background:#64748b22;border:1px solid #64748b55;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:600}
+    .found-status.on{background:#22c55e16;border-color:#22c55e44;color:#22c55e}
+    .found-account-bottom{padding:14px 0 10px;margin-top:12px;border-top:1px solid #64748b33}
+    .found-account-bottom b{font-size:23px;letter-spacing:-.03em;display:block}
+    .found-account p{line-height:1.5;font-size:11px;margin:6px 0 0}
+    .inv-card:focus-visible,.b-tab:focus-visible{outline:2px solid #c8944b;outline-offset:3px}
+    @media(min-width:960px){
+      body{padding-bottom:0;--side-width:224px;--header-height:70px}
+      .app-header{height:var(--header-height);padding:0;z-index:40}
+      .app-header-inner{height:100%;max-width:none;padding:0 30px}
+      .app-header h1{font-size:20px}
+      .app-header #headerBreadcrumb{font-size:12px;margin-top:5px}
+      .app-header #openWizardBtn{padding:10px 17px;font-size:13px}
+      .app-header #themeToggleBtn{padding:10px}
+      .app-nav{position:fixed!important;inset:var(--header-height) auto 0 0!important;width:var(--side-width);border-top:0;border-right:1px solid #33415566;padding:22px 13px!important;background:#11161b;display:flex;flex-direction:column;justify-content:flex-start}
+      .app-nav-inner{display:flex!important;flex-direction:column;max-width:none;width:100%;gap:6px;padding:0}
+      .desktop-nav-label{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;color:#64748b;padding:8px 12px 13px}
+      .app-nav .b-tab{flex-direction:row!important;align-items:center!important;justify-content:flex-start;gap:13px;padding:13px 14px!important;border:1px solid transparent;border-radius:11px;width:100%;font-size:14px;color:#9caaba}
+      .app-nav .b-tab span{font-size:14px!important;margin:0!important;font-weight:600}
+      .app-nav .b-tab.text-amber-400{background:#c8944b16;border-color:#c8944b30;color:#e5b372}
+      .app-nav .b-tab:hover{background:#64748b14}
+      body.light-mode .app-nav{background:#f9f7f2;border-right-color:#dedbd3}
+      body.light-mode .app-nav .b-tab{color:#57534e}
+      body.light-mode .app-nav .b-tab.text-amber-400{color:#8a551a}
+      .app-main{max-width:none!important;width:calc(100% - var(--side-width))!important;margin:0 0 0 var(--side-width)!important;padding:30px 32px 40px!important;min-width:0}
+      .app-main>section:not(.hidden){max-width:1450px;margin:0 auto}
+      .desktop-pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:5px 0 16px}
+      .desktop-eyebrow{font-size:10px;font-weight:700;letter-spacing:.17em;color:#c8944b}
+      .desktop-pagehead h2{font-size:30px;letter-spacing:-.035em;font-weight:750;margin:4px 0}
+      .desktop-pagehead p{font-size:13px;color:#94a3b8}
+      body.light-mode .desktop-pagehead p{color:#57534e}
+      .desktop-date{font-size:12px;color:#94a3b8;white-space:nowrap;padding:7px 0}
+      #tab-overview:not(.hidden){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
+      #tab-overview>.desktop-pagehead,#tab-overview>.overview-kpis,#tab-overview>.overview-goal{grid-column:1/-1;margin:0!important}
+      #tab-overview>.overview-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;grid-row:2}
+      #tab-overview>.overview-kpis>.se-card{padding:18px 20px;min-height:104px}
+      #tab-overview>.overview-kpis p:first-child{font-size:12px}
+      #tab-overview>.overview-kpis p:last-child{font-size:29px;letter-spacing:-.035em;margin-top:8px}
+      #tab-overview>.overview-goal{padding:22px}
+      #tab-overview #ovGoalText{font-size:25px}
+      #tab-overview>.overview-wizards,#tab-overview>.overview-activity{margin:0!important;padding:20px}
+      .overview-wizards>p,.overview-activity>p{font-size:13px}
+      .overview-wizards>.grid{gap:11px}
+      .overview-wizards button{min-height:83px;padding:12px;gap:12px}
+      .overview-wizards button i,.overview-wizards button svg{width:23px;height:23px;flex:none}
+      .overview-wizards button div.text-xs{font-size:14px}
+      .overview-wizards button div.text-\[10px\]{font-size:11px;line-height:1.4;margin-top:4px}
+      #ovActivity{font-size:13px}
+      #tab-inventory #invNew{width:auto;min-width:160px;padding:12px 20px;font-size:14px}
+      #invFilters .inv-filter{font-size:13px;padding:8px 15px}
+      #invList{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;align-items:stretch}
+      #invList>*{margin:0!important}
+      #invList .inv-card{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:12px;overflow:hidden;min-width:0}
+      #invList .inv-card:hover{border-color:#c8944b;box-shadow:0 8px 20px #0002}
+      #invList .inv-photo{width:100%;height:auto;aspect-ratio:1.25/1;object-fit:cover;object-position:center;flex:none;border-radius:11px}
+      #invList .inv-placeholder svg{width:48px;height:48px;opacity:.45}
+      #invList .inv-info{width:100%;padding:0 3px}
+      #invList .inv-title-row{align-items:flex-start;gap:5px}
+      #invList .inv-title-row h3{white-space:normal;font-size:15px;line-height:1.4;min-width:0}
+      #invList .inv-info>p{font-size:11px;margin-top:7px}
+      .desktop-card-cost{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding-top:12px;border-top:1px solid #64748b33}
+      .desktop-card-cost small{display:block;font-size:9px;letter-spacing:.1em;color:#94a3b8}
+      .desktop-card-cost strong{display:block;font-size:16px;margin-top:3px}
+      .inventory-empty{grid-column:1/-1}
+      #ordersList{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+      #ordersList>*{margin:0!important;padding:20px;font-size:14px;min-width:0}
+      #tab-finances:not(.hidden),#tab-accounts:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+      #tab-finances>.desktop-pagehead,#tab-accounts>.desktop-pagehead{grid-column:1/-1}
+      #tab-finances>*,#tab-accounts>*{margin:0!important}
+      #tab-finances>.se-card,#tab-accounts>.se-card{padding:20px}
+      #tab-accounts>.se-card:last-child{grid-column:1/-1;max-width:580px}
+      #tab-accounts .se-card h2,#tab-finances .se-card h2{font-size:17px}
+      #tab-accounts .se-card p,#tab-finances .se-card p{font-size:12px;line-height:1.6}
+      #ledgerList{font-size:13px}
+      .flow-overlay{padding:30px}
+      .flow-shell{width:min(100%,760px);max-width:760px}
+      .flow-header{padding:22px 34px 14px}
+      .flow-progress{padding-left:34px;padding-right:34px}
+      .flow-body{padding:10px 34px 30px}
+      .flow-footer{padding:16px 34px}
+      .guide-question h3{font-size:32px}
+      .guide-option{padding:17px 19px}
+      .guide-option strong{font-size:16px}
+      #watchModal>div{max-width:780px!important}
+      #studioModal>div{max-width:650px!important}
+    }
+    @media(min-width:1450px){body{--side-width:245px}.app-main{padding:38px 44px 45px!important}#invList{grid-template-columns:repeat(auto-fill,minmax(245px,1fr))}}
+    @media(min-width:960px) and (max-width:1150px){.app-main{padding:24px 20px!important}#tab-overview:not(.hidden){grid-template-columns:1fr}#tab-overview>.overview-wizards,#tab-overview>.overview-activity{grid-column:1/-1}.overview-wizards>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#tab-overview>.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-accounts:not(.hidden){grid-template-columns:1fr}}
+    body.cloud-locked > :not(#cloudGate):not(script){display:none!important}
+    body.cloud-locked{padding:0!important}
+    #cloudGate[hidden],#cloudGate [hidden]{display:none!important}
+    #cloudGate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at top,#2f2921,#151a20 60%);color:#f1f5f9}
+    .cloud-card{width:min(100%,440px);background:#1d242d;border:1px solid #35404e;border-radius:24px;padding:28px;box-shadow:0 24px 80px #0005}
+    .cloud-card label{display:block;font-size:13px;font-weight:600;color:#cbd5e1}
+    .cloud-card input{display:block;width:100%;margin:7px 0 16px;padding:12px;background:#151a20;color:white;border:1px solid #475569;border-radius:10px}
+    .cloud-card button{border-radius:10px;padding:12px;font-weight:600;font-size:14px}
+    .cloud-card button[type=submit]{width:100%;background:#b45309;color:white}
+    .cloud-card button:disabled{opacity:.5}
+</style>
+<link rel="stylesheet" href="heritage.css">
+</head>
+<body class="min-h-screen flex flex-col cloud-locked">
+  <section id="cloudGate" aria-label="Secure workspace">
+    <div class="cloud-card">
+      <div class="flex items-center gap-3 mb-5"><div class="w-10 h-10 rounded-xl bg-amber-600 text-white font-bold grid place-items-center">S</div><div><div class="font-bold text-xl">Second Era</div><div class="text-xs text-slate-400">PRIVATE WORKSHOP</div></div></div>
+      <p id="cloudGateMessage" role="status" class="text-sm leading-relaxed text-slate-300 mb-5">Connecting to your workspace…</p>
+      <div id="cloudSetupPanel" hidden>
+        <h2 class="font-bold mb-3">Connect your Supabase project</h2>
+        <form id="cloudSetupForm">
+          <label>Project URL<input id="cloudUrl" type="url" required placeholder="https://your-project.supabase.co" autocomplete="off"></label>
+          <label>Publishable key<input id="cloudKey" type="text" required placeholder="sb_publishable_…" autocomplete="off"></label>
+          <button type="submit">Connect project</button>
+        </form>
+        <p class="text-xs text-slate-400 mt-4">For a shared deployment, configure config.js once before deploying. Never paste a secret or service-role key.</p>
+      </div>
+      <div id="cloudLoginPanel" hidden>
+        <h2 class="font-bold mb-3">Sign in</h2>
+        <form id="cloudLoginForm">
+          <label>Email<input id="cloudEmail" type="email" required autocomplete="username"></label>
+          <label>Password<input id="cloudPassword" type="password" required autocomplete="current-password"></label>
+          <button type="submit" id="cloudSignIn">Sign in to workspace</button>
+        </form>
+        <p class="text-xs text-slate-400 mt-4">Use the same account on every device. Your session is remembered automatically.</p>
+        <button type="button" id="cloudEditSetup" class="text-slate-400 mt-2">Change project</button>
+      </div>
+      <div id="cloudLoadPanel">
+        <button id="cloudRetry" type="button" class="bg-slate-700 text-white mr-2">Retry</button>
+        <button id="cloudCancelLogin" type="button" class="text-slate-400">Back to sign in</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top Header -->
+  <header class="app-header bg-[#11161b]/95 backdrop-blur-md text-slate-100 sticky top-0 z-30 border-b border-slate-800 safe-top">
+    <div class="app-header-inner max-w-2xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <img class="brand-icon" src="icon-180.png" alt="Second Era logo">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-bold tracking-tight leading-none">Second Era</h1>
+            <span id="cloudBadge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-amber-300 border border-slate-700">Sign in required</span>
+          </div>
+          <p id="headerBreadcrumb" class="text-[11px] text-slate-400 mt-0.5">Overview · Workshop</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="themeToggleBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" aria-label="Toggle Theme">
+          <i data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+        <button type="button" id="openWizardBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition inline-flex items-center gap-1 shadow-sm">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span>Wizard</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main flex-1 max-w-2xl w-full mx-auto px-3.5 py-4 space-y-4">
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="space-y-4">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">YOUR WATCH BUSINESS</div><h2>Workshop overview</h2><p>From sourcing to restoration, sales and payouts.</p></div><span class="desktop-date" id="desktopToday"></span></div>
+      <!-- Profit Goal Card -->
+      <div class="overview-goal se-card rounded-2xl p-4 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider se-muted font-semibold">Profit Goal Progress</p>
+            <p id="ovGoalText" class="text-lg font-bold mt-0.5">$0 / $500</p>
+          </div>
+          <span id="ovGoalPct" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-800/70 rounded-full overflow-hidden">
+          <div id="ovGoalBar" class="h-full bg-amber-500 rounded-full transition-all" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- 4 Business KPIs -->
+      <div class="overview-kpis grid grid-cols-2 gap-2.5">
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Recorded Found Balance</p>
+          <p id="ovBank" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
+        </div>
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Pending Payouts</p>
+          <p id="ovPending" class="text-xl font-bold text-amber-400 mt-0.5">$0.00</p>
+        </div>
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Active Watches</p>
+          <p id="ovActive" class="text-xl font-bold mt-0.5">0</p>
+        </div>
+        <div class="se-card rounded-2xl p-3.5">
+          <p class="text-[11px] se-muted font-medium">Realized Sales Profit</p>
+          <p id="ovProfit" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
+        </div>
+      </div>
+
+      <!-- Quick Wizards Grid -->
+      <div class="overview-wizards se-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider se-muted">Quick Wizards</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="ovIntakeBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="wand-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Intake Wizard</div>
+              <div class="text-[10px] se-muted">Identify, assess &amp; plan</div>
+            </div>
+          </button>
+          <button type="button" id="ovTimegraphBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="activity" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Blind Timegraph</div>
+              <div class="text-[10px] se-muted">Guided 6-position test</div>
+            </div>
+          </button>
+          <button type="button" id="ovSaleBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Record Sale</div>
+              <div class="text-[10px] se-muted">Fees, profit &amp; payout</div>
+            </div>
+          </button>
+          <button type="button" id="ovRestorationBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="wrench" class="w-4 h-4 text-amber-400 shrink-0"></i><div><div class="text-xs font-bold">Restoration</div><div class="text-[10px] se-muted">Bench work &amp; parts</div></div></button>
+          <button type="button" id="ovListingBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="tag" class="w-4 h-4 text-emerald-400 shrink-0"></i><div><div class="text-xs font-bold">Listing Wizard</div><div class="text-[10px] se-muted">Final checks &amp; copy</div></div></button>
+          <button type="button" id="ovAccountsBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
+            <i data-lucide="link" class="w-4 h-4 text-purple-400 shrink-0"></i>
+            <div>
+              <div class="text-xs font-bold">Accounts &amp; Sync</div>
+              <div class="text-[10px] se-muted">Found, Gemini &amp; Supabase</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Activity Log -->
+      <div class="overview-activity se-card rounded-2xl p-4 space-y-2.5">
+        <p class="text-xs font-bold uppercase tracking-wider se-muted">Recent Activity</p>
+        <div id="ovActivity" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVENTORY -->
+    <section id="tab-inventory" class="hidden space-y-3">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">COLLECTION</div><h2>Watch inventory</h2><p>Browse your watches and open a record to continue its workflow.</p></div><span id="inventoryCount" class="desktop-date"></span></div>
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="invSearch" type="search" name="workshop_watch_search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search watch, dial code, caliber..." class="se-input w-full pl-10 pr-4 py-2.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+      </div>
+      <div id="invFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-stage="All" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white">All</button>
+        <button type="button" data-stage="Sourced" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Sourced</button>
+        <button type="button" data-stage="Bench" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Bench</button>
+        <button type="button" data-stage="Testing" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Testing</button>
+        <button type="button" data-stage="Listed" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Listed</button>
+        <button type="button" data-stage="Sold" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Sold</button>
+      </div>
+      <button class="se-action" type="button" id="clearSearch">Clear search</button><button class="se-action" type="button" id="partsOpen">Parts &amp; donors</button><button type="button" id="invNew" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Add watch</button><div id="invList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 3: ORDERS -->
+    <section id="tab-orders" class="hidden space-y-3">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">TRANSACTIONS</div><h2>Sales &amp; orders</h2><p>Manually recorded sales, selling costs and Found payouts.</p></div></div>
+      <div class="se-card rounded-2xl p-4 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Sales ledger</h2>
+          <p class="text-xs se-muted">Track completed sales, reversals and payouts.</p>
+        </div>
+        <button type="button" id="ordNewSaleBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold shrink-0">+ Log Sale</button>
+      </div>
+      <div id="ordersList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 4: FINANCES -->
+    <section id="tab-finances" class="hidden space-y-3.5">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">BUSINESS HEALTH</div><h2>Finances</h2><p>Track expenses, revenue and your profit goal.</p></div></div>
+      <div class="se-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold">Finances &amp; Goal</h2>
+          <button type="button" id="finExpenseBtn" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">+ Log Expense</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="se-subcard p-3 rounded-xl">
+            <div class="se-muted">Recorded Found Balance</div>
+            <div id="finBank" class="text-lg font-bold text-emerald-400 mt-0.5">$0.00</div>
+          </div>
+          <div class="se-subcard p-3 rounded-xl">
+            <div class="se-muted">Total Expenses</div>
+            <div id="finExp" class="text-lg font-bold text-rose-400 mt-0.5">$0.00</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <label class="text-xs se-muted shrink-0">Profit Goal ($):</label>
+          <input id="finGoalInput" type="number" min="50" step="50" class="se-input flex-1 px-3 py-1.5 rounded-xl text-xs" />
+          <button type="button" id="finGoalSaveBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">Set</button>
+        </div>
+      </div>
+      <div id="ledgerList" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB 5: ACCOUNTS & SYNC -->
+    <section id="tab-accounts" class="hidden space-y-3.5">
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">CONFIGURATION</div><h2>Accounts &amp; settings</h2><p>Manage your read-only bank connection, AI, automatic sync and data.</p></div></div>
+      <!-- Live Browser Connections -->
+      <div class="se-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold">AI &amp; Cloud Settings</h2>
+            <p class="text-[11px] se-muted">AI configuration and automatic private workspace sync.</p>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Workspace</span>
+        </div>
+
+        <!-- Gemini AI -->
+        <div class="se-subcard p-3 rounded-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i> Gemini AI</span>
+            <span id="accGeminiStatus" class="text-[10px] font-semibold text-amber-400">Not configured</span>
+          </div>
+          <div class="flex gap-1.5">
+            <p class="se-muted flex-1">API key is configured on the deployment server, never in your browser.</p>
+            <button type="button" id="accGeminiSave" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test connection</button>
+          </div>
+        </div>
+
+        <!-- Supabase Sync -->
+        <div class="se-subcard p-3 rounded-xl space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold flex items-center gap-1.5"><i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400"></i> Supabase Cloud Sync</span>
+            <span id="accSupaStatus" class="text-[10px] font-semibold se-muted">Not configured</span>
+          </div>
+          <p id="cloudAccountNote" class="text-xs font-semibold">Not signed in</p>
+          <p id="cloudSyncNote" class="text-xs se-muted leading-relaxed">All changes save automatically to your private workspace.</p>
+          <button id="cloudSignOut" type="button" class="py-2 px-3 rounded-lg bg-slate-700 text-white text-xs font-semibold">Sign out</button>
+        </div>
+      </div>
+
+      <!-- Found bank tracking -->
+      <div class="se-card rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">Found Bank</h2>
+          <p class="text-[11px] se-muted">Keep Found as your business banking account. Sales channels are recorded manually and no marketplace accounts are connected.</p>
+        </div>
+        <div id="providerList" class="space-y-2"></div><div class="flex flex-wrap gap-2"><button id="foundConnect" class="se-action">Connect Found</button><button id="foundSync" class="se-action">Refresh balances & transactions</button></div><div id="foundStatus" class="se-muted text-xs"></div>
+      </div>
+
+      <!-- Optional data portability (not sync) -->
+      <div class="se-card rounded-2xl p-4 flex gap-2">
+        <button type="button" id="exportJsonBtn" class="flex-1 py-2.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">Export data</button>
+        <label class="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold text-center cursor-pointer">
+          Import old backup
+          <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+        </label>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Tab Bar -->
+  <nav class="app-nav fixed bottom-0 inset-x-0 z-40 bg-[#11161b]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
+    <div class="app-nav-inner max-w-2xl mx-auto grid grid-cols-5 px-1 pt-1.5">
+      <div class="desktop-nav-label">WORKSPACE</div>
+      <button type="button" data-tab="overview" class="b-tab flex flex-col items-center py-1 text-amber-400">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Overview</span>
+      </button>
+      <button type="button" data-tab="inventory" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="watch" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Inventory</span>
+      </button>
+      <button type="button" data-tab="orders" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Orders</span>
+      </button>
+      <button type="button" data-tab="finances" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="landmark" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Finances</span>
+      </button>
+      <button type="button" data-tab="accounts" class="b-tab flex flex-col items-center py-1 text-slate-400">
+        <i data-lucide="plug" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Accounts</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Guided workshop workflows -->
+  <div id="flowModal" class="flow-overlay" hidden>
+    <section class="flow-shell se-card" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
+      <header class="flow-header">
+        <div><div class="flow-kicker">SECOND ERA / WORKSHOP</div><h2 id="flowTitle" tabindex="-1"></h2><p id="flowSub" class="se-muted"></p></div>
+        <button type="button" id="flowClose" class="flow-icon" aria-label="Close wizard">×</button>
+      </header>
+      <div id="flowProgress" class="flow-progress"></div>
+      <div id="flowBody" class="flow-body"></div>
+      <div id="flowError" class="flow-error" role="alert" hidden></div>
+      <footer class="flow-footer">
+        <button type="button" class="flow-btn secondary" id="flowBack">Back</button>
+        <span id="flowStepNote" class="se-muted"></span>
+        <button type="button" class="flow-btn primary" id="flowNext">Continue →</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Photo-first watch record. The workshop controls stay in the editor/wizards. -->
+  <div id="watchModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
+    <div class="se-card watch-detail-shell">
+      <header class="watch-detail-header">
+        <button type="button" id="closeWmBtn" class="se-action" aria-label="Close watch detail">← Inventory</button>
+        <span class="watch-detail-brand">SECOND ERA · WORKSHOP</span>
+        <button type="button" id="wmEditToggle" class="se-action" aria-expanded="false">Edit</button>
+      </header>
+      <input type="hidden" id="wmId" />
+      <div class="watch-photo-panel">
+        <div id="wmGallery"></div>
+        <div id="wmPhotos" class="watch-photo-editor" hidden></div>
+      </div>
+      <div class="watch-info-panel">
+        <div class="watch-identity">
+          <span id="wmBadge" class="watch-stage"></span>
+          <h3 id="wmTitle">Watch Detail</h3>
+          <p id="wmSubtitle" class="se-muted"></p>
+        </div>
+        <div id="wmSummary" class="watch-summary"></div>
+        <div class="watch-actions"><button id="wmRestore" class="flow-btn secondary">Restoration</button><button id="wmTiming" class="flow-btn secondary">Timing</button><button id="wmList" class="flow-btn secondary">Listing</button></div>
+        <section id="wmMarket" class="market-panel"></section>
+        <details class="watch-fold"><summary>Technical details &amp; listing readiness</summary>
+          <div id="wmMeta" class="se-subcard p-3 rounded-xl text-xs space-y-1"></div>
+          <div id="wmListingGate" class="p-3 rounded-xl se-subcard text-xs space-y-2"></div>
+        </details>
+        <div id="wmExtra"></div>
+        <section id="wmEditor" class="watch-fold" hidden>
+          <h4> Edit watch record </h4>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="col-span-2"><label for="wmModel">Model</label><input id="wmModel" class="se-input w-full px-3 py-2 rounded-xl" /></div>
+            <div><label for="wmStage">Stage (workflow managed)</label><select id="wmStage" class="se-input w-full px-3 py-2 rounded-xl"><option>Sourced</option><option>Bench</option><option>Testing</option><option>Listed</option><option>Sold</option><option>Donor disassembled</option></select></div>
+            <div><label for="wmPrice">Target ($)</label><input id="wmPrice" type="number" min="0" step=".01" class="se-input w-full px-3 py-2 rounded-xl" /></div>
+          </div>
+          <div id="wmChecklist" class="grid grid-cols-2 gap-1.5 text-xs"></div>
+          <div class="watch-actions"><button type="button" id="wmDeleteBtn" class="se-action profit-negative">Delete</button><button type="button" id="wmSaveBtn" class="flow-btn primary">Save Changes</button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div id="wmLightbox" class="watch-lightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged watch photograph">
+    <div class="watch-lightbox-controls"><button id="wmZoomMinus" class="se-action">− Zoom</button><button id="wmZoomPlus" class="se-action">+ Zoom</button><button id="wmLightboxClose" class="se-action">Close ×</button></div>
+    <div id="wmZoomScroll"><img id="wmZoomImage" alt="Watch photograph" /></div>
+  </div>
+
+  <!-- PHOTO SHARPEN STUDIO -->
+  <div id="studioModal" class="fixed inset-0 z-[60] hidden bg-black/85 flex items-center justify-center p-4">
+    <div class="se-card w-full max-w-md rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">Photo Sharpen &amp; Clarity</h3>
+        <button type="button" id="closeStudioBtn" class="p-1 rounded-full bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="bg-black rounded-2xl overflow-hidden flex justify-center max-h-56">
+        <canvas id="studioCanvas" class="max-w-full max-h-56 object-contain"></canvas>
+      </div>
+      <div class="space-y-1.5 text-xs">
+        <div class="flex justify-between"><span>Sharpen</span><span id="sSharpVal">0%</span></div>
+        <input id="sSharp" type="range" min="0" max="100" value="50" class="s-sl w-full accent-amber-500" />
+        <div class="flex justify-between"><span>Contrast</span><span id="sContVal">0</span></div>
+        <input id="sCont" type="range" min="-30" max="40" value="15" class="s-sl w-full accent-amber-500" />
+      </div>
+      <button type="button" id="studioApplyBtn" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Sharpened Photo</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2 rounded-full bg-amber-600 text-white text-xs font-semibold shadow-lg">
+    <span id="toastMsg">Done</span>
+  </div>
+
+  <script>
+    const STEPS = ['Case cleaned', 'Dial checked', 'Movement cleaned', 'Movement lubricated', 'Mainspring / power checked', 'Crystal serviced', 'Timing approved', 'Strap & final photos'];
+    const STORE_KEY = 'second_era_wizard_pwa_v1';
+    let state = {
+      goal: 1700,
+      bankBalance: 0,
+      watches: [],
+      orders: [],
+      ledger: [],
+      providers: { Found: false }
+    };
+
+    let activeTab = 'overview';
+    let invFilter = 'All';
+    let studioKey = '';
+    let studioImg = null;
+    let wmPhotos = {};
+    let wmChecks = [];
+
+    // Only recognize the exact, untouched factory seed. Never delete user-created or edited records.
+    const LEGACY_DEMO_WATCH = { id: 'w1', model: '1972 Timex Viscount (Test)', code: '26550 02572', caliber: 'M25', year: 1972, stage: 'Testing', buyCost: 15, partsCost: 10, targetPrice: 95, platform: 'eBay', sizing: '18mm / 31.2mm', timingApproved: false, avgRate: null, draftText: '', checklist: [true, true, true, true, true, true, false, false], photos: { found: '', movement: '', finished: '' }, notes: 'Sample bench watch' };
+    function canonical(value) {
+      if(Array.isArray(value)) return value.map(canonical);
+      if(value && typeof value==='object') return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));
+      return value;
+    }
+    const demoSignature = JSON.stringify(canonical(LEGACY_DEMO_WATCH));
+    function normalizeProviders() {
+      // Prior provider toggles never authenticated a real account. Keep Found's manual ledger,
+      // but remove stale simulated connection flags rather than implying banking access.
+      const changed=JSON.stringify(state.providers)!==JSON.stringify({Found:false});
+      state.providers = { Found: false };
+      return changed;
+    }
+    function cleanLegacyDemo() {
+      const before = state.watches.length;
+      state.watches = state.watches.filter(w => {
+        if(JSON.stringify(canonical(w))!==demoSignature) return true;
+        // A record that has entered a sale or ledger is not an untouched demonstration.
+        if(state.orders.some(o=>o.watchId===w.id||o.model===w.model) || state.ledger.some(l=>typeof l.label==='string'&&l.label.includes(w.model))) return true;
+        return false;
+      });
+      return before!==state.watches.length;
+    }
+    function normalizeState() {
+      const changed=normalizeProviders();
+      state.parts=Array.isArray(state.parts)?state.parts:[]; state.settings=state.settings||{}; if(!state.settings.beta2Goal){if(state.goal===500)state.goal=1700;state.settings.beta2Goal=true;} state.bankFeed=state.bankFeed||{accounts:[],transactions:[],mapping:{}}; return cleanLegacyDemo()||changed;
+    }
+    const WORKSPACE_TABLE='second_era_workspaces';
+    const DRAFT_TABLE='second_era_intake_drafts';
+    const clone=value=>JSON.parse(JSON.stringify(value));
+    const freshWorkspace=()=>({goal:1700,bankBalance:0,watches:[],orders:[],ledger:[],providers:{Found:false}});
+    const cloud={client:null,user:null,ready:false,loading:false,saving:false,revision:null,base:null,pending:null,channel:null,poll:null,epoch:0,conflict:false,uncertain:null,checking:false,realtime:false,status:'Sign in required',draft:null,draftTimer:null,draftQueue:Promise.resolve(),draftError:false};
+    function validWorkspace(x){
+      return x&&typeof x==='object'&&Array.isArray(x.watches)&&Array.isArray(x.orders)&&Array.isArray(x.ledger)&&Number.isFinite(x.bankBalance)&&Number.isFinite(x.goal)&&x.watches.every(w=>w&&typeof w.id==='string'&&typeof w.model==='string')&&x.orders.every(o=>o&&typeof o.id==='string'&&Number.isFinite(o.profit)&&Number.isFinite(o.net)&&Number.isFinite(o.gross))&&x.ledger.every(l=>l&&typeof l.label==='string'&&Number.isFinite(l.amount));
+    }
+    function syncStatus(message){
+      if(message)cloud.status=message;
+      $('cloudBadge').textContent=cloud.status;
+      $('accSupaStatus').textContent=cloud.status;
+      const note=$('cloudAccountNote');
+      if(note)note.textContent=cloud.user?(cloud.user.email||'Signed in')+' · '+(cloud.revision===null?'Loading your workspace':'Revision '+cloud.revision):'Not signed in';
+      if($('cloudSyncNote'))$('cloudSyncNote').textContent=cloud.conflict?'Another device changed the same record. Close the editor and reopen it from the latest cloud data.':cloud.uncertain?'Verifying the outcome of your last save. Do not submit the same operation again.':cloud.ready?'Your data saves directly to your private Supabase workspace.':'Sign in to open your workspace.';
+    }
+    const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+    // Three-way merge: only independent record edits can merge. Same-record conflicts fail closed.
+    function mergeRecordArray(base,local,remote){
+      if(![base,local,remote].every(a=>Array.isArray(a)&&a.every(x=>x&&typeof x.id==='string')&&new Set(a.map(x=>x.id)).size===a.length))return null;
+      const maps=[base,local,remote].map(a=>new Map(a.map(x=>[x.id,x])));
+      const out=new Map();
+      for(const id of new Set([...maps[0].keys(),...maps[1].keys(),...maps[2].keys()])){
+        const [b,l,r]=maps.map(m=>m.get(id));
+        let v;if(same(l,b))v=r;else if(same(r,b)||same(l,r))v=l;else return null;
+        if(v!==undefined)out.set(id,v);
+      }
+      return [...new Set([...local.map(x=>x.id),...remote.map(x=>x.id)])].filter(id=>out.has(id)).map(id=>out.get(id));
+    }
+    function mergeWorkspace(base,local,remote){
+      const result={};
+      for(const key of new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)])){
+        const b=base[key],l=local[key],r=remote[key];let v;
+        if(same(l,b))v=r;else if(same(r,b)||same(l,r))v=l;
+        else if(['watches','orders','ledger','parts'].includes(key)){v=mergeRecordArray(b,l,r);if(v===null)return null;}
+        else return null;
+        if(v!==undefined)result[key]=v;
+      }
+      return result;
+    }
+    function snapshot(){return clone(state);}
+    function editorOpen(){return (flow&&flow.kind!=='done'&&flow.kind!=='hub')||!$('watchModal').classList.contains('hidden')||!$('studioModal').classList.contains('hidden');}
+    function currentEpoch(e){return cloud.epoch===e&&!!cloud.user;}
+    function gateMode(mode,message=''){
+      if(mode==='app')detachLogin();else attachLogin();$('cloudGate').hidden=mode==='app';document.body.classList.toggle('cloud-locked',mode!=='app');
+      $('cloudSetupPanel').hidden=mode!=='setup';$('cloudLoginPanel').hidden=mode!=='login';$('cloudLoadPanel').hidden=mode!=='loading';
+      $('cloudGateMessage').textContent=message;
+    }
+    function configValid(url,key){
+      try{const u=new URL(url);if(u.protocol!=='https:'&&!(u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))return false;if(u.username||u.password||u.search||u.hash)return false;
+        if(key.startsWith('sb_publishable_'))return true;
+        if(key.startsWith('sb_secret_'))return false;
+        const payload=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return payload.role==='anon';
+      }catch(e){return false;}
+    }
+    function getConfig(){
+      const cfg=window.SECOND_ERA_CONFIG||{};
+      const bundled={url:String(cfg.supabaseUrl||'').trim().replace(/\/$/,''),key:String(cfg.supabasePublishableKey||'').trim()};
+      if(configValid(bundled.url,bundled.key))return bundled;
+      return {url:getKey('se_supa_url').replace(/\/$/,''),key:getKey('se_supa_key')};
+    }
+    function legacyCandidate(){
+      // Read old browser data only for the first workspace migration, never as a runtime database.
+      try{const x=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(!validWorkspace(x))return null;
+        const old=snapshot();state=clone(x);normalizeState();const clean=snapshot();state=old;
+        return (clean.watches.length||clean.orders.length||clean.ledger.length||clean.bankBalance!==0||clean.goal!==500)?clean:null;
+      }catch(e){return null;}
+    }
+    async function readWorkspace(){
+      const {data,error}=await cloud.client.from(WORKSPACE_TABLE).select('owner_id, revision, payload').eq('owner_id',cloud.user.id).maybeSingle();
+      if(error)throw error;if(data&&!validWorkspace(data.payload))throw Error('Invalid cloud workspace');return data;
+    }
+    function applyRow(row,{render=true}={}){
+      if(!row||!validWorkspace(row.payload))throw Error('Invalid cloud workspace');
+      state=clone(row.payload);normalizeState();
+      cloud.base=snapshot();cloud.revision=Number(row.revision);cloud.pending=null;cloud.conflict=false;
+      if(render)renderAll();
+      syncStatus(cloud.realtime?'Synced · live':'Synced');
+    }
+    function showPending(){
+      if(cloud.pending){syncStatus(cloud.conflict?'Conflict · reopen editor':'Cloud update waiting');}
+    }
+    function drainRemote(){
+      if(cloud.ready&&cloud.pending&&!editorOpen()&&!cloud.saving&&!cloud.uncertain){applyRow(cloud.pending);}
+    }
+    async function refreshRemote(force=false){
+      if(!cloud.ready||cloud.checking||cloud.saving)return;
+      const epoch=cloud.epoch;cloud.checking=true;
+      try{
+        // Fetch the small revision first so photos are not repeatedly downloaded on idle polls.
+        const {data,error}=await cloud.client.from(WORKSPACE_TABLE).select('revision').eq('owner_id',cloud.user.id).maybeSingle();
+        if(error)throw error;if(!currentEpoch(epoch)||cloud.saving)return;
+        if(!data)throw Error('Workspace missing');
+        if(force||cloud.uncertain||Number(data.revision)>cloud.revision){
+          const row=await readWorkspace();if(!currentEpoch(epoch)||!row||cloud.saving)return;
+          if(cloud.uncertain){
+            const pending=cloud.uncertain;cloud.uncertain=null;
+            if(same(row.payload,pending.payload)&&Number(row.revision)>pending.revision){
+              // The operation was committed although the response was lost. Do not resubmit.
+              if(flow&&flow.kind!=='done') {flow=null;$('flowModal').hidden=true;document.body.style.overflow='';}
+              $('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');
+              if(pending.intake)clearDraft();
+              applyRow(row);toast('Previous save confirmed by Supabase');return;
+            }
+            if(Number(row.revision)>pending.revision){cloud.pending=row;cloud.conflict=true;showPending();if(!editorOpen())drainRemote();return;}
+            syncStatus('Save not committed · try again');
+          }
+          if(Number(row.revision)>cloud.revision){
+            if(editorOpen()){cloud.pending=row;showPending();}
+            else applyRow(row);
+          }else if(!cloud.conflict&&!cloud.uncertain)syncStatus(cloud.realtime?'Synced · live':'Synced');
+        }else if(!cloud.pending&&!cloud.conflict&&!cloud.uncertain)syncStatus(cloud.realtime?'Synced · live':'Synced');
+      }catch(e){if(currentEpoch(epoch))syncStatus(navigator.onLine===false?'Offline · not synced':'Connection interrupted');}
+      finally{if(cloud.epoch===epoch)cloud.checking=false;}
+    }
+    function subscribeWorkspace(epoch){
+      if(cloud.channel)cloud.client.removeChannel(cloud.channel);
+      cloud.channel=cloud.client.channel('second-era-'+cloud.user.id)
+        .on('postgres_changes',{event:'UPDATE',schema:'public',table:WORKSPACE_TABLE,filter:'owner_id=eq.'+cloud.user.id},()=>{if(currentEpoch(epoch))refreshRemote(true);})
+        .subscribe(status=>{if(!currentEpoch(epoch))return;cloud.realtime=status==='SUBSCRIBED';if(cloud.ready&&!cloud.saving&&!cloud.pending&&!cloud.conflict&&!cloud.uncertain)syncStatus(cloud.realtime?'Synced · live':'Synced · polling');if(cloud.realtime)refreshRemote(true);});
+      clearInterval(cloud.poll);cloud.poll=setInterval(()=>refreshRemote(false),15000);
+    }
+    async function saveState(){
+      normalizeState();
+      if(!cloud.ready||cloud.saving||cloud.conflict||cloud.uncertain||navigator.onLine===false){
+        if(cloud.base)state=clone(cloud.base);
+        syncStatus(cloud.conflict?'Conflict · reopen editor':cloud.uncertain?'Verifying last save':navigator.onLine===false?'Offline · not saved':'Not ready · not saved');
+        return false;
+      }
+      const epoch=cloud.epoch,base=clone(cloud.base),desired=snapshot();let candidate=desired,rev=cloud.revision;cloud.saving=true;syncStatus('Saving to cloud…');if(flow&&flow.kind!=='hub'&&flow.kind!=='done')flowError('Saving securely to Supabase…');
+      try{
+        for(let attempt=0;attempt<3;attempt++){
+          const {data,error}=await cloud.client.from(WORKSPACE_TABLE).update({payload:candidate,revision:rev+1}).eq('owner_id',cloud.user.id).eq('revision',rev).select('owner_id, revision, payload').maybeSingle();
+          if(!currentEpoch(epoch))return false;
+          if(error)throw error;
+          if(data){applyRow(data,{render:false});return true;}
+          const latest=await readWorkspace();if(!currentEpoch(epoch)||!latest)return false;
+          const merged=cloud.importing?null:mergeWorkspace(base,desired,latest.payload);
+          if(!merged){cloud.pending=latest;cloud.conflict=true;state=clone(cloud.base);showPending();return false;}
+          candidate=merged;rev=Number(latest.revision);
+        }
+        cloud.pending=await readWorkspace();cloud.conflict=true;state=clone(cloud.base);showPending();return false;
+      }catch(e){
+        if(currentEpoch(epoch)){
+          state=clone(cloud.base);cloud.uncertain={payload:candidate,revision:rev,intake:flow?.kind==='intake'};syncStatus('Checking last save · not confirmed');
+          setTimeout(()=>refreshRemote(true),800);
+        }
+        return false;
+      }finally{
+        if(cloud.epoch===epoch){cloud.saving=false;if(cloud.pending&&!editorOpen()&&!cloud.uncertain)drainRemote();}
+      }
+    }
+    function deviceId(){
+      let id=getKey('se_cloud_device_id');if(!id){id=(globalThis.crypto?.randomUUID?.()||'d-'+Date.now()+'-'+Math.random().toString(36).slice(2));setKey('se_cloud_device_id',id);}return id;
+    }
+    async function loadDraft(){
+      const epoch=cloud.epoch;
+      try {const {data,error}=await cloud.client.from(DRAFT_TABLE).select('payload').eq('owner_id',cloud.user.id).eq('device_id',deviceId()).maybeSingle();if(error)throw error;if(currentEpoch(epoch))cloud.draft=data?.payload||null;}catch(e){if(currentEpoch(epoch))cloud.draftError=true;}
+    }
+    function queueDraft(payload){
+      const epoch=cloud.epoch,owner=cloud.user?.id,client=cloud.client,id=deviceId();
+      if(!cloud.ready||!owner)return;
+      cloud.draftQueue=cloud.draftQueue.catch(()=>{}).then(async()=>{
+        if(!currentEpoch(epoch))return;
+        let result;
+        if(payload===null)result=await client.from(DRAFT_TABLE).delete().eq('owner_id',owner).eq('device_id',id);
+        else result=await client.from(DRAFT_TABLE).upsert({owner_id:owner,device_id:id,payload},{onConflict:'owner_id,device_id'});
+        if(currentEpoch(epoch)){cloud.draftError=!!result.error;if(result.error&&flow?.kind==='intake')flowError('Intake draft has not synced. Keep this page open and retry when connected.');}
+      }).catch(()=>{if(currentEpoch(epoch))cloud.draftError=true;});
+    }
+    function writeDraft(payload){cloud.draft=payload;clearTimeout(cloud.draftTimer);cloud.draftTimer=setTimeout(()=>{cloud.draftTimer=null;queueDraft(payload);},650);}
+    function clearDraft(){clearTimeout(cloud.draftTimer);cloud.draftTimer=null;cloud.draft=null;queueDraft(null);}
+    async function openWorkspace(session){
+      if(!session){lockCloud();return;}
+      const uid=session.user.id;if(cloud.user?.id===uid&&(cloud.loading||cloud.ready))return;
+      lockCloud(false);cloud.user=session.user;cloud.loading=true;const epoch=cloud.epoch;gateMode('loading','Loading your private workspace…');syncStatus('Loading cloud…');
+      try{
+        const verified=await cloud.client.auth.getUser();if(!currentEpoch(epoch))return;if(verified.error||verified.data.user?.id!==uid)throw Error('Session verification failed');
+        let row=await readWorkspace();if(!currentEpoch(epoch))return;
+        if(!row){
+          let initial=freshWorkspace(),legacy=legacyCandidate(),migrating=false;
+          if(legacy&&confirm('This browser contains existing Second Era data ('+legacy.watches.length+' watches, '+legacy.orders.length+' sales). Move it into this new private Supabase workspace? Your local copy will be removed only after the cloud save succeeds.')){initial=legacy;migrating=true;}
+          const result=await cloud.client.from(WORKSPACE_TABLE).insert({owner_id:uid,revision:0,payload:initial}).select('owner_id,revision,payload').maybeSingle();
+          if(!currentEpoch(epoch))return;
+          if(result.error){if(result.error.code==='23505'){row=await readWorkspace();migrating=false;}else throw result.error;}else row=result.data;
+          if(migrating&&row&&same(row.payload,initial)){try{localStorage.removeItem(STORE_KEY);}catch(e){}}
+        }
+        if(!row)throw Error('No workspace returned');
+        applyRow(row,{render:false});await loadDraft();if(!currentEpoch(epoch))return;
+        cloud.ready=true;cloud.loading=false;renderAll();gateMode('app');subscribeWorkspace(epoch);
+      }catch(e){if(currentEpoch(epoch)){cloud.loading=false;cloud.ready=false;gateMode('loading','Could not load your workspace. Check that the setup SQL has been applied and your account has permission. '+String(e?.message||''));syncStatus('Cloud unavailable');}}
+    }
+    function lockCloud(showLogin=true){
+      cloud.epoch++;clearInterval(cloud.poll);clearTimeout(cloud.draftTimer);cloud.draftTimer=null;
+      if(cloud.channel&&cloud.client)cloud.client.removeChannel(cloud.channel);cloud.channel=null;
+      Object.assign(cloud,{user:null,ready:false,loading:false,saving:false,revision:null,base:null,pending:null,checking:false,realtime:false,conflict:false,uncertain:null,draft:null,draftError:false});
+      state=freshWorkspace();flow=null;flowSerial++;wmPhotos={};wmChecks=[];studioImg=null;studioKey='';
+      if($('studioCanvas')){$('studioCanvas').width=1;$('studioCanvas').height=1;}
+      $('flowModal').hidden=true;$('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');$('wmLightbox').hidden=true;$('wmZoomImage').removeAttribute('src');$('wmGallery').innerHTML='';$('wmMarket').innerHTML='';document.body.style.overflow='';
+      if(showLogin){gateMode('login','Sign in to your Second Era account.');syncStatus('Sign in required');renderAll();$('flowBody').innerHTML='';$('wmPhotos').innerHTML='';$('wmModel').value='';$('wmId').value='';}
+    }
+    async function startCloud(){
+      const config=getConfig();
+      if(!configValid(config.url,config.key)){gateMode('setup','Enter your Supabase project URL and publishable (or legacy anon) key. Never enter a secret or service-role key.');return;}
+      if(!window.supabase?.createClient){gateMode('loading','Supabase client could not load. Check your internet connection and reload.');return;}
+      cloud.client=window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      cloud.client.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(event==='SIGNED_OUT')lockCloud();else if(session)openWorkspace(session);else if(event==='INITIAL_SESSION')lockCloud();},0);});
+      gateMode('loading','Restoring your session…');
+      const {data,error}=await cloud.client.auth.getSession();if(error){lockCloud();$('cloudGateMessage').textContent=error.message;return;}if(data.session)await openWorkspace(data.session);else lockCloud();
+    }
+    function bindCloud(){
+      $('cloudSetupForm').addEventListener('submit',e=>{e.preventDefault();const url=$('cloudUrl').value.trim().replace(/\/$/,''),key=$('cloudKey').value.trim();if(!configValid(url,key)){$('cloudGateMessage').textContent='Enter a valid project URL and a publishable or legacy anon key. Secret/service-role keys are not permitted.';return;}setKey('se_supa_url',url);setKey('se_supa_key',key);location.reload();});
+      $('cloudLoginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;if(!cloud.client)return;$('cloudSignIn').disabled=true;$('cloudGateMessage').textContent='Signing in…';
+        try{const {data,error}=await cloud.client.auth.signInWithPassword({email,password});if(error)throw error;$('cloudPassword').value='';await openWorkspace(data.session);}catch(err){$('cloudGateMessage').textContent=err.message||'Unable to sign in.';}finally{const b=$('cloudSignIn')||loginNode?.querySelector('#cloudSignIn');if(b)b.disabled=false;}});
+      $('cloudRetry').addEventListener('click',async()=>{if(cloud.user&&cloud.client){const {data,error}=await cloud.client.auth.getSession();if(error){lockCloud();return;}await openWorkspace(data.session);}else location.reload();});
+      $('cloudSignOut').addEventListener('click',async()=>{if(!cloud.client||cloud.saving||cloud.uncertain)return;if(editorOpen()&&!confirm('Close the open editor and sign out?'))return;if(cloud.draftTimer){clearTimeout(cloud.draftTimer);cloud.draftTimer=null;queueDraft(cloud.draft);}await cloud.draftQueue.catch(()=>{});const {error}=await cloud.client.auth.signOut({scope:'local'});if(error){toast('Unable to sign out: '+error.message);return;}lockCloud();});
+      $('cloudCancelLogin').addEventListener('click',async()=>{if(!cloud.client){location.reload();return;}await cloud.client.auth.signOut({scope:'local'});lockCloud();});
+      $('cloudEditSetup').addEventListener('click',()=>{gateMode('setup','Change the project connection for this device. A deployed config file takes priority.');const c=getConfig();$('cloudUrl').value=c.url;$('cloudKey').value=c.key;});
+      window.addEventListener('online',()=>refreshRemote(true));window.addEventListener('offline',()=>{if(cloud.ready)syncStatus('Offline · not synced');});window.addEventListener('focus',()=>refreshRemote(false));
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshRemote(false);});
+      // Prevent repeated writes / closing an editor in the middle of an awaited save.
+      document.addEventListener('click',e=>{if(cloud.saving){e.preventDefault();e.stopImmediatePropagation();}},true);
+      window.addEventListener('beforeunload',e=>{if(cloud.saving||cloud.uncertain||cloud.draftTimer||(flow?.kind==='intake'&&cloud.draftError)){e.preventDefault();e.returnValue='';}});
+      startCloud();
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+    function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function getKey(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function setKey(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+    async function callGemini(prompt,imgData=null){return (await integrationRequest('gemini',{prompt,image:imgData})).text;}
+
+    function decodeCode(raw) {
+      const c = (raw || '').trim().replace(/\s+/g, '');
+      // Candidate only: common five-digit model + three-digit movement + two-digit year format.
+      if (!/^\d{10}$/.test(c)) return null;
+      return { modelRef: c.slice(0,5), caliber: 'M' + Number(c.slice(5,8)), year: 1900 + Number(c.slice(8)) };
+    }
+
+    function renderAll() {
+      normalizeState();
+      const desktopToday=document.getElementById('desktopToday');
+      if(desktopToday)desktopToday.textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+      // Overview
+      const realizedProfit = state.orders.filter(o=>!o.reversed).reduce((a, o) => a + (Number(o.profit) || 0), 0);
+      const pending = state.orders.filter(o => !o.paidOut&&!o.reversed).reduce((a, o) => a + (Number(o.net) || 0), 0);
+      const activeCount = state.watches.filter(w => w.stage !== 'Sold').length;
+      const pct = state.goal > 0 ? Math.min(100, Math.round((realizedProfit / state.goal) * 100)) : 0;
+
+      document.getElementById('ovGoalText').textContent = `$${realizedProfit.toFixed(0)} / $${state.goal}`;
+      document.getElementById('ovGoalPct').textContent = `${pct}%`;
+      document.getElementById('ovGoalBar').style.width = `${pct}%`;
+      document.getElementById('ovBank').textContent = `$${state.bankBalance.toFixed(2)}`;
+      document.getElementById('ovPending').textContent = `$${pending.toFixed(2)}`;
+      document.getElementById('ovActive').textContent = activeCount;
+      document.getElementById('ovProfit').textContent = `$${realizedProfit.toFixed(2)}`;
+
+      document.getElementById('ovActivity').innerHTML = state.ledger.length
+        ? state.ledger.slice(0, 4).map(l => `<div class="flex justify-between se-subcard p-2.5 rounded-xl"><span>${esc(l.label)}</span><b class="${l.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${l.amount >= 0 ? '+' : '-'}$${Math.abs(l.amount).toFixed(2)}</b></div>`).join('')
+        : '<div class="se-muted">No sales or expenses logged yet.</div>';
+
+      // Inventory
+      const q = document.getElementById('invSearch').value.trim().toLowerCase();
+      const filtered = state.watches.filter(w => (invFilter === 'All' || stageDisplay(w) === invFilter || w.stage === invFilter) && (!q || (w.model + w.code + w.caliber).toLowerCase().includes(q)));
+      document.getElementById('inventoryCount').textContent = filtered.length + ' of '+state.watches.length+' watches';
+      document.getElementById('invList').innerHTML = filtered.length ? filtered.map(w => {
+        const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
+        return `
+          <div data-id="${esc(w.id)}" tabindex="0" role="button" aria-label="Open ${esc(w.model)}" class="inv-card se-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer">
+            ${thumb ? `<img src="${esc(thumb)}" alt="${esc(w.model)}" class="inv-photo w-12 h-12 rounded-xl object-cover shrink-0" />` : `<div class="inv-photo inv-placeholder w-12 h-12 rounded-xl se-subcard flex items-center justify-center shrink-0"><i data-lucide="watch" class="w-5 h-5 se-muted"></i></div>`}
+            <div class="inv-info flex-1 min-w-0">
+              <div class="inv-title-row flex justify-between items-center gap-2">
+                <h3 class="text-sm font-bold truncate">${esc(w.model)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400">${esc(stageDisplay(w))}</span>
+              </div>
+              <p class="text-[11px] se-muted font-mono">${esc(w.caliber)} · ${w.functionalApproved ? 'Functional check ✓' : w.timingApproved ? `Timing ${w.avgRate >= 0 ? '+' : ''}${w.avgRate}s/d ✓` : 'Needs testing'}</p>
+              <div class="desktop-card-cost"><div><small>INVESTED</small><strong>${money(Number(w.buyCost||0)+Number(w.partsCost||0))}</strong></div><div><small>ASKING</small><strong>${w.targetPrice?money(w.targetPrice):'—'}</strong></div></div>
+            </div>
+          </div>`;
+      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(state.watches.length?'No watches match this filter.':'Your inventory is empty. Select + Add watch to enter your first watch.')+'</div>';
+
+      // Orders
+      document.getElementById('ordersList').innerHTML = state.orders.length
+        ? state.orders.map(o => `
+          <div class="se-card rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex justify-between font-bold"><span>${esc(o.model)} (${esc(o.platform)})</span><span class="text-emerald-400">Profit $${o.profit.toFixed(2)}</span></div>
+            <div class="flex justify-between se-muted"><span>Sale $${o.gross} → Net $${o.net}</span><span>${o.paidOut ? 'Paid to Found ✓' : 'Pending Payout'}</span></div>
+            ${!o.paidOut ? `<button type="button" data-payout-id="${esc(o.id)}" class="payout-btn w-full py-1.5 rounded-xl bg-emerald-600 text-white font-semibold">Record Payout to Found (+$${o.net})</button>` : ''}
+          </div>`).join('')
+        : '<div class="se-card rounded-2xl p-5 text-center text-xs se-muted">No orders yet. Tap <b>+ Log Sale</b> above.</div>';
+
+      // Finances
+      const expTotal = state.ledger.filter(l => !l.reversed && (l.kind==='expense'||(!l.kind&&!l.label.startsWith('Sale:')&&l.amount<0))).reduce((a, l) => a + Math.abs(l.amount), 0);
+      document.getElementById('finBank').textContent = `$${state.bankBalance.toFixed(2)}`;
+      document.getElementById('finExp').textContent = `$${expTotal.toFixed(2)}`;
+      document.getElementById('finGoalInput').value = state.goal;
+      document.getElementById('ledgerList').innerHTML = state.ledger.map(l => `<div class="se-card rounded-xl p-3 flex justify-between text-xs"><span>${esc(l.label)}</span><b class="${l.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${l.amount >= 0 ? '+' : '-'}$${Math.abs(l.amount).toFixed(2)}</b></div>`).join('');
+
+      // Accounts
+      document.getElementById('accGeminiStatus').textContent = geminiStatus;
+      syncStatus();
+
+
+      document.getElementById('providerList').innerHTML = `
+        <div class="found-account se-subcard p-3 rounded-xl text-xs">
+          <div class="found-account-top">
+            <div class="found-brand"><div class="found-symbol">F</div><div><div class="font-bold">Found Business Banking</div><div class="se-muted">Manual balance &amp; payout tracking</div></div></div>
+            <span class="found-status">Not connected</span>
+          </div>
+          <div class="found-account-bottom"><div><div class="se-muted">Recorded balance</div><b>${money(state.bankBalance)}</b></div>
+          <span class="se-muted">Manual ledger</span></div>
+          <p class="se-muted">Record sales, expenses and payouts manually. A bank connection is not configured; this is a recorded balance, not a verified live Found balance.</p>
+        </div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['overview', 'inventory', 'orders', 'finances', 'accounts'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.b-tab').forEach(b => {
+        b.className = b.dataset.tab === tab ? 'b-tab flex flex-col items-center py-1 text-amber-400' : 'b-tab flex flex-col items-center py-1 text-slate-400';
+      });
+      document.getElementById('headerBreadcrumb').textContent = tab.charAt(0).toUpperCase() + tab.slice(1) + ' · Workshop';
+      document.querySelectorAll('.b-tab').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+    }
+
+    function compressImg(file, cb, fail = () => toast('Unable to read that image')) {
+      const r = new FileReader();
+      r.onerror = fail;
+      r.onload = e => {
+        const img = new Image();
+        img.onerror = fail;
+        img.onload = () => {
+          const s = Math.min(1, 850 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = img.width * s; c.height = img.height * s;
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          cb(c.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = e.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function renderStudio() {
+      if (!studioImg) return;
+      const c = document.getElementById('studioCanvas');
+      const ctx = c.getContext('2d');
+      c.width = studioImg.width; c.height = studioImg.height;
+      ctx.drawImage(studioImg, 0, 0);
+      const sharp = Number(document.getElementById('sSharp').value) / 100;
+      const cont = Number(document.getElementById('sCont').value);
+      const fac = (259 * (cont + 255)) / (255 * (259 - cont));
+      const d = ctx.getImageData(0, 0, c.width, c.height);
+      const src = new Uint8ClampedArray(d.data), dst = d.data, w = c.width, h = c.height;
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const i = (y * w + x) * 4;
+          for (let k = 0; k < 3; k++) {
+            let v = src[i + k];
+            if (sharp > 0) {
+              const lap = 5 * v - src[((y - 1) * w + x) * 4 + k] - src[((y + 1) * w + x) * 4 + k] - src[(y * w + x - 1) * 4 + k] - src[(y * w + x + 1) * 4 + k];
+              v = v * (1 - sharp * 0.65) + lap * (sharp * 0.65);
+            }
+            dst[i + k] = Math.max(0, Math.min(255, fac * (v - 128) + 128));
+          }
+        }
+      }
+      ctx.putImageData(d, 0, 0);
+    }
+
+    function openWatchDetail(id) {
+      const w = state.watches.find(x => x.id === id);
+      if (!w) return;
+      document.getElementById('wmId').value = w.id;
+      document.getElementById('wmTitle').textContent = w.model;
+      document.getElementById('wmModel').value = w.model;
+      document.getElementById('wmStage').value = w.stage;
+      document.getElementById('wmPrice').value = w.targetPrice;
+      wmPhotos = { ...(w.photos || { found: '', movement: '', finished: '' }) };
+      wmChecks = [...(w.checklist || Array(8).fill(false))];
+      wmChecks[6] = !!(w.timingApproved || w.functionalApproved);
+
+      const hasPhoto = !!wmPhotos.finished;
+      document.getElementById('wmListingGate').innerHTML = `
+        <div class="font-bold">Listing Readiness Gate</div>
+        <div class="${(w.timingApproved || w.functionalApproved) ? 'text-emerald-400' : 'text-amber-400'}">${w.functionalApproved ? '✓ Quartz functional check approved' : w.timingApproved ? `✓ Timing approved (${w.avgRate >= 0 ? '+' : ''}${w.avgRate} s/day)` : '• Complete timing / functional check'}</div>
+        <div class="${hasPhoto ? 'text-emerald-400' : 'text-amber-400'}">${hasPhoto ? '✓ Finished photo attached' : '• Add a finished watch photo'}</div>
+      `;
+
+      document.getElementById('wmMeta').innerHTML = '<div class="font-bold">Watch record</div><div>Movement: '+esc(w.caliber || 'Unconfirmed')+' · Model ref: '+esc(w.modelRef || 'Unknown')+'</div><div>Cost: $'+(Number(w.buyCost||0)+Number(w.partsCost||0)).toFixed(2)+' · Asking: $'+Number(w.targetPrice||0).toFixed(2)+'</div><div>'+esc(w.sizing || '')+'</div><div>'+esc(w.notes || '')+'</div>';
+      renderWmPhotos();
+      document.getElementById('wmChecklist').innerHTML = STEPS.map((s, i) => `
+        <label class="flex items-center gap-1.5 se-subcard p-2 rounded-xl cursor-pointer">
+          <input type="checkbox" data-i="${i}" class="wm-cb accent-amber-500" ${wmChecks[i] ? 'checked' : ''} ${i===6?'disabled title="Use the timing wizard"':''} />
+          <span class="${wmChecks[i] ? 'line-through se-muted' : ''}">${s}</span>
+        </label>`).join('');
+      document.getElementById('watchModal').classList.remove('hidden');
+    }
+
+    function renderWmPhotos() {
+      document.getElementById('wmPhotos').innerHTML = ['found', 'movement', 'finished'].map(k => `
+        <div class="space-y-1">
+          <label class="aspect-square rounded-xl border border-dashed border-slate-600 se-subcard flex flex-col items-center justify-center overflow-hidden cursor-pointer">
+            ${wmPhotos[k] ? `<img src="${esc(wmPhotos[k])}" class="w-full h-full object-cover" />` : `<span class="text-[10px] se-muted capitalize">${k}</span>`}
+            <input type="file" accept="image/*" capture="environment" data-k="${k}" class="wm-photo-in hidden" />
+          </label>
+          ${wmPhotos[k] ? `<button type="button" data-sk="${k}" class="wm-sharp w-full py-1 rounded-lg bg-amber-600 text-white text-[10px] font-semibold">Sharpen</button>` : ''}
+        </div>`).join('');
+    }
+
+    // Guided workflow engine. All saved watches retain the original data schema.
+    const $ = id => document.getElementById(id);
+    const money = n => {const v=Number(n||0);const abs=Math.abs(v).toFixed(2);return (v<0&&Number(abs)>0?'−':'')+'$'+abs;};
+    const platforms = ['Facebook Marketplace','eBay','Vinted','Whatnot','Local','Other'];
+    const movements = ['Unconfirmed','Mechanical · pin-lever','Mechanical · jeweled','Automatic · pin-lever','Automatic · jeweled','Quartz'];
+    const positions = ['Dial up','Dial down','Crown down','Crown left','Crown up','Crown right'];
+    const taskNames = ['Case cleaned','Dial & hands inspected','Movement serviced','Movement lubrication / battery contacts','Mainspring / battery / power checked','Crystal repaired or replaced','Timing / function approved','Strap fitted & final photos'];
+    const stages = ['Pending','Done','Not needed'];
+    const flowNames = {
+      hub:['Choose a workflow',[]],
+      intake:['Watch intake',['Identity','Condition','Costs','Photos','Review']],
+      restoration:['Restoration',['Select watch','Assessment','Bench work','Costs & notes','Handoff']],
+      timing:['Timing & function',['Select watch','Test positions','Review']],
+      listing:['Listing wizard',['Select watch','Readiness','Listing copy','Review']],
+      sale:['Record a sale',['Select watch','Transaction','Review']],
+      expense:['Log expense',['Expense','Review']]
+    };
+    let flow = null;
+    let flowSerial = 0;
+    const field = (label,key,type='text',opts={}) => {
+      const cls = 'field' + (opts.wide?' flow-wide':'');
+      const value = flow.d[key] ?? '';
+      const attrs = 'data-key="'+key+'" '+(opts.placeholder?'placeholder="'+esc(opts.placeholder)+'" ':'')+(opts.min!==undefined?'min="'+opts.min+'" ':'')+(opts.max!==undefined?'max="'+opts.max+'" ':'')+(opts.step?'step="'+opts.step+'" ':'')+(opts.readonly?'readonly ':'');
+      return '<label class="'+cls+'">'+esc(label)+ (type==='select'?'<select '+attrs+'>'+opts.options.map(x=>'<option value="'+esc(x)+'" '+(String(value)===String(x)?'selected':'')+'>'+esc(x||'Choose…')+'</option>').join('')+'</select>':type==='textarea'?'<textarea rows="4" '+attrs+'>'+esc(value)+'</textarea>':'<input type="'+type+'" '+attrs+'value="'+esc(value)+'">')+'</label>';
+    };
+    const grid = (...fields) => '<div class="flow-grid">'+fields.join('')+'</div>';
+    const panel = (title,content) => '<div class="flow-panel"><h4>'+esc(title)+'</h4>'+content+'</div>';
+    const summary = rows => '<div class="flow-summary">'+rows.map(([k,v])=>'<span class="se-muted">'+esc(k)+'</span><b>'+esc(v)+'</b>').join('')+'</div>';
+    const button = (action,label,primary=false) => '<button type="button" class="flow-btn '+(primary?'primary':'secondary')+'" data-action="'+action+'">'+esc(label)+'</button>';
+    const intro = (title,description) => '<h3>'+esc(title)+'</h3><p class="se-muted">'+esc(description)+'</p>';
+    const check = (key,label) => '<label class="flow-check"><input type="checkbox" data-key="'+key+'" '+(flow.d[key]?'checked':'')+'><span>'+esc(label)+'</span></label>';
+    const numberField = (label,key,opts={})=>field(label,key,'number',{min:0,step:'0.01',...opts});
+    const currentWatch = () => state.watches.find(w=>w.id===flow?.d.watchId);
+    const n = k => Number(flow.d[k] || 0);
+    const signed = v => (v>0?'+':'')+Number(v.toFixed(1));
+    const localDate = () => {let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+    const inferredType = w => w.movementType && w.movementType!=='Unconfirmed'?w.movementType:inferCaliber(w.caliber);
+    function flowError(message){$('flowError').textContent=message;$('flowError').hidden=!message;}
+    function persistDraft(){if(flow?.kind==='intake')writeDraft({d:clone(flow.d),step:flow.step,guide:2});}
+    function openFlow(kind,id=null) {
+      if(!cloud.ready||cloud.saving)return;
+      drainRemote();flowSerial++;
+      const d={watchId:id||''};
+      if(kind==='intake') Object.assign(d,{model:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}});
+      if(kind==='expense') Object.assign(d,{label:'',amount:'',date:localDate(),category:'Parts / supplies'});
+      flow={kind,step:0,d,dirty:false,serial:flowSerial};
+      if(kind==='intake'){
+        try{const prev=cloud.draft;if(prev?.d){flow.d={...d,...prev.d};flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;}}catch(e){}
+      }
+      if(id && currentWatch()){initializeWatch();if(['restoration','timing','listing','sale'].includes(kind))flow.step=1;}
+      $('flowModal').hidden=false; document.body.style.overflow='hidden';
+      renderFlow();
+      $('flowTitle').focus?.();
+    }
+    function closeFlow(force=false){
+      if(cloud.saving)return;
+      if(!force&&flow?.dirty&&flow.kind!=='intake'&&!confirm('Discard unsaved changes to this wizard?'))return;
+      persistDraft(); flow=null; flowSerial++;$('flowModal').hidden=true;document.body.style.overflow='';drainRemote();
+    }
+    function initializeWatch(){
+      const w=currentWatch();if(!w)return;
+      const d=flow.d;
+      for(const k of ['workMode','deductionMode','netKnown','draftOnly'])delete d[k];
+      if(flow.kind==='restoration'){
+        Object.assign(d,{condition:w.condition||'Unassessed',running:w.running||'Unknown',crystal:w.crystalCondition||'Unassessed',caseCondition:w.caseCondition||'Unassessed',dialCondition:w.dialCondition||'Unassessed',tasks:(w.tasks||taskNames.map((_,i)=>w.checklist?.[i]?'Done':'Pending')).slice(),parts: w.partsCost??0,notes:w.notes||'',partsNeeded:w.partsNeeded||'',ready:false});
+      }else if(flow.kind==='timing'){
+        Object.assign(d,{movementType:inferredType(w),rates:Array(6).fill(''),tolerance:String(state.settings.tolerance??30),spreadLimit:String(state.settings.spreadLimit??60),decision:'',testNotes:'',quartzRunning:false,quartzSet:false,quartzObserved:false,observation:''});
+      }else if(flow.kind==='listing'){
+        Object.assign(d,{platform:w.platform||'Facebook Marketplace',target:w.targetPrice||'',title:w.listingTitle||w.model,description:w.draftText||'',disclosure:w.disclosure||[w.caseCondition&&w.caseCondition!=='Unassessed'?'Case: '+w.caseCondition:'',w.dialCondition&&w.dialCondition!=='Unassessed'?'Dial/hands: '+w.dialCondition:''].filter(Boolean).join('. '),confirm:false,photos:{...w.photos,found:w.photos?.found||'',movement:w.photos?.movement||'',finished:w.photos?.finished||''}});
+      }else if(flow.kind==='sale'){
+        Object.assign(d,{platform:w.platform||'Facebook Marketplace',gross:'',fees:'0',shipping:'0',other:'0',date:localDate(),orderRef:'',paid:false,confirm:false});
+      }
+    }
+    function watchPicker(){
+      const active=state.watches.filter(w=>w.stage!=='Sold'&&!w.disassembled);
+      const w=currentWatch();
+      return intro('Choose a watch','Select an unsold watch from your inventory.')+
+      '<label class="field">Watch<select data-key="watchId"><option value="">Choose a watch…</option>'+active.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===flow.d.watchId?'selected':'')+'>'+esc(x.model)+' · '+esc(x.stage)+'</option>').join('')+'</select></label>'+
+      (w?panel('Current record',summary([['Stage',w.stage],['Movement',w.caliber||'Unconfirmed'],['Investment',money(Number(w.buyCost||0)+Number(w.partsCost||0))],['Target',money(w.targetPrice)]])):'')+
+      (!active.length?'<p class="flow-warn">No available watches. Add one through intake first.</p>'+button('intake','Start intake'):'');
+    }
+    function conditionFields(){
+      return grid(field('Overall condition','condition','select',{options:['Unassessed','Excellent','Good','Fair','Poor','Parts / donor']}),
+      field('Running status','running','select',{options:['Unknown','Running','Intermittent','Not running']}),
+      field('Crystal','crystal','select',{options:['Unassessed','Clear','Polish needed','Replace','Missing']}),
+      field('Case / plating','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),
+      field('Dial / hands','dialCondition','select',{wide:true,options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}));
+    }
+    function photoField(key,label){
+      const pic=flow.d.photos?.[key];
+      return '<div class="flow-photo">'+(pic?'<img src="'+esc(pic)+'" alt="'+esc(label)+'">':'')+'<div style="min-width:0;flex:1"><strong>'+esc(label)+'</strong><input aria-label="'+esc(label)+'" type="file" accept="image/*" data-photo="'+key+'">'+(pic?button('remove-'+key,'Remove photo'):'')+'</div></div>';
+    }
+    function costSummary(){
+      const total=n('buy')+n('shipping')+n('parts'),fee=n('target')*n('fee')/100,net=n('target')-fee-n('shipOut'),profit=net-total;
+      const cap=flow.d.category==='Home run (diver / telephone dial)'?50:flow.d.category==='Standard vintage'?15:null;
+      const maxBuy=Math.max(0,net/2-n('shipping')-n('parts'));
+      return summary([['Total investment',money(total)],['Estimated selling fee',money(fee)],['Estimated net proceeds',money(net)],['Estimated profit',money(profit)],['Break-even sale',n('fee')<100?money((total+n('shipOut'))/(1-n('fee')/100)):'Not calculable'],['Max watch price for 2× total cost',money(maxBuy)],['Suggested buy ceiling',cap===null?'Classify the watch first':money(Math.min(cap,maxBuy))]]);
+    }
+    function salesSummary(){
+      const w=currentWatch(),cost=Number(w?.buyCost||0)+Number(w?.partsCost||0),net=n('gross')-n('fees')-n('shipping')-n('other');
+      return summary([['Gross',money(n('gross'))],['Deductions',money(n('fees')+n('shipping')+n('other'))],['Net proceeds',money(net)],['Watch investment',money(cost)],['Realized profit',money(net-cost)],['Payout',flow.d.paid?'Received':'Pending']]);
+    }
+    function timingStats(){
+      const v=flow.d.rates.map(Number);return {mean:v.reduce((a,b)=>a+b,0)/v.length,spread:Math.max(...v)-Math.min(...v),min:Math.min(...v),max:Math.max(...v)};
+    }
+    function readiness(w){
+      const d=flow.d, items=[
+        [!!(w.timingApproved||w.functionalApproved),'Approved timing or functional test'],
+        [!!d.photos?.finished,'Finished watch photograph'],
+        [n('target')>0,'Positive asking price'],
+        [!!d.title?.trim(),'Listing title'],
+        [!!d.description?.trim(),'Listing description'],
+        [!(w.tasks||taskNames.map((_,i)=>w.checklist?.[i]?'Done':'Pending')).slice(0,6).includes('Pending')&&!w.partsNeeded,'Required bench work resolved']
+      ];return items;
+    }
+    function listingCopy(){
+      const w=currentWatch(),d=flow.d;
+      let lines=[w.model+'.'];
+      if(w.caliber)lines.push('Movement: '+w.caliber+(w.movementType&&w.movementType!=='Unconfirmed'?' ('+w.movementType+')':'')+'.');
+      if(w.timingApproved&&w.avgRate!==null&&Number.isFinite(Number(w.avgRate)))lines.push('Tested across six positions; average rate '+signed(Number(w.avgRate))+' seconds per day at the time of testing.');
+      if(w.functionalApproved)lines.push('Quartz movement function checked.');
+      if(w.sizing)lines.push('Measurements: '+w.sizing+'.');
+      if(d.disclosure?.trim())lines.push('Condition: '+d.disclosure.trim());
+      return lines.join('\n\n');
+    }
+    function validNum(k,{required=false,min=0,max=Infinity}={}){
+      const v=flow.d[k]; return (v===''||v==null)?!required:Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max;
+    }
+    // Each workflow is a decision tree: a question is shown only when applicable.
+    const question = (id,group,prompt,help,body,validate=()=>'',opts={}) => ({id,group,prompt,help,body,validate,...opts});
+    const choice = (key,options,opts={}) => '<div class="guide-options">'+options.map(o=>{
+      const [value,label,detail]=Array.isArray(o)?o:[o,o,''];
+      const selected=String(flow.d[key])===String(value);
+      return '<button type="button" class="guide-option '+(selected?'chosen':'')+'" data-answer="'+esc(key)+'" data-value="'+esc(value)+'"><span class="guide-dot">'+(selected?'✓':'')+'</span><span><strong>'+esc(label)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span class="guide-arrow">›</span></button>';
+    }).join('')+'</div>';
+    const yesNo=(key,yes='Yes',no='No')=>choice(key,[['true',yes],['false',no]]);
+    const required=(key,message='Please enter an answer.')=>()=>String(flow.d[key]??'').trim()?'':message;
+    const positive=(key,min=0)=>()=>validNum(key,{required:true,min})?'':'Enter a valid amount of '+(min===0?'zero or more':'at least '+min)+'.';
+    const answers=(...keys)=>()=>keys.every(k=>flow.d[k]!==undefined&&flow.d[k]!==null&&flow.d[k]!=='')?'':'Choose an answer to continue.';
+    const pickQuestion=()=>question('pick','Watch','Which watch are you working on?','Pick the watch once. The next questions use its stored details.',()=>{
+      const active=state.watches.filter(w=>w.stage!=='Sold'&&!w.disassembled);
+      if(!active.length)return '<div class="guide-callout">There are no unsold watches in inventory.</div>'+button('intake','Add a watch',true);
+      return '<div class="guide-options">'+active.map(w=>'<button class="guide-option watch-option '+(flow.d.watchId===w.id?'chosen':'')+'" data-watch="'+esc(w.id)+'">'+(w.photos?.finished||w.photos?.found?'<img src="'+esc(w.photos.finished||w.photos.found)+'" alt="">':'<span class="guide-watch">◷</span>')+'<span><strong>'+esc(w.model)+'</strong><small>'+esc(w.stage)+' · '+esc(w.caliber||'Unconfirmed')+' · '+money(Number(w.buyCost||0)+Number(w.partsCost||0))+' invested</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
+    },()=>currentWatch()&&currentWatch().stage!=='Sold'?'':'Choose an unsold watch.',{choice:true});
+    function questionPlan(){
+      const {kind,d}=flow,w=currentWatch(),q=[];
+      const add=(...args)=>q.push(question(...args));
+      if(kind==='hub'||kind==='done')return q;
+      if(['restoration','timing','listing','sale'].includes(kind))q.push(pickQuestion());
+      if(kind==='intake'){
+        add('method','Identify','How would you like to identify this watch?','Choose the information you already have.',()=>choice('idMethod',[
+          ['code','I have a Timex dial code','Decode the reference, caliber and year.'],
+          ['photo','I have a photo','Start with a picture; use Gemini if configured.'],
+          ['manual','I know the watch','Enter known details, and leave unknowns blank.'],['parts','Assemble from parts bin','Choose components already in stock.']
+        ]),answers('idMethod'),{choice:true});
+        if(d.idMethod==='code')add('code','Identify','What is printed on the dial?','Use the full code, normally separated into groups below six o’clock.',()=>field('Dial / case code','code','text',{placeholder:'26550 02572'})+'<div class="guide-actions">'+button('decode-next','Decode and continue',true)+'</div><p class="guide-muted">If the code is unreadable or unusual, continue to manual identification.</p>',()=>'',{next:'Continue without decoding'});
+        if(d.idMethod==='photo')add('photo-id','Identify','Show me the watch.','Take a well-lit, straight-on picture of the dial. Gemini identification sends the selected photo to Gemini if configured; verify all suggestions.',()=>photoField('found','As-found photo')+'<div class="guide-actions">'+button('identify','Suggest ID with Gemini')+'</div><div id="flowIdNote" class="guide-muted"></div>',()=>'',{next:'Continue to identity'});
+        if(d.idMethod==='parts')add('components','Parts','Which components are you using?','Select available stock. Costs are allocated, not charged again.',()=>componentPicker(),()=>selectedParts().length?'':'Choose at least one in-stock part.');
+        add('identity','Identify','What watch is it?','Confirm the watch name; add only the markings you can verify.',()=>field('Watch name / model','model','text',{placeholder:'1974 Timex Viscount'})+'<details class="guide-details" '+(d.modelRef||d.caliber||d.year?'open':'')+'><summary>Reference, movement and year</summary>'+grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}))+ '</details><p class="guide-muted">You can leave reference and caliber blank if not yet confirmed.</p>',()=>!d.model.trim()?'Enter a watch name.':!validNum('year',{min:1800,max:new Date().getFullYear()+1})?'Enter a valid year or leave it blank.':'');
+        if(!d.knownMovement)add('movement','Identify','What kind of movement does it have?','This determines the correct restoration and testing path.',()=>choice('movementType',movements.map(v=>[v,v,v==='Unconfirmed'?'Identify on the bench later.':v==='Quartz'?'Functional and reference-time test.':'Mechanical rate test.'])),()=>'',{choice:true});
+        add('category','Triage','Which kind of purchase is this?','This controls your suggested maximum acquisition cost.',()=>choice('category',[['Home run (diver / telephone dial)','Home run','Diver, telephone dial or other fast-selling collectible.'],['Standard vintage','Standard vintage',money(state.settings.standardBuy??15)+' buying target before margin adjustment.'],['Parts / donor','Parts / donor','Not currently intended for sale as a complete watch.'],['Unclassified','Not sure yet','Leave the buy classification open.']]),()=>'',{choice:true});
+        if(d.category!=='Parts / donor'){
+          add('running','Triage','Is it running right now?','Don’t wind or test a movement if you suspect damage.',()=>choice('running',[['Running','Yes, it runs','Still requires proper timing verification.'],['Intermittent','Runs intermittently','May need service or an investigation.'],['Not running','No','Plan bench diagnosis.'],['Unknown','Not tested','Inspect before deciding.']]),()=>'',{choice:true});
+          add('crystal','Triage','What does the crystal need?','Your answer becomes a suggested bench task, not a completed repair.',()=>choice('crystal',[['Clear','Nothing obvious'],['Polish needed','Polish','Scratches or haze that may polish out.'],['Replace','Replace','Cracked, badly damaged or unsuitable.'],['Missing','Missing crystal'],['Unassessed','Not assessed']]),()=>'',{choice:true});
+          if(['Replace','Missing'].includes(d.crystal))add('crystal-size','Triage','Do you know the crystal diameter?','Measure the appropriate fit before ordering. If unknown, leave it for the bench.',()=>grid(field('Measured existing crystal (mm)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm)','caseOpening','number',{min:0,step:'0.01'}))+field('Fit type / profile / retaining groove','crystalFit')+'<p class="guide-muted">If no crystal exists, measure the seat at several points. Use the opening as a nominal starting candidate only; interference, retaining groove and profile must be verified against the actual case before ordering.</p>'+field('Parts notes','notes','textarea',{placeholder:'Fit, profile, retaining groove, donor needs…'}),()=>validNum('crystalSize')?'':'Enter a nonnegative measurement.');
+          add('appearance','Triage','What is the overall cosmetic condition?','Record the main condition and optionally describe specific flaws.',()=>choice('condition',['Excellent','Good','Fair','Poor','Unassessed']),()=>'',{choice:true});
+        }else add('donor','Triage','What parts can this watch donate?','Keep it in Sourced with donor notes; no sale or timing is assumed.',()=>field('Useful parts / donor notes','notes','textarea',{placeholder:'Complete dial and movement, hands, case…'}));
+        if(d.idMethod!=='parts')add('purchase','Costs','What did you pay for it?','Use this watch’s allocated purchase price, not the full cost of a multi-watch lot.',()=>numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),numberField('Allocated tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'}),()=>validNum('buy',{required:true})&&validNum('shipping')&&validNum('tax')?'':'Enter a purchase amount (zero if free) and valid shipping.');
+        if(d.category!=='Parts / donor'){
+          add('parts','Costs','How much do you expect to spend restoring it?','Include parts or supplies allocated to this watch. Adjust to the actual cost during restoration.',()=>numberField('Estimated parts cost ($)','parts')+(d.crystal==='Replace'||d.crystal==='Missing'?'<div class="guide-callout">Crystal replacement is in the plan. Include its cost here if known.</div>':''),()=>validNum('parts')?'':'Enter a nonnegative cost.');
+          add('target','Costs','What would you ask for it?','Set your own estimate; the wizard calculates margin and break-even instead of inventing a market value.',()=>numberField('Estimated sale price ($)','target')+'<details class="guide-details"><summary>Fee and shipping assumptions</summary>'+grid(numberField('Estimated platform fee (%)','fee',{max:99.99}),numberField('Outbound shipping ($)','shipOut'))+'</details><div id="flowLive" class="guide-callout">'+costSummary()+'</div>',()=>validNum('target')&&validNum('fee',{required:true,max:99.99})&&validNum('shipOut')?'':'Use nonnegative prices and a fee below 100%.');
+        }
+        if(d.idMethod!=='photo')add('as-found','Document','Would you like to attach the as-found photo?','A photo helps you recognize this specific watch. You can skip this for now.',()=>photoField('found','As found'),()=>'',{next:'Continue / skip'});
+        add('review','Review','Ready to add this watch?','Here is the record and the recommended next step.',()=>panel('Intake summary',summary([['Watch',d.model],['Reference',d.modelRef||'Unknown'],['Caliber',d.caliber||'Unconfirmed'],['Condition',d.condition],['Running',d.running],['Actual acquisition',money(n('buy')+n('shipping')+n('tax'))],['Estimated investment',money(n('buy')+n('shipping')+n('tax')+n('parts'))],['Next',d.category==='Parts / donor'?'Donor assessment':d.running==='Running'?'Bench work, then timing':'Bench work']]))+(d.category!=='Parts / donor'?panel('Projected economics',costSummary()):'')+panel('Planned bench work',intakeTasks(d).slice(0,6).map((v,i)=>v==='Pending'?'<p>'+esc(taskNames[i])+'</p>':'').join(''))+'<div class="guide-actions">'+button('edit-intake-identity','Edit identity')+button('edit-intake-costs','Edit costs')+'</div><details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Crystal size (mm)','crystalSize','number',{min:0,step:'0.1'}),field('Preferred marketplace','platform','select',{options:platforms,wide:true}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+photoField('finished','Finished photo')+'</details>',()=>!d.model.trim()||!validNum('buy',{required:true})?'A name and purchase price are required.':validNum('lug')&&validNum('crystalSize')?'':'Measurements cannot be negative.',{next:'Add watch to inventory'});
+      }
+      if(kind==='restoration'&&w){
+        d.workMode='work'; add('bench-plan','Plan','Your bench work plan','Intake is your inspection. Update only the operations that need attention.',()=>benchEditor(d),()=>'',{next:'Continue'});
+        add('actual-cost','Costs','What is the total parts cost so far?','Enter total actual costs already spent/allocated, excluding newly selected stock which is added automatically.',()=>numberField('Actual parts cost ($)','parts')+panel('Investment',summary([['Acquisition',money(w.buyCost)],['Parts',money(n('parts'))],['Total',money(Number(w.buyCost||0)+n('parts'))]])),positive('parts'));
+        add('note','Bench','Anything else to remember?','Record service notes or findings for your next session.',()=>field('Bench notes','notes','textarea'));
+        add('handoff','Review',d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim()?'Is it ready for testing?':'Save the current bench status','A watch is never approved for timing just because restoration is complete.',()=>{
+          const ready=d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim();
+          if(!ready){d.ready=false;return panel('Remaining bench work',summary([['Pending operations',d.tasks.slice(0,6).map((t,i)=>t==='Pending'?taskNames[i]:null).filter(Boolean).join(', ')||'None'],['Parts / findings',d.partsNeeded||'None recorded'],['Next stage','Bench']]))}
+          return yesNo('ready','Ready for '+(w.movementType==='Quartz'?'functional check':'timegraph'),'Keep on bench');
+        },()=>'',{choice:d.workMode==='work'&&d.tasks.slice(0,6).every(t=>t!=='Pending')&&!d.partsNeeded.trim(),next:'Save bench progress'});
+      }
+      if(kind==='timing'&&w){
+        if(w.movementType==='Unconfirmed'||!w.movementType&&inferredType(w)==='Unconfirmed')add('movement','Setup','What movement are you testing?','Mechanical and quartz movements follow different tests.',()=>choice('movementType',movements.filter(v=>v!=='Unconfirmed')),()=>d.movementType!=='Unconfirmed'?'':'Choose the movement type.',{choice:true});
+        if(d.movementType==='Quartz'){
+          add('quartz-run','Function','Is the watch running reliably?','Observe the watch and note any intermittent stopping.',()=>yesNo('quartzRunning','Yes, running','No, not reliable'),()=>'',{choice:true});
+          add('quartz-setting','Function','Does the crown / time setting work?','Check that the hands set correctly and the movement resumes.',()=>yesNo('quartzSet','Sets correctly','Setting issue'),()=>'',{choice:true});
+          add('quartz-observed','Function','Have you observed timekeeping against a reference?','Record observed performance, rather than a mechanical timegraph reading.',()=>yesNo('quartzObserved','Yes, I observed it','Not yet'),()=>'',{choice:true});
+          if(d.quartzObserved)add('quartz-notes','Function','What did you observe?','Include duration and drift, if known.',()=>field('Observation','observation','textarea',{placeholder:'24 hours against reference; gained 1 second…'}),required('observation'));
+        }else{
+          const posHelp=['Lay the watch flat with the dial facing upward.','Turn the watch face down, with the caseback facing up.','Orient the crown toward the floor.','Orient the crown to the left.','Orient the crown toward the ceiling.','Orient the crown to the right.'];
+          positions.forEach((p,i)=>add('rate-'+i,'Position '+(i+1),p,posHelp[i]+' Let the reading stabilize, then enter the signed rate.',()=>'<div class="guide-position"><div class="guide-dial '+(i===1?'back':'')+'" style="transform:rotate('+[0,0,90,180,270,0][i]+'deg)"><span>12</span><b></b><i></i><em></em></div><span>POSITION '+(i+1)+' OF 6</span></div><label class="field">Rate (seconds per day)<input type="number" inputmode="decimal" step="0.1" data-rate="'+i+'" value="'+esc(d.rates[i])+'" placeholder="e.g. -8 or +12"></label><p class="guide-muted">Previous readings remain hidden until all six are entered. Zero is a valid reading.</p>',()=>d.rates[i]!==''&&Number.isFinite(Number(d.rates[i]))?'':'Enter a signed rate.',{next:i===5?'Reveal results':'Next position'}));
+        }
+        add('result','Review',d.movementType==='Quartz'?'Review the functional check':'Here are your six-position results','Decide whether to approve the watch or adjust and retest.',()=>{
+          let h='';
+          if(d.movementType==='Quartz'){const ok=d.quartzRunning&&d.quartzSet&&d.quartzObserved&&d.observation.trim();h=panel('Functional results',summary([['Runs reliably',d.quartzRunning?'Yes':'No'],['Sets correctly',d.quartzSet?'Yes':'No'],['Reference check',d.quartzObserved?'Yes':'No']]))+choice('decision',ok?[['Approve','Approve test'],['Needs adjustment / retest','Retest']]:[['Needs adjustment / retest','Save for retest','One or more required checks are incomplete.']]);}
+          else{const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');h='<div class="guide-result"><span>AVERAGE RATE</span><strong>'+signed(t.mean)+' <small>s/day</small></strong><div>'+t.spread.toFixed(1)+' s/day positional spread</div></div>'+panel('Recorded positions',summary(positions.map((p,i)=>[p,signed(Number(d.rates[i]))+' s/day'])))+'<details class="guide-details"><summary>Workshop review targets</summary>'+grid(numberField('Maximum |average| s/day','tolerance'),numberField('Maximum spread s/day','spreadLimit'))+'</details><div id="timingReview" class="guide-callout '+(pass?'pass':'')+'">'+(pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.')+'</div>'+choice('decision',[['Approve','Approve timing','Save the six-position record.'],['Needs adjustment / retest','Adjust and retest','Keep the watch on the bench.']]);}
+          return h;
+        },()=>d.decision?'':'Choose a result.',{choice:true});
+        if(d.decision==='Needs adjustment / retest'||(d.decision==='Approve'&&d.movementType!=='Quartz'&&(Math.abs(timingStats().mean)>n('tolerance')||timingStats().spread>n('spreadLimit'))))add('test-notes','Review','What is the next action?','If approving outside your own targets, document why. Otherwise add an adjustment note.',()=>field('Test notes','testNotes','textarea'),()=>d.decision==='Approve'&&!d.testNotes.trim()?'Document the reason for approving outside the targets.':'');
+        add('save-test','Finish','Save this test result?','The readings and decision will be recorded in the watch history.',()=>panel('Outcome',summary([['Movement',d.movementType],['Decision',d.decision||'Not selected'],['Next stage',d.decision==='Approve'?'Testing complete; prepare listing':'Bench / retest']])) ,()=>d.decision==='Approve'&&d.movementType==='Quartz'&&(!d.quartzRunning||!d.quartzSet||!d.quartzObserved||!d.observation.trim())?'Complete and document all quartz checks before approving.':d.movementType!=='Quartz'&&(!validNum('tolerance',{required:true})||!validNum('spreadLimit',{required:true})||d.rates.some(v=>v===''||!Number.isFinite(Number(v))))?'Complete every position and valid targets.':'',{next:'Save test result'});
+      }
+      if(kind==='listing'&&w){
+        if(!(w.timingApproved||w.functionalApproved))add('gate','Readiness','This watch has not passed testing yet.','Choose whether to run the appropriate test or create a draft without marking it listed.',()=>'<div class="guide-options"><button class="guide-option" data-action="jump-timing"><span class="guide-dot">→</span><span><strong>Run the test now</strong><small>Opens the timegraph or quartz wizard for this watch.</small></span><span class="guide-arrow">›</span></button></div>'+choice('draftOnly',[['true','Create a listing draft only','Save copy and photos; keep the current inventory stage.']]),answers('draftOnly'),{choice:true});
+        add('finished-photo','Readiness',d.photos.finished?'Is this the final listing photo?':'Add the finished watch photo.','Use the final restored watch, not the appraisal or movement photo.',()=>photoField('finished','Finished photograph')+(d.photos.finished?'<p class="guide-muted">This will become the inventory thumbnail.</p>':'<p class="guide-muted">You can skip now, but only save a draft.</p>'),()=>'',{next:'Continue'});
+        add('disclose','Copy','What should a buyer know about its condition?','Describe real flaws or noteworthy features; the draft will not invent service claims.',()=>field('Condition disclosure','disclosure','textarea',{placeholder:'Light plating wear at lug tips, clean dial, new crystal…'}));
+        add('market','Publish','Where are you listing it?','Choose the marketplace where you intend to publish.',()=>choice('platform',platforms),()=>'',{choice:true});
+        add('price','Publish','What is your asking price?','Use the recorded target or change it for this marketplace.',()=>numberField('Asking price ($)','target')+panel('Investment',summary([['Cost to date',money(Number(w.buyCost||0)+Number(w.partsCost||0))]])),positive('target',.01));
+        add('copy','Copy','Review the listing draft.','A factual starting description is generated for you. Modify it before posting.',()=>field('Listing title','title')+field('Description','description','textarea')+'<div class="guide-actions">'+button('generate','Generate with Gemini',true)+button('factual-copy','Use factual draft')+button('copy','Copy title & description')+'</div>',()=>d.title.trim()&&d.description.trim()?'':'Enter both a title and description.');
+        add('final','Finish','Have you actually published the listing?','No listing is posted by this app. Select the appropriate outcome.',()=>panel('Readiness',readiness(w).map(([ok,l])=>'<p class="'+(ok?'flow-ok':'flow-warn')+'">'+(ok?'✓ ':'○ ')+esc(l)+'</p>').join(''))+choice('confirm',readiness(w).every(([ok])=>ok)?[['true','Yes — mark as Listed','I personally posted it on the selected marketplace.'],['false','Save draft only','I have not published it yet.']]:[['false','Save draft only','Testing, final photo or listing details are missing.']]),()=>d.confirm&&readiness(w).some(([ok])=>!ok)?'Complete the readiness checks first.':'',{choice:true,next:'Save listing'});
+      }
+      if(kind==='sale'&&w){
+        add('market','Sale','Where did the watch sell?','The platform is recorded in the sales ledger.',()=>choice('platform',platforms),()=>'',{choice:true});
+        add('gross','Sale','How much did it sell for?','Enter gross proceeds attributable to you, excluding sales tax collected by the platform.',()=>numberField('Gross sale ($)','gross'),positive('gross',.01));
+        add('deduction-mode','Sale','Do you know the actual payout amount?','Use the payout amount directly or enter actual fees and deductions.',()=>choice('deductionMode',[['net','Yes — I know the net amount','The app will calculate the total deducted.'],['itemized','I know the individual deductions','Enter actual fees, postage and other deductions.'],['none','No deductions','Cash/local sale or no selling costs.']]),answers('deductionMode'),{choice:true});
+        if(d.deductionMode==='net')add('net','Sale','What net amount are you receiving?','The difference from gross becomes other deductions.',()=>numberField('Net payout ($)','netKnown'),()=>validNum('netKnown',{required:true,max:n('gross')})?'':'Enter a net amount between zero and gross.');
+        if(d.deductionMode==='itemized')add('deductions','Sale','What was deducted from your proceeds?','Only include amounts paid by you; don’t double-count tax or shipping.',()=>grid(numberField('Fees ($)','fees'),numberField('Shipping ($)','shipping'),numberField('Other ($)','other'))+'<div id="flowLive" class="guide-callout">'+salesSummary()+'</div>',()=>['fees','shipping','other'].every(k=>validNum(k))&&n('fees')+n('shipping')+n('other')<=n('gross')?'':'Deductions must be nonnegative and no greater than gross.');
+        add('payout','Payout','Has the money arrived in Found?','A pending payout will be tracked separately; it won’t increase the recorded bank balance yet.',()=>yesNo('paid','Yes — received','No — pending'),()=>'',{choice:true});
+        add('sale-date','Sale','When did it sell?','Add the order number if you have one for reconciliation.',()=>field('Sale date','date','date')+field('Order / receipt ID (optional)','orderRef'),required('date'));
+        add('sale-confirm','Review','Does this sale look right?','Confirm once to record the order, realized profit, and mark the watch Sold.',()=>'<div class="guide-result"><span>REALIZED PROFIT</span><strong>'+money(n('gross')-n('fees')-n('shipping')-n('other')-Number(w.buyCost||0)-Number(w.partsCost||0))+'</strong></div>'+panel(w.model,salesSummary()),()=>'',{next:'Record completed sale'});
+      }
+      if(kind==='expense'){
+        add('expense-category','Expense','What did you spend money on?','Choose a general business expense. Do not enter a watch cost twice.',()=>choice('category',['Parts / supplies','Shipping','Tools','Marketplace fee','Other','Inventory purchase','Parts inventory purchase']),()=>'',{choice:true});
+        add('expense-amount','Expense','How much did you spend?','Enter the actual transaction amount.',()=>numberField('Amount ($)','amount'),positive('amount',.01));
+        add('expense-details','Expense','What was the expense for?','Add a useful description and the transaction date.',()=>field('Description','label','text',{placeholder:'Crystal assortment, tools, shipping supplies…'})+field('Date','date','date'),()=>d.label.trim()&&d.date?'':'Enter a description and date.');
+        add('expense-review','Review','Record this expense?','This deducts the amount from the tracked Found balance.',()=>panel('Expense summary',summary([['Category',d.category],['Description',d.label],['Amount',money(n('amount'))],['Date',d.date]])),()=>'',{next:'Record expense'});
+      }
+      return q;
+    }
+    async function guideAdvance(){
+      if(!cloud.ready||cloud.saving||!flow||flow.loadingPhoto)return;
+      const plan=questionPlan(),step=plan[flow.step];if(!step)return;
+      const err=step.validate();if(err){flowError(err);return;}
+      if(step.id==='identity'&&flow.d.movementType==='Unconfirmed'){flow.d.movementType=inferCaliber(flow.d.caliber);flow.d.knownMovement=flow.d.movementType!=='Unconfirmed';}
+      if(step.id==='components'){flow.d.buy=String(selectedPartsCost());flow.d.shipping='0';}
+      if(step.id==='net'){flow.d.fees=0;flow.d.shipping=0;flow.d.other=n('gross')-n('netKnown');}
+      if(step.id==='deduction-mode'&&flow.d.deductionMode!=='itemized'){flow.d.fees=0;flow.d.shipping=0;flow.d.other=0;}
+      if(step.id==='disclose'&&(!flow.d.description.trim()||flow.d.description===flow.d.generatedCopy)){flow.d.description=listingCopy();flow.d.generatedCopy=flow.d.description;}
+      if(step.id==='sale-confirm')flow.d.confirm=true;
+      if(flow.step===plan.length-1){
+        const d=flow.d,w=currentWatch();
+        if(['restoration','timing','listing','sale'].includes(flow.kind)&&(!w||w.stage==='Sold'||w.disassembled)){flowError('This watch is no longer available.');return;}
+        if(flow.kind==='sale'&&(!validNum('gross',{required:true,min:.01})||n('fees')+n('shipping')+n('other')>n('gross')||!d.date)){flowError('Review the transaction amounts and date.');return;}
+        if(flow.kind==='timing'&&d.decision==='Approve'&&d.movementType!=='Quartz'&&(Math.abs(timingStats().mean)>n('tolerance')||timingStats().spread>n('spreadLimit'))&&!d.testNotes.trim()){flowError('Document the exception before approving.');return;}
+        await finishFlow();return;
+      }
+      flow.step++;persistDraft();renderFlow();
+    }
+    function renderFlow(){
+      if(!flow)return;const {kind,d}=flow,w=currentWatch();
+      const plan=questionPlan();const s=Math.min(flow.step,Math.max(0,plan.length-1));flow.step=s;
+      const step=plan[s];$('flowTitle').textContent=kind==='done'?'Saved successfully':flowNames[kind][0];
+      $('flowSub').textContent=w?.model|| (kind==='hub'?'Choose the outcome you want to achieve.':'Guided workshop workflow');
+      $('flowProgress').hidden=!step;
+      $('flowBack').hidden=kind==='hub'||kind==='done';$('flowNext').hidden=!step||!!step.choice;
+      $('flowBack').textContent=s===0?'Close':'← Back';
+      $('flowNext').disabled=!!flow.loadingPhoto;
+      $('flowStepNote').textContent=step?step.group+' · '+(s+1)+' / '+plan.length:'';
+      $('flowNext').textContent=step?.next||(s===plan.length-1?'Save':'Continue →');
+      if(step)$('flowProgress').innerHTML='<div class="guide-progress-track"><div style="width:'+Math.round((s+1)/plan.length*100)+'%"></div></div><span>'+esc(step.group.toUpperCase())+'</span>';
+      flowError('');
+      let h='';
+      if(kind==='hub'){
+        h='<div class="guide-question"><h3>What would you like to do?</h3><p>Pick a workflow. Each one walks you through the decisions and only asks what applies.</p></div><div class="guide-options">'+[['intake','Add a watch','Identify, assess purchase and cost.'],['restoration','Work on a watch','Resume bench work or record missing parts.'],['timing','Test a watch','Guided mechanical or quartz test.'],['listing','Prepare a listing','Readiness checks, photos and copy.'],['sale','Record a sale','Actual gross, net, profit and payout.'],['expense','Record expense','Amount, purpose and date.']].map(([k,t,desc])=>'<button class="guide-option" data-action="'+k+'"><span class="guide-dot">→</span><span><strong>'+t+'</strong><small>'+desc+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
+      }else if(kind==='done'){
+        h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+(d.next?'<button class="guide-option" data-action="next-workflow"><span class="guide-dot">→</span><span><strong>'+esc(d.nextLabel)+'</strong><small>Continue with the same watch, no re-selection.</small></span><span class="guide-arrow">›</span></button>':'')+'<button class="guide-option" data-action="finish-close"><span class="guide-dot">✓</span><span><strong>Done</strong><small>Return to this watch or record list.</small></span><span class="guide-arrow">›</span></button></div>';
+      }else if(step){
+        h='<div class="guide-question"><h3>'+esc(step.prompt)+'</h3><p>'+esc(step.help)+'</p></div><div class="guide-content">'+step.body()+'</div>';
+        if(kind==='intake'&&s===0)h+='<div class="guide-actions">'+button('reset-intake','Discard saved draft / start over')+'</div>';
+      }
+      $('flowBody').innerHTML=h;$('flowBody').scrollTop=0;
+    }
+    function validateStep(){return questionPlan()[flow?.step]?.validate()||'';}
+
+    async function finishFlow(){
+      if(!cloud.ready||cloud.saving)return;
+      const {kind,d}=flow,w=currentWatch();
+      let msg='',dest='inventory';
+      if(kind==='intake'){
+        if(d.idMethod==='parts'&&(!selectedParts().length||selectedParts().length!==(d.partIds||[]).length)){flowError('Selected parts are no longer in stock. Review the components.');return;}
+        state.watches.unshift({id:'w_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),model:d.model.trim(),code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:d.idMethod==='parts'?'Bench':'Sourced',buyCost:d.idMethod==='parts'?selectedPartsCost():roundMoney(n('buy')+n('shipping')+n('tax')),purchasePrice:n('buy'),inboundShipping:n('shipping'),purchaseTax:n('tax'),partsCost:0,estimatedPartsCost:n('parts'),components:d.idMethod==='parts'?selectedParts().map(x=>({id:x.id,name:x.name,cost:x.unitCost})):[],targetPrice:n('target'),estimatedFeePct:n('fee'),estimatedOutboundShipping:n('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,caseOpening:d.caseOpening||'',crystalFit:d.crystalFit||'',sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes});
+        if(d.idMethod==='parts'){for(const item of selectedParts())item.quantity--;state.watches[0].source='Parts bin';}state.watches[0].tasks=intakeTasks(d);msg='Watch added to inventory';
+      }else if(kind==='restoration'){
+        if(d.partIds?.length){const parts=selectedParts();if(parts.length!==d.partIds.length){flowError('A selected component is no longer available.');return;}for(const item of parts)item.quantity--;w.components=[...(w.components||[]),...parts.map(x=>({id:x.id,name:x.name,cost:x.unitCost}))];d.parts=Number(d.parts||0)+sum(parts,x=>x.unitCost);}
+        Object.assign(w,{condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,partsNeeded:d.partsNeeded,partsCost:n('parts'),notes:d.notes,tasks:[...d.tasks],checklist:d.tasks.map((x,i)=>i===6?!!(w.timingApproved||w.functionalApproved):x==='Done'||x==='Not needed'),stage:d.ready?'Testing':'Bench',timingApproved:false,functionalApproved:false});
+        w.checklist[6]=false;w.tasks[6]='Pending';w.serviceHistory=[{date:new Date().toISOString(),tasks:[...w.tasks],partsCost:w.partsCost,notes:w.notes,partsNeeded:w.partsNeeded},...(w.serviceHistory||[])];msg=d.ready?'Ready for testing':'Restoration saved';
+      }else if(kind==='timing'){
+        const approved=d.decision==='Approve',quartz=d.movementType==='Quartz';
+        w.movementType=d.movementType;w.timingApproved=approved&&!quartz;w.functionalApproved=approved&&quartz;
+        w.avgRate=quartz?null:Math.round(timingStats().mean*10)/10;
+        const record={date:new Date().toISOString(),movementType:d.movementType,approved,notes:d.testNotes,...(quartz?{running:d.quartzRunning,setting:d.quartzSet,observed:d.quartzObserved,observation:d.observation}:{positions:Object.fromEntries(positions.map((p,i)=>[p,Number(d.rates[i])])),...timingStats(),tolerance:n('tolerance'),spreadLimit:n('spreadLimit')})};
+        w.timingHistory=[record,...(w.timingHistory||[])];w.checklist=w.checklist||Array(8).fill(false);w.checklist[6]=approved;if(w.tasks)w.tasks[6]=approved?'Done':'Pending';
+        if(w.stage!=='Listed'||!approved)w.stage=approved?'Testing':'Bench';msg=approved?'Test approved':'Test saved for retest';
+      }else if(kind==='listing'){
+        Object.assign(w,{platform:d.platform,targetPrice:n('target'),listingTitle:d.title.trim(),draftText:d.description,disclosure:d.disclosure,photos:{...d.photos}});
+        w.listings=Array.isArray(w.listings)?w.listings:[];const prior=w.listings.find(x=>x.platform===d.platform);const channel={platform:d.platform,price:n('target'),title:d.title.trim(),description:d.description,status:d.confirm?'Listed':prior?.status==='Listed'?'Listed':'Draft',updated:localDate()};w.listings=w.listings.filter(x=>x.platform!==d.platform);w.listings.push(channel);if(d.confirm)w.stage='Listed';msg=d.confirm?'Marked listed':'Listing draft saved';
+      }else if(kind==='sale'){
+        const gross=roundMoney(n('gross')),net=roundMoney(gross-n('fees')-n('shipping')-n('other')),profit=roundMoney(net-Number(w.buyCost||0)-Number(w.partsCost||0));
+        const preSaleStage=w.stage,preSaleListings=clone(w.listings||[]);w.stage='Sold';if(w.listings)w.listings=w.listings.map(x=>({...x,status:x.platform===d.platform?'Sold':'Closed after sale'}));state.orders.unshift({preSaleStage,preSaleListings,id:'o_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),watchId:w.id,model:w.model,platform:d.platform,gross,net,profit,fees:n('fees'),shipping:n('shipping'),other:n('other'),saleDate:d.date,orderRef:d.orderRef,paidOut:d.paid});
+        state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind:'sale',orderId:state.orders[0].id,label:'Sale: '+w.model,amount:profit,date:d.date});
+        if(d.paid){state.bankBalance+=net;state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind:'payout',orderId:state.orders[0].id,label:'Found Payout ('+d.platform+')',amount:net,date:d.date});}
+        msg='Sale recorded';dest='orders';
+      }else if(kind==='expense'){
+        state.bankBalance-=n('amount');state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),kind:'expense',label:d.label.trim(),amount:-n('amount'),date:d.date,category:d.category});msg='Expense recorded';dest='finances';
+      }
+      const savedId=kind==='intake'?state.watches[0].id:w?.id;
+      const savedOrderId=kind==='sale'?state.orders[0].id:null;
+      if(!await saveState()){if(flow)flowError('Cloud save not confirmed. Your wizard is still open. Check the sync status before retrying.');renderAll();return;}
+      if(kind==='intake')clearDraft();
+      const savedWatch=state.watches.find(x=>x.id===savedId);
+      const next=kind==='intake'?'restoration':kind==='restoration'&&d.ready?'timing':kind==='timing'&&d.decision==='Approve'?'listing':kind==='listing'&&d.confirm?'sale':null;
+      const nextLabel=next==='restoration'?'Start bench work':next==='timing'?'Start testing this watch':next==='listing'?'Prepare the listing':next==='sale'?'Record the sale when it sells':'';
+      renderAll();switchTab(dest);toast(msg);
+      flow={kind:'done',step:0,d:{message:msg,detail:kind==='sale'?'Profit: '+money(state.orders.find(x=>x.id===savedOrderId)?.profit||0):kind==='restoration'&&!d.ready?'The watch remains on the bench.':savedWatch?.model||'The financial record has been saved.',next,nextLabel,watchId:savedWatch?.id||''},dirty:false,serial:++flowSerial};renderFlow();
+    }
+    function refreshLive(){const l=$('flowLive');if(l)l.innerHTML=flow.kind==='sale'?salesSummary():costSummary();}
+    function bindFlows(){
+      const bind=(id,kind)=>$(id).addEventListener('click',()=>openFlow(kind));
+      [['openWizardBtn','hub'],['ovIntakeBtn','intake'],['invNew','intake'],['ovRestorationBtn','restoration'],['ovTimegraphBtn','timing'],['ovListingBtn','listing'],['ovSaleBtn','sale'],['ordNewSaleBtn','sale'],['finExpenseBtn','expense']].forEach(([id,k])=>bind(id,k));
+      [['wmRestore','restoration'],['wmTiming','timing'],['wmList','listing']].forEach(([id,k])=>$(id).addEventListener('click',()=>{
+        const w=state.watches.find(x=>x.id===$('wmId').value);if(!w||w.stage==='Sold'||w.disassembled){toast('Choose an unsold watch');return;}
+        // Preserve edits through the normal detail save mechanism before entering another wizard.
+        const changed=$('wmModel').value!==w.model||$('wmStage').value!==w.stage||Number($('wmPrice').value)!==Number(w.targetPrice)||JSON.stringify(wmPhotos)!==JSON.stringify(w.photos||{})||wmChecks.some((v,i)=>i!==6&&v!==!!w.checklist?.[i]);
+        if(changed){toast('Save watch detail changes first, then reopen this wizard.');return;}
+        $('watchModal').classList.add('hidden');openFlow(k,w.id);
+      }));
+      $('flowClose').addEventListener('click',()=>closeFlow());
+      $('flowBack').addEventListener('click',()=>{if(!flow)return;if(flow.step===0)closeFlow();else{flow.step--;persistDraft();renderFlow();}});
+      $('flowNext').addEventListener('click',()=>guideAdvance());
+      $('flowBody').addEventListener('input',e=>{
+        if(!flow||cloud.saving)return;const t=e.target;
+        if(t.dataset.key){flow.d[t.dataset.key]=t.type==='checkbox'?t.checked:t.value;flow.dirty=true;persistDraft();refreshLive();}
+        if(t.dataset.rate!==undefined){flow.d.rates[Number(t.dataset.rate)]=t.value;flow.dirty=true;}
+        if(t.dataset.task!==undefined){flow.d.tasks[Number(t.dataset.task)]=t.value;flow.dirty=true;}
+        if(!flow.loadingPhoto)flowError('');
+        if($('timingReview')&&flow.kind==='timing'&&flow.d.rates.every(v=>v!=='')){const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');$('timingReview').textContent=pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.';$('timingReview').classList.toggle('pass',pass);}
+      });
+      $('flowBody').addEventListener('change',e=>{
+        if(!flow||cloud.saving)return;const t=e.target;
+        if(t.dataset.key==='watchId'){initializeWatch();renderFlow();}
+        if(t.dataset.photo&&t.files[0])loadFlowPhotos(t.dataset.photo,[...t.files]);
+      });
+      $('flowBody').addEventListener('click',async e=>{
+        if(!flow||cloud.saving||flow.loadingPhoto)return;
+        const pick=e.target.closest('[data-watch]');
+        if(pick){const id=pick.dataset.watch;if(id!==flow.d.watchId){flow.d.watchId=id;initializeWatch();flow.dirty=true;}await guideAdvance();return;}
+        const task=e.target.closest('[data-task-answer]');
+        if(task){flow.d.tasks[Number(task.dataset.taskAnswer)]=task.dataset.value;flow.dirty=true;await guideAdvance();return;}
+        const ans=e.target.closest('[data-answer]');
+        if(ans){
+          const k=ans.dataset.answer,v=ans.dataset.value;
+          const bool=['ready','quartzRunning','quartzSet','quartzObserved','draftOnly','paid','confirm'].includes(k);
+          const previous=flow.d[k];flow.d[k]=bool?v==='true':v;
+          if(k==='movementType'&&flow.kind==='timing'&&previous!==v){flow.d.rates=Array(6).fill('');flow.d.decision='';flow.d.testNotes='';flow.d.quartzRunning=false;flow.d.quartzSet=false;flow.d.quartzObserved=false;flow.d.observation='';}
+          if(k==='workMode'&&previous!==v)flow.d.ready=false;
+          if(k==='category'&&v==='Parts / donor'){flow.d.target='';flow.d.parts='0';}
+          flow.dirty=true;persistDraft();await guideAdvance();return;
+        }
+        const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
+        if(a.startsWith('edit-intake-')){const target=a.endsWith('identity')?'identity':(flow.d.idMethod==='parts'?'components':'purchase');flow.step=Math.max(0,questionPlan().findIndex(x=>x.id===target));persistDraft();renderFlow();return;}
+        if(a==='finish-close'){const id=flow.d.watchId;closeFlow(true);$('invSearch').value='';invFilter='All';document.querySelectorAll('.inv-filter').forEach(b=>b.classList.toggle('bg-amber-600',b.dataset.stage==='All'));renderAll();if(id){switchTab('inventory');openWatchDetail(id);}return;}
+        if(a==='next-workflow'){const {next,watchId}=flow.d;openFlow(next,watchId);return;}
+        if(a==='jump-timing'){const id=flow.d.watchId;if(flow.dirty&&!confirm('Leave the listing wizard and run a test? Unsaved listing edits will be discarded.'))return;openFlow('timing',id);return;}
+        if(a==='decode-next'){
+          const dec=decodeCode(flow.d.code);
+          if(!dec){flowError('This code does not match the common 5+3+2 pattern. Continue without decoding to enter details manually.');return;}
+          for(const k of ['modelRef','caliber','year'])if(!flow.d[k])flow.d[k]=dec[k];flow.d.movementType=inferCaliber(flow.d.caliber);flow.d.knownMovement=flow.d.movementType!=='Unconfirmed';
+          if(!flow.d.model)flow.d.model=dec.year+' Timex ('+dec.caliber+')';flow.dirty=true;persistDraft();await guideAdvance();return;
+        }
+
+        if(flowNames[a]){openFlow(a);return;}
+        if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){clearDraft();openFlow('intake');}return;}
+        if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.d.photos['extra_'+a.slice(7)]=[];flow.dirty=true;persistDraft();renderFlow();return;}
+        if(a==='identify'){
+          if(!flow.d.photos.found){flowError('Add an as-found photo and configure Gemini in Accounts first.');return;}
+          const serial=flow.serial;$('flowIdNote').textContent='Requesting an unverified suggestion…';
+          try{const txt=await callGemini('Suggest a vintage watch identification only if visible. Return JSON with model, caliber, year; use empty strings when uncertain. Do not invent details.',flow.d.photos.found);const j=JSON.parse(txt.match(/\{[\s\S]*\}/)[0]);if(flow?.serial!==serial||questionPlan()[flow.step]?.id!=='photo-id')return;for(const k of ['model','caliber','year'])if(!flow.d[k]&&j[k])flow.d[k]=String(j[k]);flow.dirty=true;persistDraft();renderFlow();$('flowIdNote').textContent='Unverified AI suggestion: '+String(j.model||'unknown')+' · '+String(j.caliber||'unknown')+' · '+String(j.year||'unknown')+'. Check visible markings.';}catch(e){if(flow?.serial===serial)flowError('Gemini request failed. Verify the key or enter details manually.');}
+        }
+        if(a==='generate'){await generateListing();return;}
+        if(a==='factual-copy'){flow.d.description=listingCopy();flow.dirty=true;renderFlow();return;}
+        if(a==='copy'){const txt=flow.d.title+'\n\n'+flow.d.description;try{await navigator.clipboard.writeText(txt);toast('Listing text copied');}catch(e){flowError('Clipboard unavailable here. Select and copy the title and description fields manually.');}}
+      });
+      document.addEventListener('keydown',e=>{if(cloud.saving)return;if(e.key==='Escape'&&flow)closeFlow();if(e.key==='Enter'&&flow&&e.target.matches?.('#flowBody input:not([type=file])')&&!$('flowNext').hidden){e.preventDefault();guideAdvance();}});
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+
+      document.querySelectorAll('.b-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.getElementById('themeToggleBtn').addEventListener('click', () => document.body.classList.toggle('light-mode'));
+
+      // Guided quick actions
+      bindFlows();
+      document.getElementById('ovAccountsBtn').addEventListener('click', () => switchTab('accounts'));
+
+      // Inventory
+      document.getElementById('invSearch').addEventListener('input', renderAll);
+      document.querySelectorAll('.inv-filter').forEach(b => b.addEventListener('click', () => {
+        invFilter = b.dataset.stage;
+        document.querySelectorAll('.inv-filter').forEach(x => x.className = x.dataset.stage === invFilter ? 'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white' : 'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');
+        renderAll();
+      }));
+      document.getElementById('invList').addEventListener('keydown', e => {const card=e.target.closest('.inv-card');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWatchDetail(card.dataset.id);}});
+      document.getElementById('invList').addEventListener('click', e => {
+        const card = e.target.closest('.inv-card');
+        if (card) openWatchDetail(card.dataset.id);
+      });
+
+      // Watch Detail
+      document.getElementById('closeWmBtn').addEventListener('click', () => {if(cloud.saving)return;document.getElementById('watchModal').classList.add('hidden');drainRemote();});
+      document.getElementById('wmPhotos').addEventListener('change', e => {
+        if (e.target.classList.contains('wm-photo-in') && e.target.files[0]) {
+          const epoch=cloud.epoch,id=$('wmId').value,k=e.target.dataset.k;compressImg(e.target.files[0], url => { if(!currentEpoch(epoch)||$('wmId').value!==id||$('watchModal').classList.contains('hidden'))return;wmPhotos[k] = url; renderWmPhotos(); });
+        }
+      });
+      document.getElementById('wmPhotos').addEventListener('click', e => {
+        const b = e.target.closest('.wm-sharp');
+        if (!b) return;
+        studioKey = b.dataset.sk;
+        const img = new Image();
+        const epoch=cloud.epoch;img.onload = () => { if(!currentEpoch(epoch))return;studioImg = img; renderStudio(); document.getElementById('studioModal').classList.remove('hidden'); };
+        img.src = wmPhotos[studioKey];
+      });
+      document.getElementById('wmChecklist').addEventListener('change', e => {
+        if (e.target.classList.contains('wm-cb')) wmChecks[Number(e.target.dataset.i)] = e.target.checked;
+      });
+      document.getElementById('wmSaveBtn').addEventListener('click', async () => {
+        if(!cloud.ready||cloud.saving)return;
+        const w = state.watches.find(x => x.id === document.getElementById('wmId').value);
+        if (w) {
+          const requested = document.getElementById('wmStage').value;
+          if(w.disassembled&&requested!==w.stage){toast('This donor has already been allocated to parts.');return;}if(w.stage==='Sold'&&requested!=='Sold'){toast('Reverse the sale from Orders first.');return;}if (requested !== w.stage && requested === 'Sold') { toast('Use Record Sale to mark a watch sold.'); return; }
+          if (requested === 'Listed' && requested !== w.stage) { toast('Use Listing Wizard to mark a watch listed.'); return; }
+          if (requested === 'Listed' && (!wmPhotos.finished || !(w.timingApproved || w.functionalApproved))) { toast('Finish the listing readiness checks first.'); return; }
+          if (!document.getElementById('wmModel').value.trim()) { toast('Enter a watch name.'); return; }
+          w.model = document.getElementById('wmModel').value.trim();
+          w.stage = requested;
+          w.targetPrice = Math.max(0,Number(document.getElementById('wmPrice').value) || 0);
+          w.photos = { ...wmPhotos };
+          w.checklist = [...wmChecks];
+          w.checklist[6] = !!(w.timingApproved || w.functionalApproved);
+          if(w.tasks) w.tasks = w.tasks.map((t,i)=>i===6?(w.checklist[6]?'Done':'Pending'):w.checklist[i]?(t==='Not needed'?'Not needed':'Done'):'Pending');
+          if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll();
+          document.getElementById('watchModal').classList.add('hidden');
+          drainRemote();toast('Watch updated');
+        }
+      });
+      document.getElementById('wmDeleteBtn').addEventListener('click', async () => {
+        if(!cloud.ready||cloud.saving)return;
+        if(state.orders.some(o=>o.watchId===$('wmId').value&&!o.reversed)){toast('Reverse the sale first.');return;}if (!confirm('Remove this watch from inventory?')) return;
+        state.watches = state.watches.filter(x => x.id !== document.getElementById('wmId').value);
+        if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll();
+        document.getElementById('watchModal').classList.add('hidden');
+        drainRemote();toast('Watch removed');
+      });
+
+      // Photo Studio
+      document.getElementById('closeStudioBtn').addEventListener('click', () => document.getElementById('studioModal').classList.add('hidden'));
+      document.querySelectorAll('.s-sl').forEach(s => s.addEventListener('input', () => {
+        document.getElementById('sSharpVal').textContent = document.getElementById('sSharp').value + '%';
+        document.getElementById('sContVal').textContent = document.getElementById('sCont').value;
+        renderStudio();
+      }));
+      document.getElementById('studioApplyBtn').addEventListener('click', () => {
+        wmPhotos['original_'+studioKey]=wmPhotos['original_'+studioKey]||wmPhotos[studioKey];wmPhotos[studioKey] = document.getElementById('studioCanvas').toDataURL('image/jpeg', 0.82);
+        renderWmPhotos();
+        document.getElementById('studioModal').classList.add('hidden');
+        toast('Photo updated — save watch changes to sync');
+      });
+
+      document.getElementById('ordersList').addEventListener('click', async e => {
+        if(!cloud.ready||cloud.saving)return;
+        const b = e.target.closest('.payout-btn');
+        if (!b) return;
+        const o = state.orders.find(x => x.id === b.dataset.payoutId);
+        if (o && !o.paidOut) {
+          o.paidOut = true;
+          state.bankBalance += Number(o.net) || 0;
+          state.ledger.unshift({id:globalThis.crypto?.randomUUID?.()||'l_'+Date.now()+'_'+Math.random().toString(36).slice(2,8), label: `Found Payout (${o.platform})`, amount: o.net });
+          if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll();
+          toast('Payout added to Found balance');
+        }
+      });
+      document.getElementById('finGoalSaveBtn').addEventListener('click', async () => {
+        if(!cloud.ready||cloud.saving)return;
+        const goal=Number($('finGoalInput').value);if(!Number.isFinite(goal)||goal<=0){toast('Enter a positive monthly goal');return;}state.goal=goal;
+        if(!await saveState()){renderAll();toast('Cloud save not confirmed. Check sync status.');return;} renderAll(); toast('Goal updated');
+      });
+
+      // Accounts & Live Sync
+      try{localStorage.removeItem('se_gemini_key')}catch(e){}
+      document.getElementById('accGeminiSave').addEventListener('click', () => {
+        testGemini();
+      });
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        if(!cloud.ready)return;
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+        a.download = 'second_era_backup_'+localDate()+'.json'; a.click();
+      });
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        if (!e.target.files[0]) return;
+        const r = new FileReader();
+        r.onload = async ev => {
+          if(!cloud.ready||cloud.saving)return;
+          try{
+            const incoming=JSON.parse(ev.target.result);
+            if(!validWorkspace(incoming))throw Error('Invalid backup');
+            if(state.watches.length||state.orders.length||state.ledger.length||state.bankBalance!==0||cloud.revision!==0){toast('Import is only available in a new, empty workspace.');return;}
+            if(!confirm('Import this backup into your private cloud workspace?'))return;
+            state=clone(incoming);cloud.importing=true;
+            if(!await saveState()){renderAll();toast('Import not confirmed. Check sync status.');return;}
+            renderAll();toast('Backup imported into Supabase');
+          }catch(e){toast('Invalid backup');}
+          finally{cloud.importing=false;$('importJsonInput').value='';}
+        };
+        r.readAsText(e.target.files[0]);
+      });
+      bindCloud();
+    });
+  </script>
+<script src="beta2.js"></script>
+</body>
+</html>
