@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{const p=path.join(root,req.url==='/'?
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
  try{
  for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
- const page=await browser.newPage({viewport});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport,hasTouch:viewport.width<500,isMobile:viewport.width<500});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',r=>{const url=r.request().url();if(url.startsWith('http://127.0.0.1:'))return r.continue();if(url.includes('cdn.tailwindcss.com'))return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(process.env.TAILWIND_JS)});return r.abort()});
  await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForTimeout(500);
  await page.evaluate(()=>{
@@ -24,6 +24,25 @@ const server=http.createServer((req,res)=>{const p=path.join(root,req.url==='/'?
  assert((await page.locator('.watch-hero').boundingBox()).height>=300);
  assert((await page.locator('.watch-photo-toolbar').innerText()).includes('1 / 3'));
  await page.locator('[data-wm-next]').click();assert((await page.locator('.watch-photo-toolbar').innerText()).includes('2 / 3'));
+ if(viewport.width<500){
+  const cdp=await page.context().newCDPSession(page);
+  async function swipe(selector,dir){
+   const box=await page.locator(selector).boundingBox(),x=box.x+box.width*.5,y=box.y+box.height*.5;
+   const start=await page.locator(selector).evaluate(el=>el.scrollLeft);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+   for(let i=1;i<=6;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dir*i*box.width*.065,y}]});await page.waitForTimeout(24)}
+   const during=await page.locator(selector).evaluate(el=>el.scrollLeft);
+   assert(Math.abs(during-start)>20,'photo moved before release');
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await page.waitForTimeout(700);
+   const settled=await page.locator(selector).evaluate(el=>({left:el.scrollLeft,width:el.clientWidth}));
+   assert(Math.abs(settled.left/settled.width-Math.round(settled.left/settled.width))<.04,'photo snapped to a page');
+  }
+  await swipe('#wmPhotoTrack',-1);assert.equal(await page.evaluate(()=>watchPhotoIndex),2);
+  assert.equal(await page.locator('#wmLightbox').isVisible(),false);
+  await page.locator('[data-wm-prev]').click();
+  await page.locator('[data-wm-zoom]').click();await swipe('#wmViewerTrack',1);assert.equal(await page.evaluate(()=>watchPhotoIndex),0);await page.locator('#wmLightboxClose').click();assert.equal(await page.evaluate(()=>watchPhotoIndex),0);
+ }
  await page.locator('[data-wm-zoom]').click();assert(await page.locator('#wmLightbox').isVisible());await page.locator('#wmZoomPlus').click();assert.equal(await page.locator('#wmZoomImage').evaluate(el=>el.style.width),'150%');await page.locator('#wmLightboxClose').click();
  await page.locator('[data-market-tier="0"]').click();assert.equal(await page.locator('#marketSlider').inputValue(),'0');assert((await page.locator('#marketPricing').innerText()).includes('$8.00'));assert.equal(await page.evaluate(()=>potentialSales()),60);assert.equal(await page.evaluate(()=>detailRecord().targetPrice),50);
  // A real click must be required before applying.

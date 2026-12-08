@@ -12,7 +12,7 @@ const ok=x=>({ok:true,json:async()=>x});
 global.fetch=async(url,o={})=>{
  paths.push(url);
  if(url.endsWith('/auth/v1/user'))return ok({id:'owner-uuid',email:'owner@example.test'});
- if(url.includes('gemini-2.5-flash-lite:generateContent')&&o.headers['x-goog-api-key']==='free-market-test'){const req=JSON.parse(o.body);assert.deepEqual(req.tools,[{google_search:{}}]);assert(req.contents[0].parts[1].inline_data);return ok(marketResponse)}
+ if(url.includes('gemini-2.5-flash-lite:generateContent')&&JSON.parse(o.body).tools?.some(t=>t.google_search)){const req=JSON.parse(o.body);assert.deepEqual(req.tools,[{google_search:{}}]);assert(req.contents[0].parts[1].inline_data);return ok(marketResponse)}
  if(url.includes('generativelanguage')){assert.equal(o.headers['x-goog-api-key'],'dummy-gemini');assert(!url.includes('dummy-gemini'));return ok({candidates:[{content:{parts:[{text:'OK'}]}}]})}
  if(url.endsWith('/link/token/create')){assert.deepEqual(JSON.parse(o.body).products,['transactions']);return ok({link_token:'link-test'})}
  if(url.endsWith('/item/public_token/exchange'))return ok({access_token:'access-test-secret'});
@@ -29,15 +29,15 @@ async function invoke(action,extra={},token='Bearer test'){let code,payload;cons
  assert.equal((await invoke('gemini',{prompt:'OK'},'')).code,401);
  assert.equal((await invoke('gemini',{prompt:'OK'})).payload.text,'OK');
  const rec={record:{model:'Test watch'},image:'data:image/jpeg;base64,QQ=='};
- delete process.env.GEMINI_MARKET_FREE_ONLY;assert.equal((await invoke('market-research',rec)).code,503);
- process.env.GEMINI_MARKET_FREE_ONLY='true';process.env.GEMINI_MARKET_API_KEY='free-market-test';
+ const originalGeminiKey=process.env.GEMINI_API_KEY;delete process.env.GEMINI_API_KEY;assert.equal((await invoke('market-research',rec)).code,503);
+ process.env.GEMINI_API_KEY=originalGeminiKey;delete process.env.GEMINI_MARKET_FREE_ONLY;delete process.env.GEMINI_MARKET_API_KEY;
  const tiers=[{low:5,high:15,ask:12,quick:8},{low:15,high:30,ask:25,quick:18},{low:25,high:45,ask:40,quick:30},{low:45,high:70,ask:60,quick:48},{low:60,high:95,ask:80,quick:65}];
  const data={comparables:[{title:'Test Mercury',price:45,status:'sold',condition:'Serviced',marketplace:'Example',why:'Same model'}],tiers,summary:'Illustrative fixture'};
  marketResponse={candidates:[{content:{parts:[{text:JSON.stringify(data)}]}}]};assert.equal((await invoke('market-research',rec)).code,422);
  marketResponse.candidates[0].groundingMetadata={webSearchQueries:['test watch sold'],groundingChunks:[{web:{title:'Test Mercury',uri:'https://example.test/listing'}}],groundingSupports:[{segment:{text:'Test Mercury sold for $45'},groundingChunkIndices:[0]}]};
  const market=await invoke('market-research',rec);assert.equal(market.code,200);assert.equal(market.payload.tiers[3].ask,60);assert.equal(market.payload.comparables[0].verified,false);assert.equal(market.payload.comparables[0].sources[0].url,'https://example.test/listing');
  marketResponse.candidates[0].groundingMetadata.groundingSupports[0].segment.text='Test Mercury for $999';assert.equal((await invoke('market-research',rec)).code,422);
- console.log('PASS: free-only research gating, original photo, search grounding, rejection of unsupported comparable price');
+ console.log('PASS: shared Gemini key, fixed free-tier model, original photo, search grounding, rejection of unsupported comparable price');
  assert.equal((await invoke('plaid-link')).payload.link_token,'link-test');
  assert.deepEqual((await invoke('plaid-exchange',{public_token:'public-test'})).payload,{connected:true});
  const sync=await invoke('plaid-sync');assert.equal(sync.code,200);assert.equal(sync.payload.accounts[0].available,100);assert.equal(sync.payload.transactions[0].amount,20);assert(!JSON.stringify(sync.payload).includes('access-test-secret'));
