@@ -2,7 +2,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const root=path.join(__dirname,'../public'),ctx=vm.createContext({console,assert,document:{addEventListener(){}},window:{},crypto:require('crypto').webcrypto,globalThis:null,setTimeout(){},setInterval(){},clearInterval(){},clearTimeout(){}});
 ctx.globalThis=ctx;vm.runInContext(fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
-vm.runInContext(fs.readFileSync(path.join(root,'beta2.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(root,'parts.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(root,'bank.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(root,'beta2.js'),'utf8'),ctx);vm.runInContext(fs.readFileSync(path.join(root,'parts.js'),'utf8'),ctx);
 vm.runInContext(`
 state=freshWorkspace();normalizeState();
 const w={id:'watch',model:'1974 Timex Viscount',caliber:'M032',stage:'Bench',buyCost:8,partsCost:0,partsNeeded:'Damaged balance',tasks:Array(8).fill('Done'),checklist:Array(8).fill(true),timingApproved:true};
@@ -45,8 +45,47 @@ vm.runInContext(`
  assert.equal(lot.receivedCount,2);assert.equal(lot.unitCost,186.2);assert.equal(partStock()[0].unitCost,1.9);
  await partWizardAction('next','',el);assert.equal(partDraft.lotId,lot.id);assert.equal(partPage,'category');
  await partWizardAction('category','Movement',el);await partWizardAction('type','Automatic',el);await partWizardAction('caliber','M32',el);await partWizardAction('condition','Damaged',el);await partWizardAction('damage','balance',el);assert.equal(partPage,'harvest');
- partDraft.rows.forEach(r=>r.keep=true);await partWizardAction('harvestnext','',el);await partWizardAction('review','',el);await partWizardAction('save','',el);
+ assert.equal(partDraft.harvestGroup,'wheels');
+ assert(partDraft.rows.filter(r=>r.group==='calendar').every(r=>!r.keep));
+ await partWizardAction('harvestnext','',el);assert.equal(partDraft.harvestGroup,'barrel');
+ await partWizardAction('barrelmode','intact',el);
+ for(const g of ['winding','plates','calendar','automatic','other']){assert.equal(partDraft.harvestGroup,g);await partWizardAction('harvestnext','',el)}
+ assert.equal(partPage,'details');await partWizardAction('review','',el);await partWizardAction('save','',el);
  assert.equal(lot.receivedCount,3);assert.equal(lot.unitCost,184.3);assert(partStock().filter(r=>r.donorDamage).every(r=>!plateOrBalance(r.name)));assert.equal(Math.round(inventoryValue()*100),19000);
  console.log('PASS: wizard lot creation, continuous intake, donor harvest, saved stock and exact total cost');
+ // Whole diver in regular inventory: unusable dial + hands, keep working complete movement, no duplicate internal parts.
+ const diver={id:'diver',model:'Timex diver',code:'1234503224',modelRef:'12345',caliber:'M32',stage:'Bench',category:'Home run',buyCost:25,partsCost:4,photos:{}};state.watches.push(diver);
+ const prior=inventoryValue();openPartWizard('harvest','',diver.id);assert.equal(partPage,'identity');assert.equal(partDraft.dialCode,diver.code);
+ await partWizardAction('identitynext','',el);assert.equal(partDraft.harvestGroup,'external');
+ for(const name of ['Dial','Hour hand','Minute hand'])await partWizardAction('recover',String(partDraft.rows.findIndex(r=>r.name===name)),el);
+ await partWizardAction('harvestnext','',el);await partWizardAction('movementmode','intact',el);
+ await partWizardAction('harvestcondition','Serviced',el);assert.equal(partPage,'details');
+ await partWizardAction('review','',el);await partWizardAction('save','',el);
+ const diverParts=partStock().filter(p=>p.donorId===diver.id);
+ assert(diver.disassembled);assert.equal(inventoryValue(),prior);assert(diverParts.some(p=>p.type==='Movement'&&p.condition==='Serviced'));
+ assert(diverParts.some(p=>p.type==='Case'));assert(diverParts.some(p=>p.type==='Crown / stem'));assert(diverParts.some(p=>p.type==='Crystal'));
+ assert(!diverParts.some(p=>p.type==='Dial'||p.type==='Hands'||p.compatibilityGroup||p.componentName==='Date wheel'));
+ assert(diverParts.every(p=>p.donorDialCode===diver.code&&p.donorModelRef==='12345'));
+ assert(partCompatibility(diverParts.find(p=>p.type==='Case'),{model:'Timex',code:diver.code,caliber:'M31'}).includes('Exact donor'));
+ assert(!partCompatibility(diverParts.find(p=>p.type==='Case'),{model:'Timex',code:'9999903224',modelRef:'99999',caliber:'M32'}));
+ assert(canUndoStock(diverParts[0]));undoStock(diverParts[0]);assert.equal(diver.stage,'Bench');assert.equal(inventoryValue(),prior);
+ // Disassembled M33: select date wheel only; individual barrel components never duplicated by complete barrel.
+ openPartWizard('harvest');await partWizardAction('source','movement',el);partDraft.caliber='M33';partDraft.movementType='Automatic';partDraft.dialCode='5432103324';
+ await partWizardAction('identitynext','',el);await partWizardAction('movementmode','balance',el);
+ assert.equal(partDraft.harvestGroup,'wheels');assert.equal(partDraft.rows.filter(r=>r.group==='wheels').length,5);
+ await partWizardAction('harvestnext','',el);await partWizardAction('barrelmode','split',el);
+ await partWizardAction('recover',String(partDraft.rows.findIndex(r=>r.name==='Mainspring')),el);
+ await partWizardAction('harvestnext','',el);await partWizardAction('harvestnext','',el);await partWizardAction('harvestnext','',el);
+ assert.equal(partDraft.harvestGroup,'calendar');assert(partDraft.rows.filter(r=>r.group==='calendar').every(r=>!r.keep));
+ await partWizardAction('recover',String(partDraft.rows.findIndex(r=>r.name==='Date wheel')),el);
+ for(const g of ['calendar','automatic','other']){assert.equal(partDraft.harvestGroup,g);await partWizardAction('harvestnext','',el)}
+ partDraft.cost='7.89';await partWizardAction('review','',el);await partWizardAction('save','',el);
+ const individual=partStock().filter(p=>p.donorDialCode==='5432103324');assert.equal(individual.filter(p=>p.compatibilityGroup).length,4);
+ assert(individual.some(p=>p.componentName==='Pallet fork / lever'&&!p.compatibilityGroup));assert(individual.some(p=>p.componentName==='Mainspring'));
+ assert(individual.some(p=>p.componentName==='Date wheel'));assert(!individual.some(p=>p.componentName==='Day wheel'||p.componentName==='Complete barrel assembly'||p.componentName==='Complete movement'||plateOrBalance(p.componentName)));
+ assert.equal(Math.round(sum(individual,p=>p.unitCost*p.quantity)*100),789);
+ const shared=individual.find(p=>p.compatibilityGroup);
+ assert(partCompatibility(shared,{model:'Timex Marlin',caliber:'M24'}).includes('Workshop wheel'));assert(!partCompatibility(shared,{model:'Timex Quartz',caliber:'Q1',movementType:'Quartz'}));
+ console.log('PASS: whole diver recovery, inherited dial code, optional calendar, discrete wheels and pallet, barrel split, shared-wheel leads, no duplicate assemblies');
 })()
 `,ctx).catch(e=>{console.error(e);process.exitCode=1});

@@ -33,6 +33,51 @@ function seal(value){const iv=crypto.randomBytes(12),c=crypto.createCipheriv('ae
 function unseal(value){const [iv,tag,data]=String(value).split('.').map(x=>Buffer.from(x,'base64'));const d=crypto.createDecipheriv('aes-256-gcm',key(),iv);d.setAuthTag(tag);return Buffer.concat([d.update(data),d.final()]).toString('utf8')}
 function dbHeaders(){if(!env.SUPABASE_SERVICE_ROLE_KEY)throw fail(503,'Set the server-only Supabase service role key and apply beta2_integrations.sql.');return {apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY,'Content-Type':'application/json'}}
 async function readToken(c,user){const rows=await request(c.url+'/rest/v1/second_era_bank_tokens?owner_id=eq.'+encodeURIComponent(user.id)+'&select=encrypted_token',{headers:dbHeaders()});if(!rows.length)throw fail(409,'Connect Found first.');return unseal(rows[0].encrypted_token)}
+// Beta 6.1: shared revision-guarded bank sync, including while browser is closed.
+const bankLogic=require('../public/bank.js');
+const bankTable='/rest/v1/second_era_bank_tokens',workspaceTable='/rest/v1/second_era_workspaces';
+function webhookUrl(){const value=env.PLAID_WEBHOOK_URL;if(!value)return '';try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/api/found-webhook')return u.href}catch{}throw fail(503,'Set PLAID_WEBHOOK_URL to the HTTPS production /api/found-webhook URL.')}
+async function tokenRow(c,query){const rows=await request(c.url+bankTable+'?'+query+'&select=owner_id,encrypted_token,item_id,webhook_url',{headers:dbHeaders()});return rows.length===1?rows[0]:null}
+async function registerWebhook(c,row){
+ const url=webhookUrl();if(!url)return {...row,background:false};
+ if(row.item_id&&row.webhook_url===url)return {...row,background:true};
+ const access_token=unseal(row.encrypted_token),item=await plaid('/item/get',{access_token});
+ if(!item.item?.item_id)throw fail(502,'Plaid did not return the connected item ID.');
+ const itemId=item.item.item_id;
+ // Persist the item association before enabling callbacks. Match token to avoid replacing a concurrent reconnect.
+ const query='?owner_id=eq.'+encodeURIComponent(row.owner_id)+'&encrypted_token=eq.'+encodeURIComponent(row.encrypted_token);
+ const write=async body=>{const rows=await request(c.url+bankTable+query,{method:'PATCH',headers:{...dbHeaders(),Prefer:'return=representation'},body:JSON.stringify(body)});if(rows.length!==1)throw fail(409,'Bank connection changed; try again.');return rows[0]};
+ row=await write({item_id:itemId,webhook_url:null});
+ await plaid('/item/webhook/update',{access_token,webhook:url});
+ row=await write({webhook_url:url});return {...row,background:true};
+}
+async function bankSnapshot(access_token){
+ const started=new Date(),end=new Date(started),start=new Date(end);start.setDate(start.getDate()-180);
+ const date=d=>d.toISOString().slice(0,10),tx=[];let data,offset=0,total=0;
+ do{data=await plaid('/transactions/get',{access_token,start_date:date(start),end_date:date(end),options:{count:500,offset}});if(!Array.isArray(data.transactions)||!Number.isInteger(data.total_transactions))throw fail(502,'Invalid transaction history.');tx.push(...data.transactions);offset+=data.transactions.length;total=data.total_transactions;if(offset<total&&!data.transactions.length)throw fail(502,'Provider returned incomplete transaction history.');if(offset>10000)throw fail(502,'Transaction history exceeds import limit.');}while(offset<total);
+ const balances=await plaid('/accounts/get',{access_token});
+ if(!Array.isArray(balances.accounts))throw fail(502,'Invalid bank account data.');
+ const accounts=balances.accounts.map(a=>({id:a.account_id,name:a.name,mask:a.mask,available:a.balances.available,current:a.balances.current,currency:a.balances.iso_currency_code}));
+ const transactions=tx.map(t=>({id:t.transaction_id,accountId:t.account_id,name:t.merchant_name||t.name,date:t.date,amount:t.amount,pending:t.pending,pendingId:t.pending_transaction_id||null,category:t.personal_finance_category?.primary||null}));
+ if(new Set(transactions.map(t=>t.id)).size!==transactions.length||transactions.some(t=>!t.id||!Number.isFinite(t.amount)||!t.date)||!accounts.length)throw fail(502,'Bank returned incomplete data; retry.');
+ return {accounts,transactions,cutoff:date(start),updated:started.toISOString()};
+}
+async function cloudBankSync(c,row,{auto=false,background=false}={}){
+ const owner='owner_id=eq.'+encodeURIComponent(row.owner_id),url=c.url+workspaceTable+'?'+owner;
+ const read=async()=>{const rows=await request(url+'&select=revision,payload',{headers:dbHeaders()});if(rows.length!==1)throw fail(409,'Private workspace not found.');return rows[0]};
+ let current=await read();
+ if(auto&&Date.now()-Date.parse(current.payload.bankFeed?.updated||'')<5*60000&&current.payload.bankFeed?.background===background)return {checked:false,background,updated:current.payload.bankFeed.updated};
+ const x=await bankSnapshot(unseal(row.encrypted_token));x.background=background;
+ for(let i=0;i<5;i++){
+  current=await read();
+  if(Date.parse(current.payload.bankFeed?.updated||'')>Date.parse(x.updated))return {checked:false,background,updated:current.payload.bankFeed.updated};
+  const fresh=await tokenRow(c,owner);if(!fresh||fresh.encrypted_token!==row.encrypted_token)throw fail(409,'Bank connection changed; retry.');
+  const payload=bankLogic.merge(current.payload,x,()=>crypto.randomUUID());
+  const rev=Number(current.revision),rows=await request(url+'&revision=eq.'+rev,{method:'PATCH',headers:{...dbHeaders(),Prefer:'return=representation'},body:JSON.stringify({revision:rev+1,payload})});
+  if(rows.length===1)return {checked:true,background,updated:x.updated,lastChanged:payload.bankFeed.lastChanged};
+ }
+ throw fail(409,'Workspace busy. Bank update will retry.');
+}
 const marketTiers=['Non-running / Parts','Running / As-is','Cleaned / Unserviced','Cleaned & Serviced','Excellent / Near Mint'];
 const marketText=(v,n=300)=>typeof v==='string'?v.trim().slice(0,n):'';
 function marketLink(url){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
@@ -209,9 +254,15 @@ module.exports=async function(req,res){
    const item=await plaid('/item/get',{access_token:j.access_token});
    const institution=await plaid('/institutions/get_by_id',{institution_id:item.item.institution_id,country_codes:['US']});
    if(!/\bfound\b/i.test(institution.institution?.name||''))throw fail(400,'Select Found as the institution. No other account was saved.');
-   const r=await fetch(c.url+'/rest/v1/second_era_bank_tokens?on_conflict=owner_id',{method:'POST',headers:{...dbHeaders(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({owner_id:user.id,encrypted_token:seal(j.access_token),updated_at:new Date().toISOString()})});
+   const r=await fetch(c.url+'/rest/v1/second_era_bank_tokens?on_conflict=owner_id',{method:'POST',headers:{...dbHeaders(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({owner_id:user.id,encrypted_token:seal(j.access_token),updated_at:new Date().toISOString(),item_id:null,webhook_url:null})});
    if(!r.ok)throw fail(502,'Could not store encrypted bank connection. Apply the integration SQL.');
    return res.status(200).json({connected:true});
+  }
+  if(body.action==='plaid-cloud-sync'){
+   let row;try{row=await tokenRow(c,'owner_id=eq.'+encodeURIComponent(user.id))}catch(e){throw fail(503,'Bank sync setup incomplete. Apply beta6_1_bank.sql in Supabase, then retry.')}if(!row)throw fail(409,'Connect Found first.');
+   let background=false,warning='';
+   try{row=await registerWebhook(c,row);background=row.background}catch(e){warning='Background updates not registered. Check the webhook setup; app-open refresh still works.'}
+   const result=await cloudBankSync(c,row,{auto:body.auto===true,background});return res.status(200).json({...result,warning});
   }
   if(body.action==='plaid-sync'){
    const access_token=await readToken(c,user),end=new Date(),start=new Date(end);start.setDate(start.getDate()-180);
@@ -225,3 +276,5 @@ module.exports=async function(req,res){
   throw fail(400,'Unknown integration action.');
  }catch(e){return res.status(e.status||500).json({error:e.status?e.message:'Integration unavailable. Check server configuration.',...(e.diagnostic?{diagnostic:e.diagnostic}:{})})}
 };
+
+module.exports.bankInternals={config,plaid,tokenRow,cloudBankSync,webhookUrl};

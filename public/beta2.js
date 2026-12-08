@@ -88,7 +88,7 @@ function renderFinance2(){
  for(const [node,title] of [[parent,'Business settings & cash'],[capital,'Capital & payouts'],[chart,'Performance'],[ledger,'Transaction ledger']]){if(!node.parentElement.classList.contains('finance-fold')){const fold=document.createElement('details');fold.className='finance-fold';fold.id='fold-'+(node.id||'settings');fold.innerHTML='<summary>'+title+'</summary>';node.before(fold);fold.append(node);}}
 }
 function bankLinked(t){return !!(t.matchedOrderId||t.matchedLedgerId||t.matchedWatchId||t.matchedPartId)}
-function bankReview(t){return t.pending||!t.classification||t.classification==='unreviewed'}
+function bankReview(t){return !!t.reviewReason||t.pending||!t.classification||t.classification==='unreviewed'}
 function bankGroups(tx){
  const used=new Set(), result=[];
  for(const t of tx){if(used.has(t.id))continue;used.add(t.id);
@@ -102,9 +102,9 @@ function bankFeedHtml(){
  const name=id=>ac.find(a=>a.id===id)?.name||'Account';
  const groups=bankGroups(tx.filter(t=>showFiled||bankReview(t)).sort((a,b)=>String(b.date).localeCompare(String(a.date))));
  let last='';
- return '<div class="bank-summary"><small>Available bank funds</small><strong>'+money(bankCash())+'</strong><span class="se-muted">Read-only · '+esc(state.bankFeed.updated?new Date(state.bankFeed.updated).toLocaleString():'Last read unknown')+'</span></div><div class="bank-grid">'+ac.map(a=>'<div class="se-subcard bank-pocket"><small>'+esc(a.name)+'</small><b>'+money(a.available??a.current)+'</b></div>').join('')+'</div><div class="b2-pills bank-tools">'+btn('Refresh','data-bank-refresh')+btn('Account settings','data-bank-settings')+'</div><div class="bank-list-head"><h4>Transactions</h4>'+btn(showFiled?'Needs review ('+review+')':'All activity','id="toggleFiled"')+'</div><p class="se-muted text-xs">'+(showFiled?'All imported activity':review+' items need review or are pending')+'</p>'+groups.slice(0,80).map(({t,peer})=>{
+ return '<div class="bank-summary"><small>Reported bank funds</small><strong>'+money(bankCash())+'</strong><span class="se-muted">Cached bank data · Last checked '+esc(bankTime(state.bankFeed.updated))+'</span></div><div class="bank-grid">'+ac.map(a=>'<div class="se-subcard bank-pocket"><small>'+esc(a.name)+'</small><b>'+esc(balanceText(a))+'</b></div>').join('')+'</div><div class="b2-pills bank-tools">'+btn('Refresh','data-bank-refresh')+btn('Account settings','data-bank-settings')+'</div><div class="bank-list-head"><h4>Transactions</h4>'+btn(showFiled?'Needs review ('+review+')':'All activity','id="toggleFiled"')+'</div><p class="se-muted text-xs">'+(showFiled?'All imported activity':review+' items need review or are pending')+'</p>'+groups.slice(0,80).map(({t,peer})=>{
  const heading=t.date!==last?'<div class="bank-date">'+esc(t.date)+'</div>':'';last=t.date;
- const label=t.pending?'Pending':bankLinked(t)?'Reconciled':bankReview(t)?'Needs review':t.classification;
+ const label=t.reviewReason?'Needs review':t.pending?'Pending':bankLinked(t)?'Reconciled':bankReview(t)?'Needs review':t.classification;
  const desc=peer?name(t.amount>0?t.accountId:peer.accountId)+' → '+name(t.amount<0?t.accountId:peer.accountId):name(t.accountId)+' · '+label;
  return heading+'<button type="button" class="bank-item" data-bank-detail="'+esc(t.id)+'" '+(peer?'data-bank-peer="'+esc(peer.id)+'"':'')+'><span class="bank-item-text"><b>'+esc(peer?'Internal transfer':t.name)+'</b><small>'+esc(desc)+'</small></span><strong class="'+(!peer&&t.amount<0?'bank-in':'')+'">'+(peer?money(Math.abs(t.amount)):money(-t.amount))+'</strong><span aria-hidden="true">›</span></button>';
  }).join('')+(groups.length?'':'<p class="se-muted bank-empty">No transactions in this view.</p>')+(groups.length>80?'<p class="se-muted text-xs">Showing latest 80 entries.</p>':'');
@@ -112,10 +112,10 @@ function bankFeedHtml(){
 function bankDetail(id,peerId){
  const t=state.bankFeed.transactions.find(x=>x.id===id),peer=state.bankFeed.transactions.find(x=>x.id===peerId);if(!t)return;
  const controls=x=>'<div class="b2-row"><span>'+esc(bankAccounts().find(a=>a.id===x.accountId)?.name||'Account')+'</span><b>'+money(-x.amount)+'</b></div><label>Classification<select class="se-input" data-bank-tx="'+esc(x.id)+'" '+(x.pending||bankLinked(x)?'disabled':'')+'>'+['unreviewed','inventory','parts','overhead','payout','transfer','owner'].map(v=>'<option '+((x.classification||'unreviewed')===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+(!x.pending&&!bankLinked(x)?btn(x.amount<0?'Match payout':'Match expense', (x.amount<0?'data-match-payout':'data-match-expense')+'="'+esc(x.id)+'"'):'');
- dialog(t.name,'<p class="se-muted">'+esc(t.date)+(t.pending?' · Pending':'')+'</p>'+controls(t)+(peer?controls(peer):''));
+ dialog(t.name,'<p class="se-muted">'+esc(t.date)+(t.pending?' · Pending':'')+(t.reviewReason?' · '+esc(t.reviewReason):'')+'</p>'+controls(t)+(peer?controls(peer):''));
 }
 const originalRenderAll=renderAll;
-renderAll=function(){originalRenderAll();showOverview();renderOrders2();renderFinance2();$('accGeminiStatus').textContent=geminiStatus;renderMarketSettings();if(bankAccounts().length){$('providerList').innerHTML='<div class="se-subcard b2-section"><b>Read-only bank data</b><div class="b2-row"><span>Available funds</span><strong>'+money(bankCash())+'</strong></div><small class="se-muted">Last read: '+esc(state.bankFeed.updated||'unknown')+' · '+bankAccounts().length+' accounts</small></div>'+bankAccounts().map(a=>'<div class="b2-row"><span>'+esc(a.name)+'</span>'+btn(state.bankFeed.mapping?.[a.id]==='expenses'?'Expense account ✓':'Mark as expenses','data-exp-account="'+esc(a.id)+'"')+'</div>').join('');}};
+renderAll=function(){originalRenderAll();showOverview();renderOrders2();renderFinance2();$('accGeminiStatus').textContent=geminiStatus;renderMarketSettings();renderFoundSettings();};
 const originalOpenDetail=openWatchDetail;
 openWatchDetail=function(id){originalOpenDetail(id);const w=state.watches.find(w=>w.id===id);if(!w)return;const stage=$('wmStage');stage.disabled=true;stage.title='Stage changes are driven by the workshop wizards';$('wmExtra').innerHTML='<div class="se-muted">Actual investment '+money(actualCost(w))+' · Estimated total '+money(estCost(w))+'</div>'+(w.stage==='Sold'?btn('Reverse sale','data-reverse="'+esc(activeOrders().find(o=>o.watchId===id)?.id||'')+'"'):btn('Record sale','data-watch-sale="'+esc(id)+'"'))+(w.listings?.length?'<details><summary>Marketplace listings ('+w.listings.length+')</summary>'+w.listings.map(l=>'<div class="b2-row"><span>'+esc(l.platform)+' · '+esc(l.status)+'</span><b>'+money(l.price)+'</b></div>').join('')+btn('Export listing CSV','data-export-listings="'+esc(w.id)+'"')+'</details>':'')+(w.category==='Parts / donor'&&!w.disassembled?btn('Break down donor','data-donor="'+esc(id)+'"'):'')+(w.timingHistory?.length?'<details><summary>Timing history ('+w.timingHistory.length+')</summary>'+w.timingHistory.map(t=>'<div class="b2-row"><span>'+esc((t.date||'').slice(0,10))+'</span><b>'+esc(t.mean===undefined?'Functional':signed(t.mean)+' s/day')+'</b></div>').join('')+'</details>':'');};
 const originalPhotoField=photoField;
@@ -201,11 +201,30 @@ async function loadPlaid(){if(!window.Plaid)await new Promise((res,rej)=>{const 
 async function openPlaid(token,redirect){await loadPlaid();const handler=Plaid.create({token,...(redirect?{receivedRedirectUri:redirect}:{}),onSuccess:async(public_token)=>{sessionStorage.removeItem('se_plaid_link');try{await integrationRequest('plaid-exchange',{public_token});await syncFound();if(redirect)history.replaceState({},'',location.pathname)}catch(e){toast(e.message)}},onExit:err=>{sessionStorage.removeItem('se_plaid_link');if(err)toast('Found link was not completed')}});handler.open()}
 async function connectFound(){try{const x=await integrationRequest('plaid-link');sessionStorage.setItem('se_plaid_link',x.link_token);await openPlaid(x.link_token)}catch(e){toast(e.message)}}
 
-async function syncFound(){const epoch=cloud.epoch;try{if(testMode||cloud.saving||cloud.uncertain)return;$('foundStatus').textContent='Reading accounts…';const x=await integrationRequest('plaid-sync');if(!currentEpoch(epoch))return;const old=new Map((state.bankFeed.transactions||[]).map(t=>[t.id,t]));const tx=x.transactions.map(t=>{const prev=old.get(t.id)||old.get(t.pendingId);return {...t,classification:prev?.classification||'unreviewed',manualClassification:prev?.manualClassification,matchedOrderId:prev?.matchedOrderId,matchedLedgerId:prev?.matchedLedgerId,matchedWatchId:prev?.matchedWatchId,matchedPartId:prev?.matchedPartId}});const cutoff=new Date();cutoff.setDate(cutoff.getDate()-180);const retained=[...old.values()].filter(t=>!t.pending&&t.date<cutoff.toISOString().slice(0,10)&&!tx.some(x=>x.id===t.id));state.bankFeed={...state.bankFeed,accounts:x.accounts,transactions:[...tx,...retained],updated:x.updated};autoFileBank();if(await commit2('Found data refreshed'))$('foundStatus').textContent='Read-only connection refreshed'}catch(e){$('foundStatus').textContent=e.message;toast(e.message)}}
+let foundBusy=false,foundEpoch=-1,foundAttempt=0,foundNotice='';
+const bankRole=a=>SecondEraBank.role(state.bankFeed,a);
+const balanceText=a=>a.available==null&&a.current==null?'—':money(a.available??a.current)+(a.available==null?' (current)':'');
+const bankTime=v=>v?new Date(v).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not yet available';
+function renderFoundSettings(){
+ const ac=bankAccounts(),feed=state.bankFeed||{},connected=ac.length>0,expenses=ac.filter(a=>bankRole(a)==='expenses');
+ $('foundConnect').textContent=connected?'Reconnect Found':'Connect Found';$('foundSync').disabled=foundBusy||!connected;
+ const status=$('foundStatus');status.textContent=foundNotice||(connected?(feed.background?'Automatic background updates registered · ':'Automatic checks while open · ')+'Bank data may be delayed by Plaid.':'Connect Found to get started.');
+ $('providerList').innerHTML=connected?'<div class="se-subcard bank-settings-summary"><small>Total reported funds · last retrieved</small><strong>'+money(bankCash())+'</strong><small>Operating funds (reported): '+(expenses.length?money(sum(expenses,a=>a.available??a.current)):'—')+'</small><small>Last checked: '+esc(bankTime(feed.updated))+'</small><small>Last observed change: '+esc(bankTime(feed.lastChanged))+'</small></div>'+ac.map(a=>{const role=bankRole(a);return '<div class="bank-settings-pocket"><div><b>'+esc(a.name)+'</b><small class="se-muted">'+esc(SecondEraBank.roles[role]||'Needs account assignment')+'</small></div><strong>'+esc(balanceText(a))+'</strong></div>'}).join('')+'<details class="finance-fold"><summary>Account assignments'+(ac.some(a=>!bankRole(a))?' · needs review':'')+'</summary>'+ac.map(a=>'<label class="b2-row"><span>'+esc(a.name)+'</span><select class="se-input" data-pocket-role="'+esc(a.id)+'">'+[['','Automatic'],...Object.entries(SecondEraBank.roles)].map(([v,label])=>'<option value="'+v+'" '+((feed.mapping?.[a.id]||'')===v?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>').join('')+'</details>':'<p class="se-muted">No bank data retrieved yet.</p>';
+}
+async function syncFound(auto=false){
+ const epoch=cloud.epoch;
+ if(foundBusy||!cloud.ready||testMode||cloud.saving||cloud.uncertain||cloud.conflict||(auto&&(!bankAccounts().length||editorOpen()||document.hidden)))return;
+ foundBusy=true;foundEpoch=epoch;foundAttempt=Date.now();foundNotice='Checking for bank updates…';renderFoundSettings();
+ try{const x=await integrationRequest('plaid-cloud-sync',{auto:!!auto});if(!currentEpoch(epoch))return;foundNotice=x.warning||(x.checked?'Bank checked · data is as last supplied by Plaid.':'Bank checked recently · automatic sync enabled.');await refreshRemote(true);if(currentEpoch(epoch)&&!auto)toast(foundNotice)}
+ catch(e){if(currentEpoch(epoch)){foundNotice=e.message;if(!auto)toast(e.message)}}
+ finally{if(foundEpoch===epoch){foundBusy=false;if(currentEpoch(epoch))renderFoundSettings()}}
+}
+function autoFoundCheck(force=false){if(force||Date.now()-foundAttempt>=5*60000)syncFound(true)}
+
 function payoutMatch(id){
  const t=state.bankFeed.transactions.find(t=>t.id===id);if(!t||t.pending||t.amount>=0||t.matchedOrderId)return;
  const orders=activeOrders().filter(o=>!o.paidOut&&o.net>0&&o.net<=-t.amount+.01);
- dialog('Match deposit '+money(-t.amount),'<p class="se-muted">Select the order(s) this posted deposit settles. Combined net must equal the actual deposit.</p>'+orders.map(o=>'<label class="b2-row"><span>'+esc(o.model)+' · '+money(o.net)+'</span><input type="checkbox" data-payout-select="'+esc(o.id)+'"></label>').join('')+btn('Confirm selected payouts','data-confirm-payout'),async(e,el)=>{if(!e.target.closest('[data-confirm-payout]'))return;const ids=[...el.querySelectorAll('[data-payout-select]:checked')].map(x=>x.dataset.payoutSelect),chosen=orders.filter(o=>ids.includes(o.id)&&!o.paidOut);if(!chosen.length||Math.abs(sum(chosen,o=>o.net)+t.amount)>=.01||t.matchedOrderId){toast('Selected net amounts must equal the deposit.');return}for(const o of chosen){o.paidOut=true;o.receivedDate=t.date;o.bankTransactionId=t.id;state.ledger.unshift({id:uid(),kind:'payout',label:'Found payout: '+o.model,orderId:o.id,amount:o.net,date:t.date,matchedBankId:t.id})}t.matchedOrderId=chosen.map(o=>o.id).join(',');t.classification='payout';await commit2('Payouts matched',el)});
+ dialog('Match deposit '+money(-t.amount),'<p class="se-muted">Select the order(s) this posted deposit settles. Combined net must equal the actual deposit.</p>'+orders.map(o=>'<label class="b2-row"><span>'+esc(o.model)+' · '+money(o.net)+'</span><input type="checkbox" data-payout-select="'+esc(o.id)+'"></label>').join('')+btn('Confirm selected payouts','data-confirm-payout'),async(e,el)=>{if(!e.target.closest('[data-confirm-payout]'))return;const ids=[...el.querySelectorAll('[data-payout-select]:checked')].map(x=>x.dataset.payoutSelect),chosen=orders.filter(o=>ids.includes(o.id)&&!o.paidOut);if(!chosen.length||chosen.reduce((a,o)=>a+Math.round(o.net*100),0)!==-Math.round(t.amount*100)||t.matchedOrderId){toast('Selected net amounts must equal the deposit.');return}for(const o of chosen){o.paidOut=true;o.inTransit=false;o.receivedDate=t.date;o.bankTransactionId=t.id;state.ledger.unshift({id:uid(),kind:'payout',label:'Found payout: '+o.model,orderId:o.id,amount:o.net,date:t.date,matchedBankId:t.id})}t.matchedOrderId=chosen.map(o=>o.id).join(',');t.classification='payout';await commit2('Payouts matched',el)});
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
@@ -213,7 +232,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('clearSearch').onclick=()=>{$('invSearch').value='';invFilter='All';renderAll()};
  $('partsOpen').onclick=partsDialog;
  $('ovAccountsBtn').addEventListener('click',e=>{e.stopImmediatePropagation();partsDialog()},true);
- $('foundConnect').onclick=connectFound;$('foundSync').onclick=syncFound;setInterval(()=>{if(cloud.ready&&!cloud.saving&&!cloud.checking&&!cloud.uncertain&&!editorOpen()&&bankAccounts().length&&Date.now()-Date.parse(state.bankFeed.updated||0)>30*60*1000)syncFound()},5*60*1000);
+ $('foundConnect').onclick=connectFound;$('foundSync').onclick=()=>syncFound(false);setInterval(()=>autoFoundCheck(),5*60000);
+ window.addEventListener('focus',()=>autoFoundCheck());document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoFoundCheck()});
+ $('providerList').addEventListener('change',async e=>{const id=e.target.dataset.pocketRole;if(!id||cloud.saving||!cloud.ready)return;state.bankFeed.mapping=state.bankFeed.mapping||{};if(e.target.value)state.bankFeed.mapping[id]=e.target.value;else delete state.bankFeed.mapping[id];await commit2('Account assignment updated')});
  const settings=document.createElement('div');settings.className='se-card b2-section';settings.innerHTML='<h3>Business preferences</h3><div class="b2-grid"><label class="text-xs">Home run purchase cap ($)<input id="buyHome" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="50"></label><label class="text-xs">Standard purchase cap ($)<input id="buyStandard" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="15"></label><label class="text-xs">Timing average tolerance (s/day)<input id="timingTolerance" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="30"></label><label class="text-xs">Timing maximum spread (s/day)<input id="timingSpread" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="60"></label></div><div class="b2-pills">'+btn('Save purchase targets','id="saveTargets"')+btn('Enter isolated test mode','id="testModeBtn"')+'</div><p class="se-muted text-xs">Test mode uses a temporary copy in memory, never saves to Supabase or calls external services. Exit discards all test changes.</p>';document.querySelector('#tab-accounts').append(settings);
  $('saveTargets').onclick=async()=>{const a=Number($('buyHome').value),b=Number($('buyStandard').value);if(!Number.isFinite(a)||a<0||!Number.isFinite(b)||b<0)return;const tolerance=Number($('timingTolerance').value),spreadLimit=Number($('timingSpread').value);if(!Number.isFinite(tolerance)||tolerance<0||!Number.isFinite(spreadLimit)||spreadLimit<0)return;state.settings={...state.settings,homeRunBuy:a,standardBuy:b,tolerance,spreadLimit};await commit2('Targets saved')};
  $('testModeBtn').onclick=()=>{if(cloud.saving||cloud.uncertain||cloud.checking||cloud.draftTimer||originalEditorOpen())return;if(!testMode){if(!confirm('Use an isolated in-memory copy? This will not change real inventory.'))return;testBase=clone(state);testMode=true;$('testModeBtn').textContent='Exit test mode';$('cloudBadge').textContent='TEST MODE · NOT SAVING';document.body.style.borderTop='4px solid #d49d42';}else{testMode=false;state=testBase;testBase=null;$('testModeBtn').textContent='Enter isolated test mode';document.body.style.borderTop='';renderAll();refreshRemote(true);}toast(testMode?'Test mode on':'Test data discarded')};
@@ -252,35 +273,10 @@ async function loadFlowPhotos(key,files){
 
 let oauthResumed=false;
 const openWorkspace2=openWorkspace;
-openWorkspace=async function(session){await openWorkspace2(session);if(cloud.ready&&!oauthResumed&&new URLSearchParams(location.search).has('oauth_state_id')){oauthResumed=true;const token=sessionStorage.getItem('se_plaid_link');if(token)try{await openPlaid(token,location.href)}catch(e){toast(e.message)}else toast('Resume bank connection from Accounts.');}};
+openWorkspace=async function(session){const before=cloud.epoch;await openWorkspace2(session);if(cloud.ready&&cloud.epoch!==before){foundBusy=false;foundNotice='';foundAttempt=0;autoFoundCheck(true)}if(cloud.ready&&!oauthResumed&&new URLSearchParams(location.search).has('oauth_state_id')){oauthResumed=true;const token=sessionStorage.getItem('se_plaid_link');if(token)try{await openPlaid(token,location.href)}catch(e){toast(e.message)}else toast('Resume bank connection from Accounts.');}};
 
 // Conservative exception-based reconciliation: no bank writes.
-function autoFileBank(){
- const feed=state.bankFeed, tx=feed?.transactions||[];
- const open=t=>!t.pending&&!t.manualClassification&&(!t.classification||t.classification==='unreviewed')&&!t.matchedOrderId&&!t.matchedLedgerId&&!t.matchedWatchId&&!t.matchedPartId;
- const cents=n=>Math.round(Number(n)*100);
- const near=(a,b)=>a&&b&&Math.abs(Date.parse(a)-Date.parse(b))<=7*86400000;
- const channel=n=>/facebook|meta platforms/i.test(n)?'Facebook Marketplace':/ebay/i.test(n)?'eBay':/vinted/i.test(n)?'Vinted':/whatnot/i.test(n)?'Whatnot':'';
- for(const t of tx){
-  if(!open(t))continue;
-  const n=t.name||'', amount=cents(t.amount);
-  const peers=tx.filter(u=>u.id!==t.id&&!u.pending&&u.accountId!==t.accountId&&cents(u.amount)===-amount&&u.date===t.date&&u.name===t.name);
-  if(/\b(?:primary|restoration cost|pocket)\b.*\bto\b/i.test(n)&&(peers.length===1||(/^(?:primary|restoration cost|profit|taxes|business expenses|expense pocket)\s+to\s+(?:primary|restoration cost|profit|taxes|business expenses|expense pocket)$/i.test(n.trim())))){t.classification='transfer';continue}
-  const platform=channel(n);
-  if(amount<0&&platform){
-   const matches=activeOrders().filter(o=>!o.paidOut&&String(o.platform||'').toLowerCase()===platform.toLowerCase()&&cents(o.net)===-amount&&o.saleDate<=t.date);
-   const competing=tx.filter(u=>u.id!==t.id&&open(u)&&channel(u.name||'')===platform&&cents(u.amount)===amount);
-   if(matches.length===1&&!competing.length){const o=matches[0];o.paidOut=true;o.inTransit=false;o.receivedDate=t.date;o.bankTransactionId=t.id;t.matchedOrderId=o.id;t.classification='payout';state.ledger.unshift({id:uid(),kind:'payout',label:'Found payout: '+o.model,orderId:o.id,amount:o.net,date:t.date,matchedBankId:t.id});}
-   continue;
-  }
-  if(amount<=0||/transfer|payment|refund|cash|deposit/i.test(n))continue;
-  const ls=state.ledger.filter(l=>isExpense(l)&&!l.matchedBankId&&cents(l.amount)===-amount&&near(l.date,t.date));
-  const ws=state.watches.filter(w=>!w.bankPurchaseId&&cents(w.buyCost)===amount&&near(w.purchaseDate,t.date));
-  const ps=state.parts.filter(p=>!p.bankPurchaseId&&!p.voided&&!p.lotId&&!p.donorId&&cents(p.originalCost??p.unitCost*(p.originalQuantity||p.quantity))===amount&&near(p.purchaseDate||p.date,t.date));
-  if(ls.length+ws.length+ps.length||platform)continue; // ambiguous or inventory-related: retain for review
-  if(feed.mapping?.[t.accountId]==='expenses'&&/^(GENERAL_MERCHANDISE|GENERAL_SERVICES|TRANSPORTATION|RENT_AND_UTILITIES|HOME_IMPROVEMENT|ENTERTAINMENT)/.test(t.category||'')&&!/amazon|walmart|etsy|mercari|watch|jewel/i.test(n))t.classification='overhead';
- }
-}
+function autoFileBank(){SecondEraBank.autoFile(state,uid)}
 
 // Beta 5 · viewing a condition is deliberately independent of asking price and projections.
 const marketConditions=['Non-running / Parts','Running / As-is','Cleaned / Unserviced','Cleaned & Serviced','Excellent / Near Mint'];
