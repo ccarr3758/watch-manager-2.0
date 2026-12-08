@@ -7,6 +7,6 @@ module.exports=async(req,res)=>{
  try{
   const query=new URL(req.url,'https://localhost').searchParams;
   await nativeFound.callback(config(),query);target.searchParams.set('found_native','connected');
- }catch{target.searchParams.set('found_native','failed')}
+ }catch(e){console.warn('[found-direct]',JSON.stringify({stage:'OAuth callback',status:Number.isInteger(e.status)?e.status:500}));target.searchParams.set('found_native','failed')}
  res.setHeader('Location',target.href);return res.status(303).end();
 };

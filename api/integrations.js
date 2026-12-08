@@ -7,9 +7,28 @@ const config=()=>{
  if(!url||!anon||!owner)throw fail(503,'Integration server is not configured. Set Supabase URL, publishable key and owner email in Vercel.');
  return {url:url.replace(/\/$/,''),anon,owner:owner.toLowerCase()};
 };
+// Only fixed labels and recognized error codes leave the server. Never log raw
+// provider bodies, request URLs, headers, token values or financial data.
+const safeDbCodes=new Set(['PGRST205','PGRST204','PGRST202','PGRST106','PGRST301','PGRST302','PGRST303','42P01','42703','42501','23503','23505','23502','22P02','57014']);
 async function request(url,options){
- const r=await fetch(url,options);let j;try{j=await r.json()}catch{j={}}
- if(!r.ok)throw fail(502,'Provider request failed'+(j.error_code?' ('+String(j.error_code).replace(/[^A-Z0-9_]/g,'')+')':'')+'. Check configuration and provider permissions.');
+ const path=new URL(url).pathname;
+ const native=path==='/rest/v1/second_era_found_native',workspace=path==='/rest/v1/second_era_workspaces';
+ const method=options?.method||'GET';
+ const label=native?'Found connection storage':workspace?'Workspace storage':'Provider';
+ let r;try{r=await fetch(url,options)}catch(e){
+  if(native){console.warn('[found-direct]',JSON.stringify({stage:label,method,status:'network'}));throw fail(502,label+' unreachable. Check Supabase connectivity.')}
+  throw e;
+ }
+ let j;try{j=await r.json()}catch{j={}}
+ if(!r.ok){
+  if(native){
+   const code=safeDbCodes.has(j.code)?j.code:'UNKNOWN';
+   console.warn('[found-direct]',JSON.stringify({stage:label,method,status:r.status,code}));
+   const hint=['PGRST205','PGRST204','42P01','42703'].includes(code)?'Run beta6_2_found_repair.sql in your existing Supabase SQL Editor, wait for the schema cache to reload, and retry.':code==='42501'||r.status===401||r.status===403?'Run the repair SQL and verify the existing server-only SUPABASE_SERVICE_ROLE_KEY belongs to this Supabase project.':code==='23503'?'The signed-in user is missing from this Supabase project. Verify Vercel and the app use the same project.':'Check the Supabase API logs for this table and retry.';
+   throw fail(502,label+' '+method+' failed (HTTP '+r.status+' · '+code+'). '+hint);
+  }
+  throw fail(502,'Provider request failed'+(j.error_code?' ('+String(j.error_code).replace(/[^A-Z0-9_]/g,'')+')':'')+'. Check configuration and provider permissions.');
+ }
  return j;
 }
 async function authenticated(req,c){
