@@ -30,6 +30,11 @@
   const total=rows=>rows.reduce((n,a)=>n+cents(value(a)??0),0)/100;
   return {source:direct?'direct':accounts.length?'plaid':'manual',checked:direct?s.nativeFound.checked:feed.updated,accounts,usable,tax,total:accounts.length?total(usable):s.bankBalance,taxTotal:total(tax)};
  }
+ function financialBaseline(s,now=new Date().toISOString()){
+  const view=cashView(s);if(view.source!=='direct'||!Number.isFinite(view.total))throw Error('Refresh direct Found balances first.');
+  return {at:now,date:now.slice(0,10),openingBalance:view.total,orders:s.orders.map(o=>o.id),ledger:s.ledger.map(l=>l.id),bank:(s.bankFeed?.transactions||[]).map(t=>t.id)};
+ }
+ function afterBaseline(s,kind,row,date){const b=s.financialBaseline;if(!b)return true;return !!date&&date.slice(0,10)>=b.date&&!(b[kind]||[]).includes(row.id);}
  // Read-only expense leads until stable provider IDs and cross-provider matching are verified.
  function nativeExpenseLeads(snapshot){
   return (snapshot?.transactions||[]).flatMap(t=>{
@@ -124,5 +129,5 @@
   if(x.webhookUrl!==undefined)s.bankFeed.webhookUrl=x.webhookUrl;
   autoFile(s,uid);return s;
  }
- return {role,roles,candidates,autoFile,merge,cashView,nativeAccounts,nativeExpenseLeads,taxPocket};
+ return {role,roles,candidates,autoFile,merge,cashView,nativeAccounts,nativeExpenseLeads,taxPocket,financialBaseline,afterBaseline};
 });
