@@ -505,6 +505,10 @@
         <div class="se-subcard p-3 rounded-xl space-y-2">
           <div class="text-xs font-bold">Gemini Market Research</div>
           <p class="se-muted">Tests the same model, image input and Google Search used for valuations. Uses one research request; keep billing disabled.</p>
+          <p class="se-muted">Only models documented for free-tier API Search are selectable. A listed model may still be unavailable to your project.</p>
+          <label class="text-xs">Market model<select id="accMarketModel" class="se-input w-full"><option value="">Refresh available models first</option></select></label>
+          <button type="button" id="accMarketRefresh" class="se-action">Refresh available models</button>
+          <p id="accMarketSaved" class="text-xs se-muted"></p>
           <button type="button" id="accMarketTest" class="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test Market Research Connection</button>
           <p id="accMarketStatus" class="text-xs se-muted leading-relaxed" role="status" aria-live="polite">Not tested</p>
         </div>
@@ -1619,6 +1623,7 @@
       document.getElementById('accGeminiSave').addEventListener('click', () => {
         testGemini();
       });
+      document.getElementById('accMarketRefresh').addEventListener('click', refreshMarketModels);
       document.getElementById('accMarketTest').addEventListener('click', () => testMarketConnection());
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
         if(!cloud.ready)return;

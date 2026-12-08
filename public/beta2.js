@@ -114,7 +114,7 @@ function bankDetail(id,peerId){
  dialog(t.name,'<p class="se-muted">'+esc(t.date)+(t.pending?' · Pending':'')+'</p>'+controls(t)+(peer?controls(peer):''));
 }
 const originalRenderAll=renderAll;
-renderAll=function(){originalRenderAll();showOverview();renderOrders2();renderFinance2();$('accGeminiStatus').textContent=geminiStatus;if(bankAccounts().length){$('providerList').innerHTML='<div class="se-subcard b2-section"><b>Read-only bank data</b><div class="b2-row"><span>Available funds</span><strong>'+money(bankCash())+'</strong></div><small class="se-muted">Last read: '+esc(state.bankFeed.updated||'unknown')+' · '+bankAccounts().length+' accounts</small></div>'+bankAccounts().map(a=>'<div class="b2-row"><span>'+esc(a.name)+'</span>'+btn(state.bankFeed.mapping?.[a.id]==='expenses'?'Expense account ✓':'Mark as expenses','data-exp-account="'+esc(a.id)+'"')+'</div>').join('');}};
+renderAll=function(){originalRenderAll();showOverview();renderOrders2();renderFinance2();$('accGeminiStatus').textContent=geminiStatus;renderMarketSettings();if(bankAccounts().length){$('providerList').innerHTML='<div class="se-subcard b2-section"><b>Read-only bank data</b><div class="b2-row"><span>Available funds</span><strong>'+money(bankCash())+'</strong></div><small class="se-muted">Last read: '+esc(state.bankFeed.updated||'unknown')+' · '+bankAccounts().length+' accounts</small></div>'+bankAccounts().map(a=>'<div class="b2-row"><span>'+esc(a.name)+'</span>'+btn(state.bankFeed.mapping?.[a.id]==='expenses'?'Expense account ✓':'Mark as expenses','data-exp-account="'+esc(a.id)+'"')+'</div>').join('');}};
 const originalOpenDetail=openWatchDetail;
 openWatchDetail=function(id){originalOpenDetail(id);const w=state.watches.find(w=>w.id===id);if(!w)return;const stage=$('wmStage');stage.disabled=true;stage.title='Stage changes are driven by the workshop wizards';$('wmExtra').innerHTML='<div class="se-muted">Actual investment '+money(actualCost(w))+' · Estimated total '+money(estCost(w))+'</div>'+(w.stage==='Sold'?btn('Reverse sale','data-reverse="'+esc(activeOrders().find(o=>o.watchId===id)?.id||'')+'"'):btn('Record sale','data-watch-sale="'+esc(id)+'"'))+(w.listings?.length?'<details><summary>Marketplace listings ('+w.listings.length+')</summary>'+w.listings.map(l=>'<div class="b2-row"><span>'+esc(l.platform)+' · '+esc(l.status)+'</span><b>'+money(l.price)+'</b></div>').join('')+btn('Export listing CSV','data-export-listings="'+esc(w.id)+'"')+'</details>':'')+(w.category==='Parts / donor'&&!w.disassembled?btn('Break down donor','data-donor="'+esc(id)+'"'):'')+(w.timingHistory?.length?'<details><summary>Timing history ('+w.timingHistory.length+')</summary>'+w.timingHistory.map(t=>'<div class="b2-row"><span>'+esc((t.date||'').slice(0,10))+'</span><b>'+esc(t.mean===undefined?'Functional':signed(t.mean)+' s/day')+'</b></div>').join('')+'</details>':'');};
 const originalPhotoField=photoField;
@@ -153,16 +153,43 @@ async function integrationRequest(action,payload={}){
  const j=await r.json().catch(()=>({error:'Integration server is unavailable'}));if(!r.ok)throw Error(j.error||'Integration request failed');return j
 }
 async function testGemini(){geminiStatus='Testing…';$('accGeminiStatus').textContent=geminiStatus;try{await integrationRequest('gemini',{prompt:'Reply with OK only.'});geminiStatus='Connected · verified';toast('Gemini connection verified')}catch(e){geminiStatus='Not connected';toast(e.message)}$('accGeminiStatus').textContent=geminiStatus}
-async function testMarketConnection(){
- const button=$('accMarketTest'),status=$('accMarketStatus');
- if(button.disabled)return;
- button.disabled=true;status.textContent='Testing model, image and Google Search…';
+function renderMarketSettings(){
+ const saved=state.settings?.marketConnection;
+ $('accMarketSaved').textContent=saved?.model&&saved?.verification?'Saved verified model: '+saved.model:'No verified model saved.';
+}
+let marketSettingsBusy=false;
+async function refreshMarketModels(){
+ if(marketSettingsBusy)return;
+ const epoch=cloud.epoch,status=$('accMarketStatus'),select=$('accMarketModel');
+ marketSettingsBusy=true;$('accMarketRefresh').disabled=true;$('accMarketTest').disabled=true;status.textContent='Retrieving models from Google…';
  try{
-  const result=await integrationRequest('market-test');
-  if(result.connected!==true||result.grounded!==true)throw Error('Google Search grounding was not verified.');
-  status.textContent='Connected · Google Search verified ('+result.model+').';
- }catch(e){status.textContent=e.message||'Market research unavailable.'}
- finally{button.disabled=false}
+  const result=await integrationRequest('market-models');
+  if(!currentEpoch(epoch))return;
+  select.replaceChildren(new Option('Choose a model',''));
+  for(const m of result.models||[]){const option=new Option(m.id+(m.eligible?' · verify access':' · free Search not supported'),m.id);option.disabled=!m.eligible;select.add(option)}
+  const saved=state.settings?.marketConnection?.model;
+  if(result.models?.some(m=>m.id===saved&&m.eligible))select.value=saved;
+  status.textContent=result.models?.some(m=>m.eligible)?'Choose a model and test it before saving.':'No eligible free-tier Search models listed. Keep billing disabled; manual valuation remains available.';
+ }catch(e){if(currentEpoch(epoch))status.textContent=e.message}
+ finally{marketSettingsBusy=false;$('accMarketRefresh').disabled=false;$('accMarketTest').disabled=false}
+}
+async function testMarketConnection(){
+ const button=$('accMarketTest'),status=$('accMarketStatus'),select=$('accMarketModel'),model=select.value,epoch=cloud.epoch;
+ if(marketSettingsBusy||button.disabled)return;
+ if(!model){status.textContent='Refresh and select an eligible model first.';return}
+ if(!cloud.ready||cloud.saving||cloud.conflict||cloud.uncertain||testMode){status.textContent='Wait for cloud sync before testing and saving.';return}
+ marketSettingsBusy=true;button.disabled=true;select.disabled=true;$('accMarketRefresh').disabled=true;
+ status.textContent='Testing model, image and Google Search…';
+ try{
+  const result=await integrationRequest('market-test',{model});
+  if(!currentEpoch(epoch))return;
+  if(result.connected!==true||result.grounded!==true||result.model!==model||!result.verification)throw Error('Google Search grounding was not verified.');
+  if(cloud.saving||cloud.conflict||cloud.uncertain)throw Error('Cloud changed during test. Try again.');
+  state.settings=state.settings||{};state.settings.marketConnection={model,verification:result.verification,verifiedAt:new Date().toISOString()};
+  if(await saveState()){renderMarketSettings();status.textContent='Connected · Google Search verified and saved ('+model+').'}
+  else status.textContent='Connection verified but cloud save not confirmed. Retry after sync.';
+ }catch(e){if(currentEpoch(epoch))status.textContent=e.message||'Market research unavailable.'}
+ finally{marketSettingsBusy=false;button.disabled=false;select.disabled=false;$('accMarketRefresh').disabled=false}
 }
 async function generateListing(){if(flow.d.description.trim()&&flow.d.description!==flow.d.generatedCopy&&!confirm('Replace your edited description with a new AI draft?'))return;const serial=flow.serial,w=currentWatch(),d=flow.d;flowError('Generating from confirmed watch details and selected photo…');$('flowNext').disabled=true;try{
  const record={model:w.model,caliber:w.caliber,modelRef:w.modelRef,year:w.year,movement:w.movementType,disclosure:d.disclosure,confirmedTiming:w.timingApproved?w.avgRate:null,functional:w.functionalApproved||false,serviceNotes:w.notes||'',completedTasks:(w.tasks||[]).map((v,i)=>v==='Done'?taskNames[i]:null).filter(Boolean)};
@@ -325,7 +352,9 @@ async function researchWatch(){
  marketBusy=true;marketNotice='Searching for matching watches and all five condition tiers…';renderMarket(w);
  try{
   const record={model:w.model,reference:w.modelRef,caliber:w.caliber,year:w.year,category:w.category,exclude:(w.marketResearch?.comparables||[]).filter(c=>c.rejected).map(c=>c.title)};
-  const r=await integrationRequest('market-research',{record,image});
+  const connection=state.settings?.marketConnection;
+  if(!connection?.model||!connection?.verification)throw Error('Open Accounts → Gemini Market Research, refresh models and verify an eligible model first. Manual valuation remains available.');
+  const r=await integrationRequest('market-research',{record,image,model:connection.model,verification:connection.verification});
   if(!active())return;
   const current=detailRecord();if(!same(current,snapshot)||cloud.conflict||cloud.uncertain){marketNotice='Watch changed while researching. Reopen it and try again.';return}
   if(!Array.isArray(r.tiers)||r.tiers.length!==5||!r.tiers.every(validMarketTier)||!r.comparables?.length)throw Error('No source-backed valuation returned. No prices changed.');
