@@ -1,0 +1,22 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const js=fs.readFileSync(require('node:path').join(__dirname,'../public/beta2.js'),'utf8');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../public/index.html'),'utf8');
+const model='gemini-3-flash-preview',button={disabled:false},status={textContent:''},saved={textContent:''},refresh={disabled:false},select={value:'',disabled:false,options:[],replaceChildren(...items){this.options=items;this.value=''},add(o){this.options.push(o)}};
+const elements={accMarketTest:button,accMarketStatus:status,accMarketSaved:saved,accMarketModel:select,accMarketRefresh:refresh};
+const state={settings:{}},cloud={epoch:1,ready:true};
+let writes=0;
+const ctx=vm.createContext({$:id=>elements[id],state,cloud,testMode:false,currentEpoch:e=>e===cloud.epoch,Option:class{constructor(text,value){this.text=text;this.value=value}},saveState:async()=>{writes++;return true},integrationRequest:async(action)=>{assert.equal(action,'market-models');return {models:[{id:model},{id:'gemini-flash-latest'}]}}});
+vm.runInContext(js.slice(js.indexOf('function renderMarketSettings(){'),js.indexOf('async function generateListing()')),ctx);
+(async()=>{
+ assert(html.includes('id="accMarketTest"'));assert(html.includes("getElementById('accMarketTest').addEventListener('click', () => testMarketConnection())"));
+ state.settings.marketConnection={model,verification:'old-proof'};ctx.renderMarketSettings();assert.match(saved.textContent,/retest required/);delete state.settings.marketConnection;
+ await ctx.refreshMarketModels();assert.notEqual(select.options[2].disabled,true);assert.equal(select.value,'');
+ select.value=model;
+ ctx.integrationRequest=async()=>{throw Error('Gemini quota unavailable (Google HTTP 429)')};
+ await ctx.testMarketConnection();assert.match(status.textContent,/429/);assert.equal(button.disabled,false);assert.equal(writes,0);
+ ctx.integrationRequest=async(action,p)=>{assert.equal(action,'market-test');assert.equal(p.model,model);return {connected:true,lens:true,quota:{remaining:100,limit:250},model,verificationVersion:3,checks:{text:'passed',image:'passed',search:'passed'},verification:'test-proof'}};
+ await ctx.testMarketConnection();assert.match(status.textContent,/Lens account verified/);assert.equal(state.settings.marketConnection.model,model);assert.equal(writes,1);assert.equal(state.settings.marketConnection.verificationVersion,3);
+ ctx.renderMarketSettings();assert.match(saved.textContent,/Saved verified model/);
+ ctx.integrationRequest=async()=>({connected:true,lens:false});await ctx.testMarketConnection();assert.match(status.textContent,/not verified/);assert.equal(writes,1);assert.equal(state.settings.marketConnection.verification,'test-proof');
+ console.log('PASS: discovery, new model and alias choices, verified cloud persistence, failed test preserves selection and retry');
+})().catch(e=>{console.error(e);process.exitCode=1});
