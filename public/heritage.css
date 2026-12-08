@@ -200,3 +200,12 @@ body:not(.light-mode) .watch-hero{background:#171815}
 #watchModal[role=dialog] .watch-detail-shell>.watch-photo-panel{grid-column:1!important;grid-row:2!important;height:100%;align-self:stretch}
 #watchModal[role=dialog] .watch-detail-shell>.watch-info-panel{grid-column:2!important;grid-row:2!important;height:100%;align-self:stretch}
 }
+
+/* Beta 5.1: native finger-tracking carousel with momentum and snap points. */
+.watch-photo-track{display:flex!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;scroll-behavior:auto}
+.watch-photo-track::-webkit-scrollbar{display:none}
+.watch-slide{flex:0 0 100%;min-width:0;width:100%;height:100%;padding:0;border:0;scroll-snap-align:start;scroll-snap-stop:always;display:block;background:transparent;user-select:none;-webkit-user-select:none}
+.watch-slide img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#wmViewerTrack{height:100%;width:100%;background:#111}
+#wmViewerTrack[hidden],#wmZoomImage[hidden]{display:none!important}
+.watch-viewer-nav{display:flex;align-items:center;justify-content:space-between;padding:0 12px 8px;gap:8px;font-size:12px}

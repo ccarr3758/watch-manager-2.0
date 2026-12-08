@@ -622,7 +622,7 @@
   </div>
   <div id="wmLightbox" class="watch-lightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged watch photograph">
     <div class="watch-lightbox-controls"><button id="wmZoomMinus" class="se-action">− Zoom</button><button id="wmZoomPlus" class="se-action">+ Zoom</button><button id="wmLightboxClose" class="se-action">Close ×</button></div>
-    <div id="wmZoomScroll"><img id="wmZoomImage" alt="Watch photograph" /></div>
+    <div class="watch-viewer-nav"><button id="wmViewerPrev" class="se-action" aria-label="Previous photograph">←</button><span id="wmViewerCount" aria-live="polite"></span><button id="wmViewerNext" class="se-action" aria-label="Next photograph">→</button></div><div id="wmZoomScroll"><div id="wmViewerTrack" class="watch-photo-track" aria-label="Full-screen watch photographs"></div><img id="wmZoomImage" alt="Watch photograph" hidden /></div>
   </div>
 
   <!-- PHOTO SHARPEN STUDIO -->
@@ -896,7 +896,7 @@
       Object.assign(cloud,{user:null,ready:false,loading:false,saving:false,revision:null,base:null,pending:null,checking:false,realtime:false,conflict:false,uncertain:null,draft:null,draftError:false});
       state=freshWorkspace();flow=null;flowSerial++;wmPhotos={};wmChecks=[];studioImg=null;studioKey='';
       if($('studioCanvas')){$('studioCanvas').width=1;$('studioCanvas').height=1;}
-      $('flowModal').hidden=true;$('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');$('wmLightbox').hidden=true;$('wmZoomImage').removeAttribute('src');$('wmGallery').innerHTML='';$('wmMarket').innerHTML='';document.body.style.overflow='';
+      $('flowModal').hidden=true;$('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');$('wmLightbox').hidden=true;$('wmZoomImage').removeAttribute('src');$('wmViewerTrack').innerHTML='';$('wmGallery').innerHTML='';$('wmMarket').innerHTML='';document.body.style.overflow='';
       if(showLogin){gateMode('login','Sign in to your Second Era account.');syncStatus('Sign in required');renderAll();$('flowBody').innerHTML='';$('wmPhotos').innerHTML='';$('wmModel').value='';$('wmId').value='';}
     }
     async function startCloud(){
