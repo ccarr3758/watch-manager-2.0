@@ -1239,6 +1239,9 @@
     function timingStats(){
       const v=flow.d.rates.map(Number);return {mean:v.reduce((a,b)=>a+b,0)/v.length,spread:Math.max(...v)-Math.min(...v),min:Math.min(...v),max:Math.max(...v)};
     }
+    function pinLeverTiming(){return /pin-lever/i.test(flow.d.movementType);}
+    function timingWithinTargets(){const t=timingStats();return pinLeverTiming()?Math.abs(t.mean)<30:Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');}
+    function removePhotoAt(photos,key,index){const list=[photos[key],...(photos['extra_'+key]||[])].filter(Boolean);if(index<0||index>=list.length)return false;list.splice(index,1);photos[key]=list.shift()||'';photos['extra_'+key]=list;return true;}
     function readiness(w){
       const d=flow.d, items=[
         [!!(w.timingApproved||w.functionalApproved),'Approved timing or functional test'],
@@ -1333,11 +1336,11 @@
         add('result','Review',d.movementType==='Quartz'?'Review the functional check':'Here are your six-position results','Decide whether to approve the watch or adjust and retest.',()=>{
           let h='';
           if(d.movementType==='Quartz'){const ok=d.quartzRunning&&d.quartzSet&&d.quartzObserved&&d.observation.trim();h=panel('Functional results',summary([['Runs reliably',d.quartzRunning?'Yes':'No'],['Sets correctly',d.quartzSet?'Yes':'No'],['Reference check',d.quartzObserved?'Yes':'No']]))+choice('decision',ok?[['Approve','Approve test'],['Needs adjustment / retest','Retest']]:[['Needs adjustment / retest','Save for retest','One or more required checks are incomplete.']]);}
-          else{const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');h='<div class="guide-result"><span>AVERAGE RATE</span><strong>'+signed(t.mean)+' <small>s/day</small></strong><div>'+t.spread.toFixed(1)+' s/day positional spread</div></div>'+panel('Recorded positions',summary(positions.map((p,i)=>[p,signed(Number(d.rates[i]))+' s/day'])))+'<details class="guide-details"><summary>Workshop review targets</summary>'+grid(numberField('Maximum |average| s/day','tolerance'),numberField('Maximum spread s/day','spreadLimit'))+'</details><div id="timingReview" class="guide-callout '+(pass?'pass':'')+'">'+(pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.')+'</div>'+choice('decision',[['Approve','Approve timing','Save the six-position record.'],['Needs adjustment / retest','Adjust and retest','Keep the watch on the bench.']]);}
+          else{const t=timingStats(),pass=timingWithinTargets();h='<div class="guide-result"><span>AVERAGE RATE</span><strong>'+signed(t.mean)+' <small>s/day</small></strong><div>'+t.spread.toFixed(1)+' s/day positional spread</div></div>'+panel('Recorded positions',summary(positions.map((p,i)=>[p,signed(Number(d.rates[i]))+' s/day'])))+'<details class="guide-details"><summary>Workshop review targets</summary>'+(pinLeverTiming()?'<p>Absolute six-position average under 30 s/day. Positional spread is informational only.</p>':grid(numberField('Maximum |average| s/day','tolerance'),numberField('Maximum spread s/day','spreadLimit')))+'</details><div id="timingReview" class="guide-callout '+(pass?'pass':'')+'">'+(pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.')+'</div>'+choice('decision',[['Approve','Approve timing','Save the six-position record.'],['Needs adjustment / retest','Adjust and retest','Keep the watch on the bench.']]);}
           return h;
         },()=>d.decision?'':'Choose a result.',{choice:true});
-        if(d.decision==='Needs adjustment / retest'||(d.decision==='Approve'&&d.movementType!=='Quartz'&&(Math.abs(timingStats().mean)>n('tolerance')||timingStats().spread>n('spreadLimit'))))add('test-notes','Review','What is the next action?','If approving outside your own targets, document why. Otherwise add an adjustment note.',()=>field('Test notes','testNotes','textarea'),()=>d.decision==='Approve'&&!d.testNotes.trim()?'Document the reason for approving outside the targets.':'');
-        add('save-test','Finish','Save this test result?','The readings and decision will be recorded in the watch history.',()=>panel('Outcome',summary([['Movement',d.movementType],['Decision',d.decision||'Not selected'],['Next stage',d.decision==='Approve'?'Testing complete; prepare listing':'Bench / retest']])) ,()=>d.decision==='Approve'&&d.movementType==='Quartz'&&(!d.quartzRunning||!d.quartzSet||!d.quartzObserved||!d.observation.trim())?'Complete and document all quartz checks before approving.':d.movementType!=='Quartz'&&(!validNum('tolerance',{required:true})||!validNum('spreadLimit',{required:true})||d.rates.some(v=>v===''||!Number.isFinite(Number(v))))?'Complete every position and valid targets.':'',{next:'Save test result'});
+        if(d.decision==='Needs adjustment / retest'||(d.decision==='Approve'&&d.movementType!=='Quartz'&&!timingWithinTargets()))add('test-notes','Review','What is the next action?','If approving outside your own targets, document why. Otherwise add an adjustment note.',()=>field('Test notes','testNotes','textarea'),()=>d.decision==='Approve'&&!d.testNotes.trim()?'Document the reason for approving outside the targets.':'');
+        add('save-test','Finish','Save this test result?','The readings and decision will be recorded in the watch history.',()=>panel('Outcome',summary([['Movement',d.movementType],['Decision',d.decision||'Not selected'],['Next stage',d.decision==='Approve'?'Testing complete; prepare listing':'Bench / retest']])) ,()=>d.decision==='Approve'&&d.movementType==='Quartz'&&(!d.quartzRunning||!d.quartzSet||!d.quartzObserved||!d.observation.trim())?'Complete and document all quartz checks before approving.':d.movementType!=='Quartz'&&((!pinLeverTiming()&&(!validNum('tolerance',{required:true})||!validNum('spreadLimit',{required:true})))||d.rates.some(v=>v===''||!Number.isFinite(Number(v))))?'Complete every position and valid targets.':'',{next:'Save test result'});
       }
       if(kind==='listing'&&w){
         if(!(w.timingApproved||w.functionalApproved))add('gate','Readiness','This watch has not passed testing yet.','Choose whether to run the appropriate test or create a draft without marking it listed.',()=>'<div class="guide-options"><button class="guide-option" data-action="jump-timing"><span class="guide-dot">→</span><span><strong>Run the test now</strong><small>Opens the timegraph or quartz wizard for this watch.</small></span><span class="guide-arrow">›</span></button></div>'+choice('draftOnly',[['true','Create a listing draft only','Save copy and photos; keep the current inventory stage.']]),answers('draftOnly'),{choice:true});
@@ -1380,7 +1383,7 @@
         const d=flow.d,w=currentWatch();
         if(['restoration','timing','listing','sale'].includes(flow.kind)&&(!w||w.stage==='Sold'||w.disassembled)){flowError('This watch is no longer available.');return;}
         if(flow.kind==='sale'&&(!validNum('gross',{required:true,min:.01})||n('fees')+n('shipping')+n('other')>n('gross')||!d.date)){flowError('Review the transaction amounts and date.');return;}
-        if(flow.kind==='timing'&&d.decision==='Approve'&&d.movementType!=='Quartz'&&(Math.abs(timingStats().mean)>n('tolerance')||timingStats().spread>n('spreadLimit'))&&!d.testNotes.trim()){flowError('Document the exception before approving.');return;}
+        if(flow.kind==='timing'&&d.decision==='Approve'&&d.movementType!=='Quartz'&&!timingWithinTargets()&&!d.testNotes.trim()){flowError('Document the exception before approving.');return;}
         await finishFlow();return;
       }
       flow.step++;persistDraft();renderFlow();
@@ -1428,7 +1431,7 @@
         const approved=d.decision==='Approve',quartz=d.movementType==='Quartz';
         w.movementType=d.movementType;w.timingApproved=approved&&!quartz;w.functionalApproved=approved&&quartz;
         w.avgRate=quartz?null:Math.round(timingStats().mean*10)/10;
-        const record={date:new Date().toISOString(),movementType:d.movementType,approved,notes:d.testNotes,...(quartz?{running:d.quartzRunning,setting:d.quartzSet,observed:d.quartzObserved,observation:d.observation}:{positions:Object.fromEntries(positions.map((p,i)=>[p,Number(d.rates[i])])),...timingStats(),tolerance:n('tolerance'),spreadLimit:n('spreadLimit')})};
+        const record={date:new Date().toISOString(),movementType:d.movementType,approved,notes:d.testNotes,...(quartz?{running:d.quartzRunning,setting:d.quartzSet,observed:d.quartzObserved,observation:d.observation}:{positions:Object.fromEntries(positions.map((p,i)=>[p,Number(d.rates[i])])),...timingStats(),tolerance:pinLeverTiming()?30:n('tolerance'),spreadLimit:pinLeverTiming()?null:n('spreadLimit'),spreadAdvisory:pinLeverTiming()})};
         w.timingHistory=[record,...(w.timingHistory||[])];w.checklist=w.checklist||Array(8).fill(false);w.checklist[6]=approved;if(w.tasks)w.tasks[6]=approved?'Done':'Pending';
         if(w.stage!=='Listed'||!approved)w.stage=approved?'Testing':'Bench';msg=approved?'Test approved':'Test saved for retest';
       }else if(kind==='listing'){
@@ -1474,7 +1477,7 @@
         if(t.dataset.rate!==undefined){flow.d.rates[Number(t.dataset.rate)]=t.value;flow.dirty=true;}
         if(t.dataset.task!==undefined){flow.d.tasks[Number(t.dataset.task)]=t.value;flow.dirty=true;}
         if(!flow.loadingPhoto)flowError('');
-        if($('timingReview')&&flow.kind==='timing'&&flow.d.rates.every(v=>v!=='')){const t=timingStats(),pass=Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');$('timingReview').textContent=pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.';$('timingReview').classList.toggle('pass',pass);}
+        if($('timingReview')&&flow.kind==='timing'&&flow.d.rates.every(v=>v!=='')){const t=timingStats(),pass=timingWithinTargets();$('timingReview').textContent=pass?'Within your selected workshop targets.':'Outside your review targets. Adjustment is recommended; explain any exception.';$('timingReview').classList.toggle('pass',pass);}
       });
       $('flowBody').addEventListener('change',e=>{
         if(!flow||cloud.saving)return;const t=e.target;
@@ -1512,6 +1515,7 @@
 
         if(flowNames[a]){openFlow(a);return;}
         if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){clearDraft();openFlow('intake');}return;}
+        if(a.startsWith('remove-one-')){const [, ,key,index]=a.split('-');if(confirm('Remove this photo from the watch?')&&removePhotoAt(flow.d.photos,key,Number(index))){flow.dirty=true;persistDraft();renderFlow();}return;}
         if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.d.photos['extra_'+a.slice(7)]=[];flow.dirty=true;persistDraft();renderFlow();return;}
         if(a==='identify'){
           if(!flow.d.photos.found){flowError('Add an as-found photo and configure Gemini in Accounts first.');return;}
@@ -1556,6 +1560,7 @@
         }
       });
       document.getElementById('wmPhotos').addEventListener('click', e => {
+        const remove=e.target.closest('[data-remove-finished]');if(remove){if(!cloud.saving&&confirm('Remove this finished photo from the watch?')&&removePhotoAt(wmPhotos,'finished',Number(remove.dataset.removeFinished)))renderWmPhotos();return;}
         const b = e.target.closest('.wm-sharp');
         if (!b) return;
         studioKey = b.dataset.sk;
