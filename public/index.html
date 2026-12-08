@@ -503,9 +503,9 @@
         </div>
 
         <div class="se-subcard p-3 rounded-xl space-y-2">
-          <div class="text-xs font-bold">Gemini Market Research</div>
-          <p class="se-muted">Tests the same model, image input and Google Search used for valuations. Uses one research request; keep billing disabled.</p>
-          <p class="se-muted">Only models documented for free-tier API Search are selectable. A listed model may still be unavailable to your project.</p>
+          <div class="text-xs font-bold">Google Lens Market Research</div>
+          <p class="se-muted">Uses SerpApi visual matches and Gemini image analysis without Google Search grounding. Set SERPAPI_API_KEY on Vercel.</p>
+          <p class="se-muted">Tests Gemini text and image recognition and checks your free SerpApi account quota. Keep Gemini billing disabled. Research sends a resized watch photo to SerpApi only when requested.</p>
           <label class="text-xs">Market model<select id="accMarketModel" class="se-input w-full"><option value="">Refresh available models first</option></select></label>
           <button type="button" id="accMarketRefresh" class="se-action">Refresh available models</button>
           <p id="accMarketSaved" class="text-xs se-muted"></p>

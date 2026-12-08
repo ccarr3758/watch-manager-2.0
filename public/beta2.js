@@ -155,7 +155,7 @@ async function integrationRequest(action,payload={}){
 async function testGemini(){geminiStatus='Testing…';$('accGeminiStatus').textContent=geminiStatus;try{await integrationRequest('gemini',{prompt:'Reply with OK only.'});geminiStatus='Connected · verified';toast('Gemini connection verified')}catch(e){geminiStatus='Not connected';toast(e.message)}$('accGeminiStatus').textContent=geminiStatus}
 function renderMarketSettings(){
  const saved=state.settings?.marketConnection;
- $('accMarketSaved').textContent=saved?.model&&saved?.verification?'Saved verified model: '+saved.model:'No verified model saved.';
+ $('accMarketSaved').textContent=saved?.model&&saved?.verification?(saved.verificationVersion===3?'Saved verified model: '+saved.model:'Previously saved model: '+saved.model+' · retest required'):'No verified model saved.';
 }
 let marketSettingsBusy=false;
 async function refreshMarketModels(){
@@ -166,27 +166,27 @@ async function refreshMarketModels(){
   const result=await integrationRequest('market-models');
   if(!currentEpoch(epoch))return;
   select.replaceChildren(new Option('Choose a model',''));
-  for(const m of result.models||[]){const option=new Option(m.id+(m.eligible?' · verify access':' · free Search not supported'),m.id);option.disabled=!m.eligible;select.add(option)}
+  for(const m of result.models||[])select.add(new Option(m.id+' · test access',m.id));
   const saved=state.settings?.marketConnection?.model;
-  if(result.models?.some(m=>m.id===saved&&m.eligible))select.value=saved;
-  status.textContent=result.models?.some(m=>m.eligible)?'Choose a model and test it before saving.':'No eligible free-tier Search models listed. Keep billing disabled; manual valuation remains available.';
+  if(result.models?.some(m=>m.id===saved))select.value=saved;
+  status.textContent=result.models?.length?'Choose a model to test. Listing does not prove free Gemini access.':'No Gemini generation models listed. Manual valuation remains available.';
  }catch(e){if(currentEpoch(epoch))status.textContent=e.message}
  finally{marketSettingsBusy=false;$('accMarketRefresh').disabled=false;$('accMarketTest').disabled=false}
 }
 async function testMarketConnection(){
  const button=$('accMarketTest'),status=$('accMarketStatus'),select=$('accMarketModel'),model=select.value,epoch=cloud.epoch;
  if(marketSettingsBusy||button.disabled)return;
- if(!model){status.textContent='Refresh and select an eligible model first.';return}
+ if(!model){status.textContent='Refresh and select a model first.';return}
  if(!cloud.ready||cloud.saving||cloud.conflict||cloud.uncertain||testMode){status.textContent='Wait for cloud sync before testing and saving.';return}
  marketSettingsBusy=true;button.disabled=true;select.disabled=true;$('accMarketRefresh').disabled=true;
- status.textContent='Testing model, image and Google Search…';
+ status.textContent='Testing Gemini text and image recognition, then checking free Lens quota…';
  try{
   const result=await integrationRequest('market-test',{model});
   if(!currentEpoch(epoch))return;
-  if(result.connected!==true||result.grounded!==true||result.model!==model||!result.verification)throw Error('Google Search grounding was not verified.');
+  if(result.connected!==true||result.lens!==true||result.model!==model||result.verificationVersion!==3||!result.verification||!['text','image'].every(k=>result.checks?.[k]==='passed'))throw Error('Gemini image access and Lens account were not verified.');
   if(cloud.saving||cloud.conflict||cloud.uncertain)throw Error('Cloud changed during test. Try again.');
-  state.settings=state.settings||{};state.settings.marketConnection={model,verification:result.verification,verifiedAt:new Date().toISOString()};
-  if(await saveState()){renderMarketSettings();status.textContent='Connected · Google Search verified and saved ('+model+').'}
+  state.settings=state.settings||{};state.settings.marketConnection={model,verification:result.verification,verificationVersion:3,verifiedAt:new Date().toISOString()};
+  if(await saveState()){renderMarketSettings();status.textContent='Text passed · Image passed · Lens account verified ('+result.quota.remaining+' / '+result.quota.limit+' searches left) · saved ('+model+').'}
   else status.textContent='Connection verified but cloud save not confirmed. Retry after sync.';
  }catch(e){if(currentEpoch(epoch))status.textContent=e.message||'Market research unavailable.'}
  finally{marketSettingsBusy=false;button.disabled=false;select.disabled=false;$('accMarketRefresh').disabled=false}
@@ -324,8 +324,8 @@ function safeMarketLink(url){try{const u=new URL(url);return u.protocol==='https
 function marketPriceHtml(w,t){return '<div class="market-condition"><small class="se-muted">Selected condition</small><strong>'+esc(marketConditions[marketTier])+'</strong><span class="market-range">'+money(t.low)+' – '+money(t.high)+'</span><small class="se-muted">Estimated market range</small></div><label for="marketSlider" class="sr-only">Valuation condition</label><input id="marketSlider" class="market-slider" type="range" min="0" max="4" step="1" value="'+marketTier+'" aria-valuetext="'+esc(marketConditions[marketTier])+'"><div class="market-labels">'+marketShort.map((n,i)=>'<button type="button" data-market-tier="'+i+'" aria-pressed="'+(i===marketTier)+'">'+n+'</button>').join('')+'</div><div class="market-prices">'+[['Suggested asking',t.ask],['Quick sale',t.quick]].map(([name,price],i)=>'<div><small class="se-muted">'+name+'</small><strong>'+money(price)+'</strong><small class="'+profitTone(projectedAt(w,price))+'">'+money(projectedAt(w,price))+' est. profit</small>'+((w.stage==='Sold'||w.disassembled)?'':btn('Use price','data-market-apply="'+(i?'quick':'ask')+'"'))+'</div>').join('')+'</div>'}
 function renderMarket(w){
  const r=w.marketResearch,valid=!!r&&!r.invalidated&&Array.isArray(r.tiers)&&r.tiers.length===5&&r.tiers.every(validMarketTier);
- const headline='<div class="market-head"><h4>Market research</h4>'+btn(marketBusy?'Researching…':valid?'Refresh':'Find comparables','data-market-research '+(marketBusy?'disabled':''))+'</div><div id="marketNotice" class="market-status se-muted" role="status">'+esc(marketNotice||'Photo-based AI research · on demand only')+'</div>';
- let html=headline+'<p class="se-muted">Prioritizes serviced watches. Estimates are not guaranteed sales. No change to your asking price unless you apply it.</p>';
+ const headline='<div class="market-head"><h4>Market research</h4>'+btn(marketBusy?'Researching…':valid?'Refresh':'Find comparables','data-market-research '+(marketBusy?'disabled':''))+'</div><div id="marketNotice" class="market-status se-muted" role="status">'+esc(marketNotice||'Google Lens photo matches · on demand only')+'</div>';
+ let html=headline+'<p class="se-muted">Listing-based estimates; condition and quick-sale adjustments are inferred. No change to your asking price unless you apply it.</p>';
  if(valid){
   const t=r.tiers[marketTier],serv=r.tiers[3],buyCap=w.category==='Home run (diver / telephone dial)'?(state.settings.homeRunBuy??50):(state.settings.standardBuy??15);
   const ceiling=Math.min(buyCap,Math.max(0,serv.ask*(1-(w.estimatedFeePct??15)/100)-(w.estimatedOutboundShipping||0)-Math.max(w.partsCost||0,w.estimatedPartsCost||0)-serv.ask*.5));
@@ -334,15 +334,24 @@ function renderMarket(w){
  if(r){
   html+='<p class="se-muted">Research date: '+esc((r.createdAt||'').slice(0,10))+' · Confidence: '+esc(r.confidence||'Low')+'</p><p>'+esc(r.summary||'')+'</p>';
   const comps=Array.isArray(r.comparables)?r.comparables:[];
-  for(const [label,status] of [['Sold evidence (check source)','sold'],['Active asking prices','active'],['Status unclear','unknown']]){
+  for(const [label,status] of [['Sold evidence (check source)','sold'],['Retrieved asking prices','active'],['Status unclear','unknown']]){
    const rows=comps.map((c,i)=>({c,i})).filter(({c})=>c.status===status);
-   if(rows.length)html+='<details class="watch-fold" '+(status==='sold'?'open':'')+'><summary>'+label+' ('+rows.length+')</summary>'+rows.map(({c,i})=>'<div class="market-comp"><div class="b2-row"><b>'+esc(c.title)+'</b><strong>'+money(c.price)+'</strong></div><p>'+esc(c.condition)+' · '+esc(c.marketplace)+'</p><p>'+esc(c.why)+'</p><div class="market-sources">'+(c.sources||[]).map(s=>{const link=safeMarketLink(s.url);return link?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title||'Source listing')+' ↗</a></p>':''}).join('')+'</div><p class="se-muted">'+(c.verified?'Manually confirmed sold':status==='sold'?'AI found sold evidence; not independently verified':status==='active'?'Asking price, not a completed sale':'Sale status unconfirmed')+'</p>'+(c.rejected?'<small>Rejected</small>':'<div class="b2-pills">'+(status==='sold'&&!c.verified?btn('Confirm sold after checking','data-market-verify="'+i+'"'):'')+btn('Reject match','data-market-reject="'+i+'"')+'</div>')+'</div>').join('')+'</details>';
+   if(rows.length)html+='<details class="watch-fold" '+(status==='active'?'open':'')+'><summary>'+label+' ('+rows.length+')</summary>'+rows.map(({c,i})=>'<div class="market-comp">'+(safeMarketLink(c.thumbnail)?'<img loading="lazy" referrerpolicy="no-referrer" style="width:90px;height:90px;object-fit:contain;border-radius:8px" src="'+esc(safeMarketLink(c.thumbnail))+'" alt="Comparable listing photo">':'')+'<div class="b2-row"><b>'+esc(c.title)+'</b><strong>'+money(c.price)+'</strong></div><p>'+esc(c.condition)+' · '+esc(c.marketplace)+'</p><p>'+esc(c.why)+'</p><div class="market-sources">'+(c.sources||[]).map(s=>{const link=safeMarketLink(s.url);return link?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title||'Source listing')+' ↗</a></p>':''}).join('')+'</div><p class="se-muted">'+(c.verified?'Manually confirmed sold':status==='sold'?'AI found sold evidence; not independently verified':status==='active'?'Retrieved asking price; availability unverified':'Sale status unconfirmed')+'</p>'+(c.rejected?'<small>Rejected</small>':'<div class="b2-pills">'+(status==='sold'&&!c.verified?btn('Confirm sold after checking','data-market-verify="'+i+'"'):'')+btn('Reject match','data-market-reject="'+i+'"')+'</div>')+'</div>').join('')+'</details>';
   }
   if(r.queries?.length)html+='<div class="market-sources"><p class="se-muted">Google Search suggestions</p>'+r.queries.map(q=>'<p><a href="https://www.google.com/search?q='+encodeURIComponent(q)+'" target="_blank" rel="noopener noreferrer">'+esc(q)+'</a></p>').join('')+'</div>';
  }
  html+='<div class="b2-pills">'+btn('Enter my own valuation','data-market-manual')+'</div>';
  if(w.marketHistory?.length)html+='<details class="watch-fold market-history"><summary>Research history ('+w.marketHistory.length+')</summary>'+w.marketHistory.map(v=>'<div class="market-comp"><b>'+esc((v.createdAt||'').slice(0,10))+'</b> · '+esc(v.confidence||'Low')+(v.invalidated?' · Rejected evidence':'')+(v.tiers?.every(validMarketTier)?v.tiers.map((t,i)=>'<div class="b2-row"><span>'+esc(marketConditions[i])+'</span><span>'+money(t.ask)+' / '+money(t.quick)+' quick</span></div>').join(''):'')+'</div>').join('')+'</details>';
  $('wmMarket').innerHTML=html;
+}
+async function lensPhoto(src){
+ const img=new Image();img.src=src;await img.decode();
+ const canvas=document.createElement('canvas');
+ for(const size of [1200,900,650,450]){
+  const scale=Math.min(1,size/Math.max(img.naturalWidth,img.naturalHeight));canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  const data=canvas.toDataURL('image/jpeg',0.86);if(data.length<660000)return data;
+ }
+ throw Error('Photo could not be prepared for Lens.');
 }
 async function researchWatch(){
  const w=detailRecord();if(!w||marketBusy||cloud.saving||!cloud.ready)return;
@@ -353,8 +362,9 @@ async function researchWatch(){
  try{
   const record={model:w.model,reference:w.modelRef,caliber:w.caliber,year:w.year,category:w.category,exclude:(w.marketResearch?.comparables||[]).filter(c=>c.rejected).map(c=>c.title)};
   const connection=state.settings?.marketConnection;
-  if(!connection?.model||!connection?.verification)throw Error('Open Accounts → Gemini Market Research, refresh models and verify an eligible model first. Manual valuation remains available.');
-  const r=await integrationRequest('market-research',{record,image,model:connection.model,verification:connection.verification});
+  if(!connection?.model||!connection?.verification||connection.verificationVersion!==3)throw Error('Open Accounts → Google Lens Market Research, refresh models and verify a model first. Manual valuation remains available.');
+  const prepared=await lensPhoto(image);
+  const r=await integrationRequest('market-research',{record,image:prepared,model:connection.model,verification:connection.verification});
   if(!active())return;
   const current=detailRecord();if(!same(current,snapshot)||cloud.conflict||cloud.uncertain){marketNotice='Watch changed while researching. Reopen it and try again.';return}
   if(!Array.isArray(r.tiers)||r.tiers.length!==5||!r.tiers.every(validMarketTier)||!r.comparables?.length)throw Error('No source-backed valuation returned. No prices changed.');
