@@ -13,8 +13,9 @@ const isExpense=l=>!l.reversed&&(l.kind==='expense'||(!l.kind&&l.amount<0&&!l.la
 const isOverhead=l=>isExpense(l)&&!l.watchId&&!l.partId&&!['Inventory purchase','Parts inventory purchase'].includes(l.category);
 const dateIn=(date,period)=>{if(period==='all')return true;if(!date)return false;if(period==='custom')return (!customStart||date>=customStart)&&(!customEnd||date<=customEnd);const now=localDate(),m=now.slice(0,7);if(period==='month')return date.slice(0,7)===m;if(period==='year')return date.slice(0,4)===now.slice(0,4);if(period==='last'){const d=new Date(now+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()-1);return date.slice(0,7)===d.toISOString().slice(0,7)}return true};
 const bankAccounts=()=>state.bankFeed?.accounts||[];
-const bankCash=()=>bankAccounts().length?sum(bankAccounts(),a=>a.available??a.current):state.bankBalance;
-const cashLabel=()=>bankAccounts().length?'Bank available (last read)':'Recorded cash (manual)';
+const bankView=()=>SecondEraBank.cashView(state);
+const bankCash=()=>bankView().total;
+const cashLabel=()=>bankView().source==='direct'?'Bank available (Found · last read)':bankView().source==='plaid'?'Bank available (Plaid · cached)':'Recorded cash (manual)';
 const pendingNet=()=>sum(activeOrders().filter(o=>!o.paidOut),o=>o.net);
 function stats(period='month'){
  const sales=activeOrders().filter(o=>dateIn(o.saleDate,period)),expenses=state.ledger.filter(l=>isOverhead(l)&&dateIn(l.date,period));
@@ -62,8 +63,8 @@ function showOverview(){
  $('ovBank').textContent=money(bank);$('ovBank').previousElementSibling.textContent=cashLabel();
  $('ovPending').textContent=money(pending);$('ovProfit').textContent=money(m.business);$('ovProfit').classList.remove('text-emerald-400','profit-positive','profit-negative','profit-neutral');$('ovProfit').classList.add(profitTone(m.business));$('ovProfit').previousElementSibling.textContent='Net profit this month';
  let el=$('ovCapital');if(!el){el=document.createElement('div');el.id='ovCapital';el.className='b2-metrics b2-wide';document.querySelector('#tab-overview .overview-goal').after(el);}
- el.innerHTML=metric('Total expected funds',money(bank+pending),bankAccounts().length?'Cash + payouts; reconcile deposits':'Cash + unsettled payouts')+metric('Capital invested',money(inventoryValue()),'Unsold watches & parts')+metric('Potential watch sales',projectionMoney(potentialSales()),projectionCoverage()+' · Est. profit '+projectionMoney(projectedProfit()));
- const native=panel2('ovDirectFound','Direct Found · last retrieved',nativePreview(false)||'<p class="se-muted">Connect directly to Found in Accounts.</p>',true);if(!native.isConnected)el.after(native);
+ el.innerHTML=metric('Total expected funds',money(bank+pending),bankView().source!=='manual'?'Cash + payouts · excludes taxes':'Cash + unsettled payouts')+metric('Capital invested',money(inventoryValue()),'Unsold watches & parts')+metric('Potential watch sales',projectionMoney(potentialSales()),projectionCoverage()+' · Est. profit '+projectionMoney(projectedProfit()));
+ $('ovDirectFound')?.remove();
  const pipe=panel2('ovPipeline' ,'Workshop pipeline','<div class="pipeline">'+['Sourced','Bench','Waiting for parts','Ready for timegraph','Ready to list','Listed','Donor'].map(v=>'<button class="se-subcard" data-pipeline="'+esc(v)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===v).length+'</b><small>'+esc(v)+'</small></button>').join('')+'</div>',true);if(!pipe.isConnected)el.after(pipe);
  $('ovAccountsBtn').innerHTML='<div><div class="text-xs font-bold">Parts &amp; donors</div><div class="text-[10px] se-muted">Manage component stock</div></div>';
  const rows=state.ledger.filter(l=>!l.reversed&&l.kind!=='reversal').slice(0,5);$('ovActivity').innerHTML=rows.map(l=>'<div class="b2-row"><span>'+esc(l.label)+'</span><b>'+money(l.amount)+'</b></div>').join('')||'<p class="se-muted">No activity yet.</p>';
@@ -82,8 +83,8 @@ function renderFinance2(){
  const capital=panel2('finCapital','Capital & payouts','<div class="b2-row"><span>Watch inventory</span><b>'+money(sum(activeWatches(),actualCost))+'</b></div><div class="b2-row"><span>Parts inventory</span><b>'+money(sum(state.parts,p=>p.quantity*p.unitCost))+'</b></div><div class="b2-row"><span>Potential watch sales <small class="se-muted">'+projectionCoverage()+'</small></span><b>'+projectionMoney(potentialSales())+'</b></div><div class="b2-row"><span>Estimated profit (serviced)</span><b>'+projectionMoney(projectedProfit())+'</b></div>'+platforms.map(p=>[p,sum(activeOrders().filter(o=>o.platform===p&&!o.paidOut),o=>o.net)]).filter(a=>a[1]).map(([p,v])=>'<div class="b2-row"><span>'+esc(p)+' outstanding</span><b>'+money(v)+'</b></div>').join(''));
  if(!capital.isConnected)parent.after(capital);
  const platformProfit=platforms.map(name=>[name,activeOrders().filter(o=>dateIn(o.saleDate,financePeriod)&&o.platform===name)]).filter(([,orders])=>orders.length);const chart=panel2('finChart','Performance',chartHtml()+'<div class="b2-row"><span>Average watch profit in period</span><b>'+money(m.count?m.profit/m.count:0)+'</b></div>'+platformProfit.map(([name,orders])=>'<div class="b2-row"><span>'+esc(name)+' · '+orders.length+' sales</span><b>'+money(sum(orders,o=>o.profit))+'</b></div>').join(''),true);if(!chart.isConnected)capital.after(chart);
- const direct=panel2('finDirectFound','Direct Found · live data',nativePreview(false)||'<p class="se-muted">Connect directly to Found in Accounts.</p>',true);if(!direct.isConnected)chart.after(direct);
- const bank=panel2('finBankFeed','Found reconciliation (Plaid)',bankFeedHtml(),true);if(!bank.isConnected)chart.after(bank);
+ $('finDirectFound')?.remove();
+ const bank=panel2('finBankFeed','Found Bank',bankFeedHtml(),true);if(!bank.isConnected)chart.after(bank);
  const ledger=$('ledgerList');ledger.className='se-card b2-section';
  const entries=state.ledger.filter(l=>(showReversed||(!l.reversed&&l.kind!=='reversal'))&&dateIn(l.date,financePeriod)&&(!ledgerQuery||[l.label,l.category,l.date].join(' ').toLowerCase().includes(ledgerQuery)));
  ledger.innerHTML='<h3>Transaction ledger</h3><div class="b2-row"><input id="ledgerSearch2" name="ledger_search" autocomplete="off" class="se-input rounded-lg p-2" placeholder="Search ledger" value="'+esc(ledgerQuery)+'">'+btn('Export CSV','id="ledgerExport2"')+'</div><div class="b2-table-wrap"><table class="b2-table"><thead><tr><th>Date</th><th>Description</th><th>Type / category</th><th>Amount</th><th></th></tr></thead><tbody>'+entries.map(l=>'<tr><td>'+esc(l.date||'—')+'</td><td>'+esc(l.label)+'</td><td>'+esc(l.reversed?'Reversed':l.category||l.kind||'Legacy')+'</td><td>'+money(l.amount)+'</td><td>'+(!l.reversed&&isExpense(l)?btn('Reverse','data-ledger-reverse="'+esc(l.id)+'"'):'')+'</td></tr>').join('')+'</tbody></table></div>'+(entries.length?'':'<p class="se-muted">No transactions in this period.</p>');
@@ -99,12 +100,12 @@ function bankGroups(tx){
  return result;
 }
 function bankFeedHtml(){
- const ac=bankAccounts(),tx=state.bankFeed?.transactions||[],review=tx.filter(bankReview).length;
- if(!ac.length)return '<p class="se-muted">Connect Found in Accounts to read balances and transactions.</p>';
+ const ac=bankAccounts(),view=bankView(),tx=state.bankFeed?.transactions||[],review=tx.filter(bankReview).length;
+ if(view.source==='manual')return '<p class="se-muted">Connect Found in Accounts to read balances and transactions.</p>';
  const name=id=>ac.find(a=>a.id===id)?.name||'Account';
  const groups=bankGroups(tx.filter(t=>showFiled||bankReview(t)).sort((a,b)=>String(b.date).localeCompare(String(a.date))));
  let last='';
- return '<div class="bank-summary"><small>Reported bank funds</small><strong>'+money(bankCash())+'</strong><span class="se-muted">Cached bank data · Last checked '+esc(bankTime(state.bankFeed.updated))+'</span></div><div class="bank-grid">'+ac.map(a=>'<div class="se-subcard bank-pocket"><small>'+esc(a.name)+'</small><b>'+esc(balanceText(a))+'</b></div>').join('')+'</div><div class="b2-pills bank-tools">'+btn('Refresh','data-bank-refresh')+btn('Account settings','data-bank-settings')+'</div><div class="bank-list-head"><h4>Transactions</h4>'+btn(showFiled?'Needs review ('+review+')':'All activity','id="toggleFiled"')+'</div><p class="se-muted text-xs">'+(showFiled?'All imported activity':review+' items need review or are pending')+'</p>'+groups.slice(0,80).map(({t,peer})=>{
+ return compactBankHtml(view)+'<div class="b2-pills bank-tools">'+btn('Refresh','data-bank-refresh')+btn('Account settings','data-bank-settings')+'</div>'+nativeExpenseHtml()+'<div class="bank-list-head"><h4>Reconciliation transactions'+(view.source==='direct'?' · Plaid fallback':'')+'</h4>'+btn(showFiled?'Needs review ('+review+')':'All activity','id="toggleFiled"')+'</div><p class="se-muted text-xs">'+(showFiled?'All imported activity':review+' items need review or are pending')+'</p>'+groups.slice(0,80).map(({t,peer})=>{
  const heading=t.date!==last?'<div class="bank-date">'+esc(t.date)+'</div>':'';last=t.date;
  const label=t.reviewReason?'Needs review':t.pending?'Pending':bankLinked(t)?'Reconciled':bankReview(t)?'Needs review':t.classification;
  const desc=peer?name(t.amount>0?t.accountId:peer.accountId)+' → '+name(t.amount<0?t.accountId:peer.accountId):name(t.accountId)+' · '+label;
@@ -209,18 +210,15 @@ const balanceText=a=>a.available==null&&a.current==null?'—':money(a.available?
 const bankTime=v=>v?new Date(v).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not yet available';
 // Native Found read-only pilot. Keep financial ledger and direct provider observations separate.
 let nativeBusy=false,nativeEpoch=-1,nativeConnected=null,nativeBusiness=null,nativeChoices=null,nativeNotice='',nativeAttempt=0;
-function nativeField(k,v){
- const label=k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ');
- const key=k.replace(/[^a-z0-9]/gi,'').toLowerCase();
- if(v===null||v===undefined)return '';
- if(typeof v==='object')return Object.entries(v).map(([x,y])=>nativeField(x,y)).join('');
- const explicit=typeof v==='number'&&(/cents$/.test(key)||/dollars$/.test(key)||/inusd$/.test(key));
- return '<div class="b2-row"><span class="se-muted">'+esc(label)+'</span><b>'+esc(explicit?money(key.endsWith('cents')?v/100:v):String(v))+'</b></div>';
+function compactBankHtml(view=bankView()){
+ const stamp=view.checked?bankTime(view.checked):'Not yet retrieved';
+ const label=view.source==='direct'?'Direct Found':view.source==='plaid'?'Plaid cached':'Manual';
+ return '<div class="bank-summary"><small>Available business funds · excludes taxes</small><strong>'+money(view.total)+'</strong><span class="se-muted">'+label+' · Last retrieved '+esc(stamp)+'</span></div><div class="bank-grid">'+view.usable.map(a=>'<div class="se-subcard bank-pocket"><small>'+esc(a.name)+'</small><b>'+esc(balanceText(a))+'</b></div>').join('')+'</div>'+(view.tax.length?'<div class="b2-row"><span class="se-muted">Tax reserve · separate, not spendable</span><b>'+money(view.taxTotal)+'</b></div>':'');
 }
-function nativeRecord(r){return '<div class="se-subcard b2-section">'+Object.entries(r).map(([k,v])=>nativeField(k,v)).join('')+'</div>'}
-function nativePreview(full=false){
+function nativeExpenseHtml(){
  const x=state.nativeFound;if(!x?.checked)return '';
- return '<p class="se-muted">Direct Found · last retrieved '+esc(bankTime(x.checked))+' · values as supplied by Found</p>'+ (x.summary&&Object.keys(x.summary).length?nativeRecord(x.summary):'')+(x.accounts||[]).map(nativeRecord).join('')+(full?'<details class="finance-fold"><summary>Direct transactions · '+(x.transactions||[]).length+' returned</summary><p class="se-muted">Read-only preview. Not added to your ledger. '+esc(x.transactionWarning||x.period||'')+' '+(x.transactionChecked?'Last retrieved '+esc(bankTime(x.transactionChecked)):'')+'</p>'+(x.transactions||[]).map(nativeRecord).join('')+'</details>':'');
+ const leads=SecondEraBank.nativeExpenseLeads(x);
+ return '<details class="finance-fold"><summary>Direct Found expenses · '+leads.length+' candidate'+(leads.length===1?'':'s')+'</summary><p class="se-muted text-xs">'+esc(x.transactionWarning||(x.transactionChecked?'Last retrieved '+bankTime(x.transactionChecked)+' · '+(x.transactions||[]).length+' transactions returned':'Transactions not yet retrieved'))+' · Not booked automatically until direct reconciliation is verified.</p>'+leads.slice(0,80).map(t=>'<div class="bank-item"><span class="bank-item-text"><b>'+esc(t.name)+'</b><small>'+esc(t.date)+'</small></span><strong>'+money(-t.amount)+'</strong></div>').join('')+(leads.length?'':'<p class="se-muted">No confirmed expense candidates in this retrieval.</p>')+'</details>';
 }
 function renderNativeFound(){
  const el=$('nativeFoundPanel');if(!el)return;
@@ -230,14 +228,14 @@ function renderNativeFound(){
  const action=(a,t)=>'<button class="se-action" data-native-action="'+a+'"'+busy+'>'+t+'</button>';
  el.innerHTML='<div class="se-subcard b2-section"><h3>Direct Found · live data</h3><p class="se-muted">Read directly from Found, without Plaid or AI. Existing payout reconciliation remains separate until direct transaction matching is verified.</p>'+
  (nativeConnected===null?'<p class="se-muted">Checking direct connection…</p>':nativeConnected?'<p>Connected to Found'+(nativeBusiness&&x.businessName?' · '+esc(x.businessName):'')+'</p>':'<p class="se-muted">Not connected directly.</p>')+
- '<div class="b2-pills">'+action('connect',nativeConnected?'Reauthorize Found':'Connect directly to Found')+(nativeConnected?action('businesses','Choose business'):'')+(nativeConnected&&nativeBusiness?action('refresh','Refresh live balances')+action('auto',x.auto?'Disable automatic direct checks':'Enable automatic direct checks'):'')+'</div>'+
+ '<div class="b2-pills">'+action('connect',nativeConnected?'Reauthorize Found':'Connect directly to Found')+(nativeConnected?action('businesses','Choose business'):'')+(nativeConnected&&nativeBusiness?action('refresh','Refresh live balances')+action('auto',x.autoPaused?'Enable automatic direct checks':'Pause automatic direct checks'):'')+'</div>'+
  (nativeChoices?'<p>Choose the business you wish to read:</p>'+nativeChoices.map(b=>'<button class="se-action w-full" data-native-business="'+esc(b.id)+'"'+busy+'>'+esc(b.name)+(b.role?' · '+esc(b.role):'')+'</button>').join(''):'')+
- '<p class="se-muted">'+esc(nativeNotice||(x.auto?'Automatic direct checks every five minutes while open.':'On-demand only until you enable automatic checks.'))+'</p>'+nativePreview(true)+'</div>';
+ '<p class="se-muted">'+esc(nativeNotice||(x.autoPaused?'Automatic direct checks paused.':'Automatic checks every minute while open.'))+'</p>'+(bankView().source==='direct'?compactBankHtml():'')+'</div>';
 }
 async function nativeStatus(){
  const epoch=cloud.epoch;if(!cloud.ready||testMode||nativeBusy)return;
  try{const x=await integrationRequest('found-native-status');if(!currentEpoch(epoch))return;nativeConnected=x.connected;nativeBusiness=x.businessId;
- if(nativeConnected&&!nativeBusiness)await nativeRun('businesses');
+ if(nativeConnected&&!nativeBusiness)await nativeRun('businesses');else if(nativeConnected&&nativeBusiness)nativeAutoCheck();
  }catch(e){if(currentEpoch(epoch)){nativeConnected=false;nativeNotice=e.message}}finally{if(currentEpoch(epoch))renderNativeFound()}
 }
 async function nativeRun(action,id){
@@ -252,20 +250,20 @@ async function nativeRun(action,id){
   if(action==='select'){await integrationRequest('found-native-select',{businessId:id});if(!currentEpoch(epoch))return;nativeBusiness=id;nativeChoices=null;await refreshRemote(true);refresh=true;nativeNotice='Business selected.';}
   if(action==='refresh'||action==='tick'){nativeAttempt=Date.now();const x=await integrationRequest('found-native-sync',{auto:action==='tick'});if(!currentEpoch(epoch))return;nativeNotice=x.warning||(x.skipped?'Direct data checked recently.':'Direct Found data retrieved.');await refreshRemote(true);}
   if(action==='auto'){
-   const enabled=!state.nativeFound?.auto;
-   if(enabled&&!confirm('Found does not publish MCP pricing or request limits in its guide. Enable direct checks every five minutes while this app is open?')){nativeNotice='Automatic direct checks unchanged.';return;}
+   const enabled=state.nativeFound?.autoPaused===true;
+   
    await integrationRequest('found-native-auto',{enabled});if(!currentEpoch(epoch))return;await refreshRemote(true);nativeNotice=enabled?'Automatic direct checks enabled.':'Automatic direct checks disabled.';
   }
  }catch(e){if(currentEpoch(epoch)){nativeNotice=e.message;if(/expired|revoked/i.test(e.message))nativeConnected=false;}}finally{if(currentEpoch(epoch)){nativeBusy=false;renderNativeFound();if(refresh)nativeRun('refresh')}}
 }
-function nativeAutoCheck(){if(cloud.ready&&!testMode&&nativeConnected&&nativeBusiness&&state.nativeFound?.auto&&!document.hidden&&!editorOpen()&&Date.now()-nativeAttempt>=300000)nativeRun('tick')}
+function nativeAutoCheck(){if(cloud.ready&&!testMode&&nativeConnected&&nativeBusiness&&state.nativeFound?.autoPaused!==true&&!document.hidden&&!editorOpen()&&Date.now()-nativeAttempt>=60000)nativeRun('tick')}
 
 function renderFoundSettings(){
  renderNativeFound();
- const ac=bankAccounts(),feed=state.bankFeed||{},connected=ac.length>0,expenses=ac.filter(a=>bankRole(a)==='expenses');
+ const ac=bankAccounts(),feed=state.bankFeed||{},connected=ac.length>0,expenses=ac.filter(a=>!SecondEraBank.taxPocket(a)&&bankRole(a)==='expenses');
  $('foundConnect').textContent=connected?'Reconnect Found':'Connect Found';$('foundSync').disabled=foundBusy||!connected;
  const status=$('foundStatus');status.textContent=foundNotice||(connected?(feed.background?'Automatic background updates registered · ':'Automatic checks while open · ')+'Bank data may be delayed by Plaid.':'Connect Found to get started.');
- $('providerList').innerHTML=connected?'<div class="se-subcard bank-settings-summary"><small>Total reported funds · last retrieved</small><strong>'+money(bankCash())+'</strong><small>Operating funds (reported): '+(expenses.length?money(sum(expenses,a=>a.available??a.current)):'—')+'</small><small>Last checked: '+esc(bankTime(feed.updated))+'</small><small>Last observed change: '+esc(bankTime(feed.lastChanged))+'</small></div>'+ac.map(a=>{const role=bankRole(a);return '<div class="bank-settings-pocket"><div><b>'+esc(a.name)+'</b><small class="se-muted">'+esc(SecondEraBank.roles[role]||'Needs account assignment')+'</small></div><strong>'+esc(balanceText(a))+'</strong></div>'}).join('')+'<details class="finance-fold"><summary>Account assignments'+(ac.some(a=>!bankRole(a))?' · needs review':'')+'</summary>'+ac.map(a=>'<label class="b2-row"><span>'+esc(a.name)+'</span><select class="se-input" data-pocket-role="'+esc(a.id)+'">'+[['','Automatic'],...Object.entries(SecondEraBank.roles)].map(([v,label])=>'<option value="'+v+'" '+((feed.mapping?.[a.id]||'')===v?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>').join('')+'</details>':'<p class="se-muted">No bank data retrieved yet.</p>';
+ $('providerList').innerHTML=connected?'<div class="se-subcard bank-settings-summary"><small>Cached Plaid funds · excludes taxes</small><strong>'+money(sum(ac.filter(a=>!SecondEraBank.taxPocket(a)&&bankRole(a)!=='taxes'),a=>a.available??a.current))+'</strong><small>Operating funds (reported): '+(expenses.length?money(sum(expenses,a=>a.available??a.current)):'—')+'</small><small>Last checked: '+esc(bankTime(feed.updated))+'</small><small>Last observed change: '+esc(bankTime(feed.lastChanged))+'</small></div>'+ac.map(a=>{const role=bankRole(a);return '<div class="bank-settings-pocket"><div><b>'+esc(a.name)+'</b><small class="se-muted">'+esc(SecondEraBank.roles[role]||'Needs account assignment')+'</small></div><strong>'+esc(balanceText(a))+'</strong></div>'}).join('')+'<details class="finance-fold"><summary>Account assignments'+(ac.some(a=>!bankRole(a))?' · needs review':'')+'</summary>'+ac.map(a=>'<label class="b2-row"><span>'+esc(a.name)+'</span><select class="se-input" data-pocket-role="'+esc(a.id)+'">'+[['','Automatic'],...Object.entries(SecondEraBank.roles)].map(([v,label])=>'<option value="'+v+'" '+((feed.mapping?.[a.id]||'')===v?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>').join('')+'</details>':'<p class="se-muted">No bank data retrieved yet.</p>';
 }
 async function syncFound(auto=false){
  const epoch=cloud.epoch;
@@ -288,10 +286,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('clearSearch').onclick=()=>{$('invSearch').value='';invFilter='All';renderAll()};
  $('partsOpen').onclick=partsDialog;
  $('ovAccountsBtn').addEventListener('click',e=>{e.stopImmediatePropagation();partsDialog()},true);
- $('foundConnect').onclick=connectFound;$('foundSync').onclick=()=>syncFound(false);setInterval(()=>{autoFoundCheck();nativeAutoCheck()},5*60000);
+ $('foundConnect').onclick=connectFound;$('foundSync').onclick=()=>syncFound(false);setInterval(()=>autoFoundCheck(),5*60000);setInterval(()=>nativeAutoCheck(),60000);
  $('nativeFoundPanel')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nativeAction)nativeRun(b.dataset.nativeAction);if(b.dataset.nativeBusiness)nativeRun('select',b.dataset.nativeBusiness)});
  try{const u=new URL(location.href),result=u.searchParams.get('found_native');if(result){u.searchParams.delete('found_native');history.replaceState({},'',u.pathname+u.search);if(result==='failed')setTimeout(()=>toast('Found authorization did not complete. Reconnect in Accounts.'),1000);else setTimeout(()=>{switchTab('accounts');toast('Found authorized. Choose your business.');},1000);}}catch{}
- window.addEventListener('focus',()=>autoFoundCheck());document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoFoundCheck()});
+ window.addEventListener('focus',()=>{autoFoundCheck();nativeAutoCheck()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoFoundCheck();nativeAutoCheck()}});
  $('providerList').addEventListener('change',async e=>{const id=e.target.dataset.pocketRole;if(!id||cloud.saving||!cloud.ready)return;state.bankFeed.mapping=state.bankFeed.mapping||{};if(e.target.value)state.bankFeed.mapping[id]=e.target.value;else delete state.bankFeed.mapping[id];await commit2('Account assignment updated')});
  const settings=document.createElement('div');settings.className='se-card b2-section';settings.innerHTML='<h3>Business preferences</h3><div class="b2-grid"><label class="text-xs">Home run purchase cap ($)<input id="buyHome" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="50"></label><label class="text-xs">Standard purchase cap ($)<input id="buyStandard" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="15"></label><label class="text-xs">Timing average tolerance (s/day)<input id="timingTolerance" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="30"></label><label class="text-xs">Timing maximum spread (s/day)<input id="timingSpread" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="60"></label></div><div class="b2-pills">'+btn('Save purchase targets','id="saveTargets"')+btn('Enter isolated test mode','id="testModeBtn"')+'</div><p class="se-muted text-xs">Test mode uses a temporary copy in memory, never saves to Supabase or calls external services. Exit discards all test changes.</p>';document.querySelector('#tab-accounts').append(settings);
  $('saveTargets').onclick=async()=>{const a=Number($('buyHome').value),b=Number($('buyStandard').value);if(!Number.isFinite(a)||a<0||!Number.isFinite(b)||b<0)return;const tolerance=Number($('timingTolerance').value),spreadLimit=Number($('timingSpread').value);if(!Number.isFinite(tolerance)||tolerance<0||!Number.isFinite(spreadLimit)||spreadLimit<0)return;state.settings={...state.settings,homeRunBuy:a,standardBuy:b,tolerance,spreadLimit};await commit2('Targets saved')};
@@ -301,10 +299,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  const ds=b.dataset;
  if(ds.benchIndex!==undefined){flow.d.tasks[Number(ds.benchIndex)]=ds.benchValue;flow.dirty=true;renderFlow();return}
  if(ds.pipeline){switchTab('inventory');invFilter=ds.pipeline;$('invSearch').value='';renderAll();return}
- if(ds.bankDetail){bankDetail(ds.bankDetail,ds.bankPeer);return}if(ds.bankRefresh!==undefined){syncFound();return}if(ds.bankSettings!==undefined){switchTab('accounts');return}if(b.id==='toggleFiled'){showFiled=!showFiled;renderFinance2();return}if(b.id==='toggleReversed'){showReversed=!showReversed;renderOrders2();renderFinance2();return}if(ds.period){financePeriod=ds.period;renderFinance2();return}
+ if(ds.bankDetail){bankDetail(ds.bankDetail,ds.bankPeer);return}if(ds.bankRefresh!==undefined){if(nativeConnected&&nativeBusiness)nativeRun('refresh');else syncFound();return}if(ds.bankSettings!==undefined){switchTab('accounts');return}if(b.id==='toggleFiled'){showFiled=!showFiled;renderFinance2();return}if(b.id==='toggleReversed'){showReversed=!showReversed;renderOrders2();renderFinance2();return}if(ds.period){financePeriod=ds.period;renderFinance2();return}
  if(ds.reverse){reverseSale(ds.reverse);return}if(ds.watchSale){$('watchModal').classList.add('hidden');openFlow('sale',ds.watchSale);return}if(ds.exportListings){const w=state.watches.find(x=>x.id===ds.exportListings);if(w)csvDownload([['Title','Description','Price','Marketplace','Status'],...(w.listings||[]).map(l=>[l.title,l.description,l.price,l.platform,l.status])],'second_era_listings.csv');return}if(ds.donor){donorDialog(ds.donor);return}if(ds.cash){cashDialog(ds.cash);return}
  if(ds.transit){const o=activeOrders().find(x=>x.id===ds.transit);if(o&&!o.paidOut){o.inTransit=true;await commit2('Transfer marked in transit')}return}
- if(ds.receive){const o=activeOrders().find(x=>x.id===ds.receive);if(!o||o.paidOut)return;if(bankAccounts().length){toast('Match the posted Found deposit in Finances.');return}if(!confirm('Confirm this payout has actually reached your bank?'))return;o.paidOut=true;o.receivedDate=localDate();state.bankBalance+=o.net;state.ledger.unshift({id:uid(),kind:'payout',orderId:o.id,label:'Found payout: '+o.model,amount:o.net,date:localDate()});await commit2('Payout recorded');return}
+ if(ds.receive){const o=activeOrders().find(x=>x.id===ds.receive);if(!o||o.paidOut)return;if(bankAccounts().length||bankView().source==='direct'){toast('Match the posted Found deposit in Finances.');return}if(!confirm('Confirm this payout has actually reached your bank?'))return;o.paidOut=true;o.receivedDate=localDate();state.bankBalance+=o.net;state.ledger.unshift({id:uid(),kind:'payout',orderId:o.id,label:'Found payout: '+o.model,amount:o.net,date:localDate()});await commit2('Payout recorded');return}
  if(ds.ledgerReverse){const l=state.ledger.find(x=>x.id===ds.ledgerReverse);if(!l||!isExpense(l)||!confirm('Reverse this expense entry? No bank action is taken.'))return;l.reversed=true;state.bankBalance-=l.amount;await commit2('Expense reversed');return}
  if(ds.expAccount){state.bankFeed.mapping=state.bankFeed.mapping||{};state.bankFeed.mapping[ds.expAccount]=state.bankFeed.mapping[ds.expAccount]==='expenses'?'other':'expenses';autoFileBank();await commit2('Account mapping updated');return}
  if(ds.matchPayout){payoutMatch(ds.matchPayout);return}if(ds.matchExpense){expenseMatch(ds.matchExpense);return}

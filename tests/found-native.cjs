@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 const native=require('../lib/found-native.js');
 process.env.FOUND_NATIVE_REDIRECT_URI='https://second-era.example/api/found-native-callback';
-let db=null,workspace={revision:1,payload:{orders:[{id:'old',paidOut:true}],ledger:[{amount:96.35}],bankFeed:{accounts:[],transactions:[]}}},calls=[],wrongAuth=false,failTx=false,conflict=true;
+let db=null,workspace={revision:1,payload:{orders:[{id:'old',paidOut:true}],ledger:[{amount:96.35}],bankFeed:{accounts:[],transactions:[]}}},calls=[],wrongAuth=false,failTx=false,emptyFiltered=false,alwaysEmpty=false,conflict=true;
 const response=(data,status=200,headers={})=>({ok:status>=200&&status<300,status,headers:new Headers({'content-type':'application/json',...headers}),json:async()=>structuredClone(data),text:async()=>JSON.stringify(data)});
 const schema=(name,properties,required=[])=>({name,inputSchema:{type:'object',properties,required}});
 const tools=[schema('list_businesses',{}),schema('list_accounts',{businessIdentifier:{type:'string'}},['businessIdentifier']),schema('list_transactions',{business_id:{type:'string'},start_date:{type:'string'},end_date:{type:'string'}},['business_id']),schema('send_feedback',{})];
@@ -18,7 +18,7 @@ global.fetch=async(url,opt)=>{
  if(b.method==='tools/call'){
   if(b.params.name==='list_businesses')result={structuredContent:{businesses:[{id:'business-1',name:'Second Era',role:'creator'}]}};
   else if(b.params.name==='list_accounts'){assert.equal(b.params.arguments.businessIdentifier,'business-1');result={structuredContent:{accounts:[{name:'Primary',available_balance_cents:10650,account_number:'1234567891234',routing_number:'123456789'}]}};}
-  else if(b.params.name==='list_transactions'){assert.equal(b.params.arguments.business_id,'business-1');assert.match(b.params.arguments.start_date,/^\d{4}-\d{2}-\d{2}$/);result=failTx?{isError:true}:{structuredContent:{transactions:[{amount_dollars:96.35,date:'2026-12-08',merchant_name:'Meta Platforms',status:'posted',memo:'private'}]}};}
+  else if(b.params.name==='list_transactions'){assert.equal(b.params.arguments.business_id,'business-1');if(b.params.arguments.start_date)assert.match(b.params.arguments.start_date,/^\d{4}-\d{2}-\d{2}$/);result=alwaysEmpty||emptyFiltered&&b.params.arguments.start_date?{structuredContent:{transactions:[]}}:failTx?{isError:true}:{structuredContent:{transactions:[{amount_dollars:96.35,date:'2026-12-08',merchant_name:'Meta Platforms',status:'posted',memo:'private'}]}};}
   else throw Error('unexpected tool');
  }
  return response({jsonrpc:'2.0',id:b.id,result});
@@ -59,6 +59,12 @@ const dep={dbHeaders:()=>({}),seal:s=>Buffer.from(s).toString('base64url'),unsea
  assert.equal(workspace.payload.orders[0].paidOut,true);assert.equal(workspace.payload.ledger.length,1);assert.equal(workspace.payload.watches[0].id,'concurrent');
  assert.equal((await doAction('sync',{auto:true})).skipped,true);
  await doAction('auto',{enabled:true});assert.equal((await doAction('sync',{auto:true})).skipped,true);
+ const originalConnection=db.connection;
+ await doAction('auto',{enabled:false});workspace.payload.nativeFound.checked=new Date(Date.now()-120000).toISOString();assert((await doAction('sync',{auto:true})).skipped);
+ await doAction('auto',{enabled:true});emptyFiltered=true;await doAction('sync',{auto:true});
+ assert.equal(workspace.payload.nativeFound.period,'Found default transaction range');assert.equal(workspace.payload.nativeFound.transactions.length,1);assert.equal(db.connection,originalConnection);
+ alwaysEmpty=true;assert.match((await doAction('sync')).warning,/no transactions/);assert.equal(workspace.payload.nativeFound.transactions.length,0);
+ alwaysEmpty=false;emptyFiltered=false;await doAction('sync');
  failTx=true;assert.match((await doAction('sync')).warning,/transactions unavailable/i);assert.equal(workspace.payload.nativeFound.transactions.length,1);
  wrongAuth=true;await assert.rejects(doAction('sync'),/authorization expired/);
  assert.throws(()=>native.readRows({accounts:[{routing_number:'123'}]},['accounts'],100));
@@ -76,5 +82,5 @@ const dep={dbHeaders:()=>({}),seal:s=>Buffer.from(s).toString('base64url'),unsea
  assert(!logs.join('').includes('SECRET'));
  assert.throws(()=>native.argsFor(schema('list_accounts',{pocket_id:{type:'string'}},['pocket_id']),'business-1'),/pocket_id/);
  assert.throws(()=>native.argsFor(schema('list_accounts',{business_id:{type:'number'}},['business_id']),'business-1'),/business_id/);
- console.log('PASS: direct OAuth PKCE, one-time state, business selection, approved read-only MCP tools, redaction, no duplicate accounting, CAS retry, opt-in polling, expired authorization and partial transaction failure');
+ console.log('PASS: direct OAuth PKCE, one-time state, business selection, approved read-only MCP tools, redaction, no duplicate accounting, CAS retry, minute polling/pause and default transaction range retry, expired authorization and partial transaction failure');
 })().catch(e=>{console.error(e);process.exitCode=1});

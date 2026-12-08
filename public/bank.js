@@ -12,6 +12,36 @@
   if(!r)return null;
   return (feed.accounts||[]).filter(x=>names[String(x.name||'').trim().toLowerCase().replace(/\s+/g,' ')]===r).length===1?r:null;
  }
+ const field=(row,key)=>Object.entries(row||{}).find(([k])=>k.replace(/[^a-z0-9]/gi,'').toLowerCase()===key)?.[1];
+ const numeric=v=>typeof v==='number'&&Number.isFinite(v)?v:typeof v==='string'&&/^-?\d+(?:\.\d+)?$/.test(v.trim())&&Number.isFinite(Number(v))?Number(v):null;
+ const explicitMoney=(row,prefix)=>{const d=numeric(field(row,prefix+'dollars')),c=numeric(field(row,prefix+'cents'));return d!==null?d:c!==null?c/100:null;};
+ const taxPocket=a=>/^(tax|taxes|tax reserve|tax reserves)$/.test(String(a.name||'').trim().toLowerCase())||['tax','taxes'].includes(String(a.pocketType||'').toLowerCase());
+ function nativeAccounts(snapshot){
+  if(!snapshot?.checked||!Array.isArray(snapshot.accounts)||!snapshot.accounts.length)return null;
+  const accounts=snapshot.accounts.map((row,i)=>({id:'native-'+i,name:String(field(row,'name')||field(row,'pocketname')||field(row,'accountname')||field(row,'displayname')||''),pocketType:field(row,'pockettype'),available:explicitMoney(row,'availablebalance'),current:explicitMoney(row,'currentbalance'),currency:field(row,'currency')||field(row,'currencycode')||'USD'}));
+  if(accounts.some(a=>!a.name||a.available===null&&a.current===null||a.currency!=='USD'))return null;
+  return accounts;
+ }
+ function cashView(s){
+  const direct=nativeAccounts(s.nativeFound),feed=s.bankFeed||{},accounts=direct||feed.accounts||[];
+  const isTax=a=>taxPocket(a)||(!direct&&role(feed,a)==='taxes');
+  const value=a=>numeric(a.available??a.current);
+  const usable=accounts.filter(a=>!isTax(a)),tax=accounts.filter(isTax);
+  const total=rows=>rows.reduce((n,a)=>n+cents(value(a)??0),0)/100;
+  return {source:direct?'direct':accounts.length?'plaid':'manual',checked:direct?s.nativeFound.checked:feed.updated,accounts,usable,tax,total:accounts.length?total(usable):s.bankBalance,taxTotal:total(tax)};
+ }
+ // Read-only expense leads until stable provider IDs and cross-provider matching are verified.
+ function nativeExpenseLeads(snapshot){
+  return (snapshot?.transactions||[]).flatMap(t=>{
+   const amount=explicitMoney(t,'amount')??numeric(field(t,'amountinusd'));
+   const direction=String(field(t,'direction')||'').toLowerCase(),status=String(field(t,'status')||'').toLowerCase();
+   const name=String(field(t,'merchantname')||field(t,'merchant')||field(t,'counterpartyname')||field(t,'counterparty')||field(t,'description')||field(t,'name')||'Transaction');
+   const kind=[field(t,'transactiontype'),field(t,'category'),field(t,'method'),name].join(' ');
+   if(amount===null||!amount||taxPocket({name:field(t,'pocketname')||field(t,'accountname'),pocketType:field(t,'pockettype')})||/^(?:primary|business expenses|expenses|profit|rewards)\s+to\s+(?:primary|business expenses|expenses|profit|rewards)$/i.test(name.trim())||field(t,'pending')===true||!['posted','completed','settled','cleared','succeeded'].includes(status)||/transfer|refund|reversal|chargeback|tax|owner draw|deposit|payout/i.test(kind))return [];
+   if(direction&&!['out','outgoing','debit','expense','outflow'].includes(direction)||!direction&&amount>=0)return [];
+   return [{name,date:String(field(t,'date')||field(t,'postedat')||field(t,'transactiondate')||'').slice(0,10),amount:Math.abs(amount)}];
+  });
+ }
  const open=t=>!t.pending&&!t.manualClassification&&(!t.classification||t.classification==='unreviewed')&&!t.matchedOrderId&&!t.matchedLedgerId&&!t.matchedWatchId&&!t.matchedPartId&&!t.reviewReason;
  const near=(a,b)=>a&&b&&Math.abs(Date.parse(a)-Date.parse(b))<=7*86400000;
  // Search all subsets; if search exceeds a fixed budget, fail closed, never guess.
@@ -67,7 +97,7 @@
    const ws=s.watches.filter(w=>!w.bankPurchaseId&&cents(w.buyCost)===amount&&near(w.purchaseDate,t.date));
    const ps=(s.parts||[]).filter(p=>!p.bankPurchaseId&&!p.voided&&!p.lotId&&!p.donorId&&cents(p.originalCost??p.unitCost*(p.originalQuantity||p.quantity))===amount&&near(p.purchaseDate||p.date,t.date));
    if(ls.length+ws.length+ps.length||platform)continue;
-   if(role(feed,feed.accounts?.find(a=>a.id===t.accountId)||{id:t.accountId})==='expenses'&&/^(GENERAL_MERCHANDISE|GENERAL_SERVICES|TRANSPORTATION|RENT_AND_UTILITIES|HOME_IMPROVEMENT|ENTERTAINMENT)/.test(t.category||'')&&!/amazon|walmart|etsy|mercari|watch|jewel/i.test(n))t.classification='overhead';
+   if(!taxPocket(feed.accounts?.find(a=>a.id===t.accountId)||{})&&role(feed,feed.accounts?.find(a=>a.id===t.accountId)||{id:t.accountId})==='expenses'&&/^(GENERAL_MERCHANDISE|GENERAL_SERVICES|TRANSPORTATION|RENT_AND_UTILITIES|HOME_IMPROVEMENT|ENTERTAINMENT)/.test(t.category||'')&&!/amazon|walmart|etsy|mercari|watch|jewel/i.test(n))t.classification='overhead';
   }
  }
  const raw=t=>[t.id,t.accountId,t.name,t.date,t.amount,t.pending,t.pendingId??null,t.category??null];
@@ -94,5 +124,5 @@
   if(x.webhookUrl!==undefined)s.bankFeed.webhookUrl=x.webhookUrl;
   autoFile(s,uid);return s;
  }
- return {role,roles,candidates,autoFile,merge};
+ return {role,roles,candidates,autoFile,merge,cashView,nativeAccounts,nativeExpenseLeads,taxPocket};
 });

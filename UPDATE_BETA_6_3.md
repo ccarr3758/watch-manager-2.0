@@ -1,0 +1,8 @@
+# Beta 6.3 — Found-first banking
+Replace public/bank.js, public/beta2.js, public/index.html and lib/found-native.js together in a single commit. No database setup or new authentication required while the existing connection is valid.
+
+- Direct Found pocket balances, including explicit dollar strings, are authoritative for dashboard and finance cash totals. Tax pocket is excluded, even in Plaid fallback; tax reserve displayed separately in Finances/Accounts. Confirmed example: $103.22 usable, $3.28 tax reserve, $0 pending payouts, $103.22 expected funds.
+- Raw provider dashboard and finance panels removed. Finance bank panel displays compact pockets, filtered direct expense candidates and existing reconciliation activity.
+- Direct automatic foreground check every 60 seconds, on session initialization and focus/visibility return subject to interval and safe editing guards. Pause in Accounts. No app-closed guarantee; Found latency, rate limits and service availability apply. Plaid continues existing five-minute foreground checks and webhook reconciliation. No paid Plaid endpoint added.
+- Direct history retries the provider default range when optional explicit date filters return zero. Errors and legitimate empty results are distinguished; diagnostics log only counts, range and status. Native expense candidates exclude pending, incoming, refunds, tax and identified transfers. Not booked into ledger until live transaction IDs/schema and cross-provider deduplication are verified. Do not remove Plaid yet.
+- All offline regression suites pass including mock 60-second polling/default-range retry and exact confirmed balances. Actual browser/production and direct transaction retrieval unverified. No deployment.
