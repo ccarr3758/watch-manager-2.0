@@ -4,7 +4,7 @@ process.env.FOUND_NATIVE_REDIRECT_URI='https://second-era.example/api/found-nati
 let db=null,workspace={revision:1,payload:{orders:[{id:'old',paidOut:true}],ledger:[{amount:96.35}],bankFeed:{accounts:[],transactions:[]}}},calls=[],wrongAuth=false,failTx=false,conflict=true;
 const response=(data,status=200,headers={})=>({ok:status>=200&&status<300,status,headers:new Headers({'content-type':'application/json',...headers}),json:async()=>structuredClone(data),text:async()=>JSON.stringify(data)});
 const schema=(name,properties,required=[])=>({name,inputSchema:{type:'object',properties,required}});
-const tools=[schema('list_businesses',{}),schema('list_accounts',{business_id:{type:'string'}},['business_id']),schema('list_transactions',{business_id:{type:'string'},start_date:{type:'string'},end_date:{type:'string'}},['business_id']),schema('send_feedback',{})];
+const tools=[schema('list_businesses',{}),schema('list_accounts',{businessIdentifier:{type:'string'}},['businessIdentifier']),schema('list_transactions',{business_id:{type:'string'},start_date:{type:'string'},end_date:{type:'string'}},['business_id']),schema('send_feedback',{})];
 global.fetch=async(url,opt)=>{
  const u=new URL(url);calls.push(u.pathname);assert.equal(u.origin,'https://my.found.com');assert.equal(opt.redirect,'error');
  if(u.pathname==='/api/oauth/register'){const b=JSON.parse(opt.body);assert.equal(b.token_endpoint_auth_method,'none');assert.equal(b.redirect_uris[0],process.env.FOUND_NATIVE_REDIRECT_URI);return response({client_id:'public-client',token_endpoint_auth_method:'none'});}
@@ -17,7 +17,7 @@ global.fetch=async(url,opt)=>{
  if(b.method==='tools/list')result={tools};
  if(b.method==='tools/call'){
   if(b.params.name==='list_businesses')result={structuredContent:{businesses:[{id:'business-1',name:'Second Era',role:'creator'}]}};
-  else if(b.params.name==='list_accounts'){assert.equal(b.params.arguments.business_id,'business-1');result={structuredContent:{accounts:[{name:'Primary',available_balance_cents:10650,account_number:'1234567891234',routing_number:'123456789'}]}};}
+  else if(b.params.name==='list_accounts'){assert.equal(b.params.arguments.businessIdentifier,'business-1');result={structuredContent:{accounts:[{name:'Primary',available_balance_cents:10650,account_number:'1234567891234',routing_number:'123456789'}]}};}
   else if(b.params.name==='list_transactions'){assert.equal(b.params.arguments.business_id,'business-1');assert.match(b.params.arguments.start_date,/^\d{4}-\d{2}-\d{2}$/);result=failTx?{isError:true}:{structuredContent:{transactions:[{amount_dollars:96.35,date:'2026-12-08',merchant_name:'Meta Platforms',status:'posted',memo:'private'}]}};}
   else throw Error('unexpected tool');
  }
@@ -63,5 +63,18 @@ const dep={dbHeaders:()=>({}),seal:s=>Buffer.from(s).toString('base64url'),unsea
  wrongAuth=true;await assert.rejects(doAction('sync'),/authorization expired/);
  assert.throws(()=>native.readRows({accounts:[{routing_number:'123'}]},['accounts'],100));
  assert.equal(native.parseRpc('event: message\ndata: {"jsonrpc":"2.0","id":5,"result":{}}\n\n','text/event-stream',5).id,5);
+ for(const key of ['business_id','businessId','business_uuid','businessIdentifier','business','id','uuid']){
+  assert.deepEqual(native.argsFor(schema('list_accounts',{[key]:{type:'string'}},[key]),'business-1'),{[key]:'business-1'});
+ }
+ assert.deepEqual(native.argsFor(schema('list_accounts',{reference:{type:'string',description:'ID of the business'}},['reference']),'business-1'),{reference:'business-1'});
+ assert.deepEqual(native.argsFor(schema('list_accounts',{business_id:{type:'integer'}},['business_id']),'123'),{business_id:123});
+ assert.deepEqual(native.argsFor(schema('list_accounts',{input:{type:'object',properties:{business:{type:'object',properties:{id:{type:'string'}},required:['id']}},required:['business']}},['input']),'business-1'),{input:{business:{id:'business-1'}}});
+ assert.deepEqual(native.argsFor({name:'list_accounts',inputSchema:{type:'object',properties:{business_id:{$ref:'#/$defs/Business'}},required:['business_id'],$defs:{Business:{anyOf:[{type:'string'},{type:'null'}]}}}},'business-1'),{business_id:'business-1'});
+ assert.deepEqual(native.argsFor(schema('list_transactions',{business_id:{type:'string'},start_date:{type:'string',format:'date-time'},end_date:{type:'string',format:'date-time'}},['business_id','start_date','end_date']),'business-1','2026-11-08','2026-12-08'),{business_id:'business-1',start_date:'2026-11-08T00:00:00Z',end_date:'2026-12-08T23:59:59Z'});
+ const oldWarn=console.warn,logs=[];console.warn=(...x)=>logs.push(x.join(' '));
+ try{assert.throws(()=>native.argsFor(schema('list_accounts',{private_field:{type:'string',description:'SECRET-description',enum:['SECRET-value']}},['private_field']),'SECRET-business'),/private_field:string/);}finally{console.warn=oldWarn;}
+ assert(!logs.join('').includes('SECRET'));
+ assert.throws(()=>native.argsFor(schema('list_accounts',{pocket_id:{type:'string'}},['pocket_id']),'business-1'),/pocket_id/);
+ assert.throws(()=>native.argsFor(schema('list_accounts',{business_id:{type:'number'}},['business_id']),'business-1'),/business_id/);
  console.log('PASS: direct OAuth PKCE, one-time state, business selection, approved read-only MCP tools, redaction, no duplicate accounting, CAS retry, opt-in polling, expired authorization and partial transaction failure');
 })().catch(e=>{console.error(e);process.exitCode=1});

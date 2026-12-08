@@ -1,0 +1,4 @@
+# Beta 6.2.4 — Direct Found schema handling
+Replace lib/found-native.js only (public/parts.js is included if the dial-code update was not installed). No SQL, credentials, or reauthorization changes. Refresh live balances using your already selected business.
+Actual unauthenticated tools/list returned HTTP 401. The authenticated schema cannot be retrieved outside the existing authorized connection. New code supports common business ID aliases, explicit field descriptions, required primitive defaults, nested objects, local schema references, nullable values, and exact safe numeric IDs. Unrecognized required fields return names/types only; no values, schema descriptions, access token or financial data. An asterisk identifies a required field.
+Mocked account and transaction refresh, stale authorization, existing inventory/ledger and Plaid tests pass. Actual authenticated provider response remains unverified. No deployment.

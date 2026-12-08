@@ -68,6 +68,19 @@ vm.runInContext(`
  assert(diverParts.every(p=>p.donorDialCode===diver.code&&p.donorModelRef==='12345'));
  assert(partCompatibility(diverParts.find(p=>p.type==='Case'),{model:'Timex',code:diver.code,caliber:'M31'}).includes('Exact donor'));
  assert(!partCompatibility(diverParts.find(p=>p.type==='Case'),{model:'Timex',code:'9999903224',modelRef:'99999',caliber:'M32'}));
+ const ext=diverParts.find(p=>p.type==='Case');
+ assert.equal(partDisplayName(ext),'1234503224 · Case');
+ assert.equal(partDisplayName({...ext,name:'M32 Case',donorDialCode:''}),'1234503224 · Case');
+ assert.equal(partDisplayName({...ext,name:'M32 Case',donorDialCode:'',donorId:'missing'}),'Dial code unknown · Case');
+ assert(!partCompatibility(ext,{model:'Timex',code:'1234503225',modelRef:'12345',caliber:'M32'}));
+ assert(!partCompatibility(ext,{model:'Timex',caliber:'M32',modelRef:'12345'}));
+ assert(diverParts.filter(p=>['Case','Crown / stem','Caseback','Crystal'].includes(p.type)).every(p=>partDisplayName(p).startsWith(diver.code)));
+ const movement=diverParts.find(p=>p.type==='Movement');
+ assert(partCompatibility(movement,{model:'Timex',code:'9999903224',caliber:'M32'}));
+ assert(!partCompatibility(movement,{model:'Timex',code:diver.code,caliber:'M33'}));
+ const loose=stockRows({...freshPart(),type:'Case',dialCode:'1234503224',condition:'Untested'},0)[0];
+ assert.equal(partDisplayName(loose),'1234503224 · Case');
+
  assert(canUndoStock(diverParts[0]));undoStock(diverParts[0]);assert.equal(diver.stage,'Bench');assert.equal(inventoryValue(),prior);
  // Disassembled M33: select date wheel only; individual barrel components never duplicated by complete barrel.
  openPartWizard('harvest');await partWizardAction('source','movement',el);partDraft.caliber='M33';partDraft.movementType='Automatic';partDraft.dialCode='5432103324';
