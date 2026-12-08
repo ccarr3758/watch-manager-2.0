@@ -1,3 +1,27 @@
+# Second Era — Beta 5.5 Google Lens market research
+
+Install over Beta 5.4 (or 5.3) by replacing the three runtime files in their existing directories in one commit:
+- public/index.html
+- public/beta2.js
+- api/integrations.js
+
+Keep existing Supabase configuration and data, existing GEMINI_API_KEY, and Google project billing disabled. No new SQL or eBay connection. Before deploying the patch, add server-only SERPAPI_API_KEY in Vercel Settings → Environment Variables. Get it from https://serpapi.com/manage-api-key after creating a free account. Do not put the key in source code or browser storage.
+
+## Acceptance
+1. Accounts → Google Lens Market Research → Refresh available models. Choose a model supported by the billing-disabled project.
+2. Test Market Research Connection. This checks actual Gemini text and image generation and the SerpApi free account and quota, not a real Lens search. Older saved verification needs retesting.
+3. Open a watch with a saved photo and choose Find comparables. The app sends a resized copy (under 500 KB) to SerpApi Image API, then performs one Google Lens visual_matches search. Gemini receives the watch image and priced candidate records, not a Search grounding request. Provider match photos appear alongside asking prices and links when available.
+4. Check matches and prices manually. Listing availability and conditions are not independently verified. Estimated condition ranges and quick-sale amounts are not observed prices or guaranteed sales. Saved research opens at Cleaned & Serviced; no automatic change of asking price. Reopening saved research uses no searches; explicit Refresh runs a new search.
+5. The server refuses paid SerpApi plans, unknown quota, and exhausted free quota before image upload. It does not auto-retry or fall back. The provider is authoritative for account-wide usage; parallel client requests can race the quota check. Keep the SerpApi account on its free plan and Gemini billing disabled. The app does not verify Gemini billing status.
+
+Tests: node tests/integration.cjs and node tests/market-ui-unit.cjs. Mocked providers only. No live key, browser acceptance, or deployment performed. Listing AI and Found integration unchanged. The three runtime files are the patch; tests are supplied for reference.
+
+Official docs: https://serpapi.com/image-api, https://serpapi.com/google-lens-visual-matches-api, https://serpapi.com/account-api
+
+---
+
+Historical release notes below are superseded for market research setup.
+
 # Beta 3 upgrade — inventory acceptance release
 
 Deploy this project to the existing Vercel project, preserving its environment variables and Supabase data. Existing connected Gemini and Found accounts do not need reconnecting. No new SQL migration or eBay connection is required. Export a backup before deployment; do not import it into a populated workspace. Reversed sales are hidden by default, but retained for audit. Found automatically files unambiguous internal transfers, eligible expense-pocket spending, and uniquely matched marketplace payouts; uncertain or possible duplicate expenses stay in review. Existing manual classifications are retained.
@@ -101,3 +125,21 @@ Replace `public/index.html`, `public/beta2.js`, `public/heritage.css`, and `api/
 Run `npm test` to execute offline regressions and mocked integrations. No production Supabase, Google, or Found calls are made by the tests. Real Google grounding depends on free-project availability and the quality of indexed marketplace evidence; manually check source listings before relying on their sale status or prices.
 
 The mocked Chromium browser acceptance check passed at 390 × 844 and 1280 × 900: original-photo priority, navigation and zoom, hidden editor, default serviced tier, quick-sale selection and explicit price application, independent projections, and signed profit styling. Optional repeat: with Playwright installed locally and a local copy of the Tailwind CDN script, run `TAILWIND_JS=/path/to/tailwind.js node tests/browser.cjs` (optionally set `CHROMIUM_PATH`). It blocks all nonlocal requests and uses only temporary fixtures. Actual Safari/iPhone, real Gemini and authenticated Supabase acceptance still require a live test.
+
+## Beta 5.2 — market research diagnostics
+Apply the three runtime files in this update (public/index.html, public/beta2.js and api/integrations.js) in a single commit to the existing project. No schema or environment changes. Keep the existing Gemini project billing disabled.
+
+Accounts → Gemini Market Research → Test Market Research Connection sends one small synthetic image plus a Google Search request to the exact market model. The normal Gemini test uses the listing model and no Search, so its success does not demonstrate grounded research access. A successful market test requires actual grounding metadata. Failure shows Google's HTTP status and classified diagnostic; Vercel logs contain the same safe structured information. Raw provider messages, credentials, prompts and images are never logged. Existing valuations are not altered by either test. If a free-tier quota or permission error persists, retain manual valuation until it is resolved; never enable billing as a workaround.
+
+Local tests: npm test and node tests/market-ui-unit.cjs. The optional tests/market-ui.cjs requires a functioning Chromium and Playwright; this environment lacks the Chromium executable, so browser rendering was not verified. Real Gemini credentials were not used and the underlying live Google error remains unknown until running the new test.
+
+## Beta 5.3 — verified market model selection
+The original Gemini listing model and key remain unchanged. Replace the three runtime files in the existing project together: public/index.html, public/beta2.js and api/integrations.js. No database migration, environment change, or billing change.
+
+Accounts → Gemini Market Research → Refresh available models. The server lists Gemini generateContent models using the existing server-side GEMINI_API_KEY (pagination supported). Only exact Gemini 2.5 Flash and 2.5 Flash-Lite IDs are eligible candidates because Google historically documented free-tier API Search for these models. Newer or other listed models are disabled; listing is not proof of project eligibility or pricing. Google's December 2026 retirement/access restrictions may mean neither candidate works even if listed. The app never automatically tries another model and cannot prevent provider-side alias routing or independently verify billing. Keep billing disabled. If no eligible model verifies, use manual valuations; do not activate billing to work around this.
+
+Select an eligible model and tap Test Market Research Connection. The test sends a synthetic image and a grounded Search request. A successful reply must contain grounding queries and source links. The tested model and a server-signed proof bound to the owner, model and configured key are saved through the existing revision-guarded Supabase workspace. Research uses that specific selection only. A changed key or model requires retesting. Failed tests preserve the prior saved selection and all valuations. Subsequent provider rejections or missing sources fail closed. No API credentials are exposed to the browser or logs.
+
+Local mock regression and UI-unit tests: npm test; node tests/market-ui-unit.cjs. Browser rendering and actual API-key eligibility require live acceptance; no Chromium executable is available here. This update cannot restore a model Google has withdrawn.
+
+Reference: https://ai.google.dev/gemini-api/docs/pricing and Google AI Developers Forum, October 28 2026: https://discuss.ai.google.dev/t/google-search-grounding/191945/2
