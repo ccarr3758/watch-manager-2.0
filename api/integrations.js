@@ -35,6 +35,7 @@ function dbHeaders(){if(!env.SUPABASE_SERVICE_ROLE_KEY)throw fail(503,'Set the s
 async function readToken(c,user){const rows=await request(c.url+'/rest/v1/second_era_bank_tokens?owner_id=eq.'+encodeURIComponent(user.id)+'&select=encrypted_token',{headers:dbHeaders()});if(!rows.length)throw fail(409,'Connect Found first.');return unseal(rows[0].encrypted_token)}
 // Beta 6.1: shared revision-guarded bank sync, including while browser is closed.
 const bankLogic=require('../public/bank.js');
+const nativeFound=require('../lib/found-native.js').bankActions({request,dbHeaders,seal,unseal});
 const bankTable='/rest/v1/second_era_bank_tokens',workspaceTable='/rest/v1/second_era_workspaces';
 function webhookUrl(){const value=env.PLAID_WEBHOOK_URL;if(!value)return '';try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==='/api/found-webhook')return u.href}catch{}throw fail(503,'Set PLAID_WEBHOOK_URL to the HTTPS production /api/found-webhook URL.')}
 async function tokenRow(c,query){const rows=await request(c.url+bankTable+'?'+query+'&select=owner_id,encrypted_token,item_id,webhook_url',{headers:dbHeaders()});return rows.length===1?rows[0]:null}
@@ -231,6 +232,7 @@ module.exports=async function(req,res){
  try{
   if(req.method!=='POST')throw fail(405,'POST required.');
   const c=config(),user=await authenticated(req,c),body=typeof req.body==='string'?JSON.parse(req.body):req.body||{};
+  if(typeof body.action==='string'&&body.action.startsWith('found-native-'))return res.status(200).json(await nativeFound.action(c,user,body));
   if(body.action==='market-models')return res.status(200).json(await listMarketModels());
   if(body.action==='market-test')return res.status(200).json(await testMarketConnection(body,user));
   if(body.action==='market-research')return res.status(200).json(await researchMarket(body,user));
@@ -277,4 +279,4 @@ module.exports=async function(req,res){
  }catch(e){return res.status(e.status||500).json({error:e.status?e.message:'Integration unavailable. Check server configuration.',...(e.diagnostic?{diagnostic:e.diagnostic}:{})})}
 };
 
-module.exports.bankInternals={config,plaid,tokenRow,cloudBankSync,webhookUrl};
+module.exports.bankInternals={config,plaid,tokenRow,cloudBankSync,webhookUrl,nativeFound};

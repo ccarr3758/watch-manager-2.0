@@ -63,7 +63,8 @@ function showOverview(){
  $('ovPending').textContent=money(pending);$('ovProfit').textContent=money(m.business);$('ovProfit').classList.remove('text-emerald-400','profit-positive','profit-negative','profit-neutral');$('ovProfit').classList.add(profitTone(m.business));$('ovProfit').previousElementSibling.textContent='Net profit this month';
  let el=$('ovCapital');if(!el){el=document.createElement('div');el.id='ovCapital';el.className='b2-metrics b2-wide';document.querySelector('#tab-overview .overview-goal').after(el);}
  el.innerHTML=metric('Total expected funds',money(bank+pending),bankAccounts().length?'Cash + payouts; reconcile deposits':'Cash + unsettled payouts')+metric('Capital invested',money(inventoryValue()),'Unsold watches & parts')+metric('Potential watch sales',projectionMoney(potentialSales()),projectionCoverage()+' · Est. profit '+projectionMoney(projectedProfit()));
- const pipe=panel2('ovPipeline','Workshop pipeline','<div class="pipeline">'+['Sourced','Bench','Waiting for parts','Ready for timegraph','Ready to list','Listed','Donor'].map(v=>'<button class="se-subcard" data-pipeline="'+esc(v)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===v).length+'</b><small>'+esc(v)+'</small></button>').join('')+'</div>',true);if(!pipe.isConnected)el.after(pipe);
+ const native=panel2('ovDirectFound','Direct Found · last retrieved',nativePreview(false)||'<p class="se-muted">Connect directly to Found in Accounts.</p>',true);if(!native.isConnected)el.after(native);
+ const pipe=panel2('ovPipeline' ,'Workshop pipeline','<div class="pipeline">'+['Sourced','Bench','Waiting for parts','Ready for timegraph','Ready to list','Listed','Donor'].map(v=>'<button class="se-subcard" data-pipeline="'+esc(v)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===v).length+'</b><small>'+esc(v)+'</small></button>').join('')+'</div>',true);if(!pipe.isConnected)el.after(pipe);
  $('ovAccountsBtn').innerHTML='<div><div class="text-xs font-bold">Parts &amp; donors</div><div class="text-[10px] se-muted">Manage component stock</div></div>';
  const rows=state.ledger.filter(l=>!l.reversed&&l.kind!=='reversal').slice(0,5);$('ovActivity').innerHTML=rows.map(l=>'<div class="b2-row"><span>'+esc(l.label)+'</span><b>'+money(l.amount)+'</b></div>').join('')||'<p class="se-muted">No activity yet.</p>';
 }
@@ -81,7 +82,8 @@ function renderFinance2(){
  const capital=panel2('finCapital','Capital & payouts','<div class="b2-row"><span>Watch inventory</span><b>'+money(sum(activeWatches(),actualCost))+'</b></div><div class="b2-row"><span>Parts inventory</span><b>'+money(sum(state.parts,p=>p.quantity*p.unitCost))+'</b></div><div class="b2-row"><span>Potential watch sales <small class="se-muted">'+projectionCoverage()+'</small></span><b>'+projectionMoney(potentialSales())+'</b></div><div class="b2-row"><span>Estimated profit (serviced)</span><b>'+projectionMoney(projectedProfit())+'</b></div>'+platforms.map(p=>[p,sum(activeOrders().filter(o=>o.platform===p&&!o.paidOut),o=>o.net)]).filter(a=>a[1]).map(([p,v])=>'<div class="b2-row"><span>'+esc(p)+' outstanding</span><b>'+money(v)+'</b></div>').join(''));
  if(!capital.isConnected)parent.after(capital);
  const platformProfit=platforms.map(name=>[name,activeOrders().filter(o=>dateIn(o.saleDate,financePeriod)&&o.platform===name)]).filter(([,orders])=>orders.length);const chart=panel2('finChart','Performance',chartHtml()+'<div class="b2-row"><span>Average watch profit in period</span><b>'+money(m.count?m.profit/m.count:0)+'</b></div>'+platformProfit.map(([name,orders])=>'<div class="b2-row"><span>'+esc(name)+' · '+orders.length+' sales</span><b>'+money(sum(orders,o=>o.profit))+'</b></div>').join(''),true);if(!chart.isConnected)capital.after(chart);
- const bank=panel2('finBankFeed','Found reconciliation',bankFeedHtml(),true);if(!bank.isConnected)chart.after(bank);
+ const direct=panel2('finDirectFound','Direct Found · live data',nativePreview(false)||'<p class="se-muted">Connect directly to Found in Accounts.</p>',true);if(!direct.isConnected)chart.after(direct);
+ const bank=panel2('finBankFeed','Found reconciliation (Plaid)',bankFeedHtml(),true);if(!bank.isConnected)chart.after(bank);
  const ledger=$('ledgerList');ledger.className='se-card b2-section';
  const entries=state.ledger.filter(l=>(showReversed||(!l.reversed&&l.kind!=='reversal'))&&dateIn(l.date,financePeriod)&&(!ledgerQuery||[l.label,l.category,l.date].join(' ').toLowerCase().includes(ledgerQuery)));
  ledger.innerHTML='<h3>Transaction ledger</h3><div class="b2-row"><input id="ledgerSearch2" name="ledger_search" autocomplete="off" class="se-input rounded-lg p-2" placeholder="Search ledger" value="'+esc(ledgerQuery)+'">'+btn('Export CSV','id="ledgerExport2"')+'</div><div class="b2-table-wrap"><table class="b2-table"><thead><tr><th>Date</th><th>Description</th><th>Type / category</th><th>Amount</th><th></th></tr></thead><tbody>'+entries.map(l=>'<tr><td>'+esc(l.date||'—')+'</td><td>'+esc(l.label)+'</td><td>'+esc(l.reversed?'Reversed':l.category||l.kind||'Legacy')+'</td><td>'+money(l.amount)+'</td><td>'+(!l.reversed&&isExpense(l)?btn('Reverse','data-ledger-reverse="'+esc(l.id)+'"'):'')+'</td></tr>').join('')+'</tbody></table></div>'+(entries.length?'':'<p class="se-muted">No transactions in this period.</p>');
@@ -205,7 +207,61 @@ let foundBusy=false,foundEpoch=-1,foundAttempt=0,foundNotice='';
 const bankRole=a=>SecondEraBank.role(state.bankFeed,a);
 const balanceText=a=>a.available==null&&a.current==null?'—':money(a.available??a.current)+(a.available==null?' (current)':'');
 const bankTime=v=>v?new Date(v).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not yet available';
+// Native Found read-only pilot. Keep financial ledger and direct provider observations separate.
+let nativeBusy=false,nativeEpoch=-1,nativeConnected=null,nativeBusiness=null,nativeChoices=null,nativeNotice='',nativeAttempt=0;
+function nativeField(k,v){
+ const label=k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ');
+ const key=k.replace(/[^a-z0-9]/gi,'').toLowerCase();
+ if(v===null||v===undefined)return '';
+ if(typeof v==='object')return Object.entries(v).map(([x,y])=>nativeField(x,y)).join('');
+ const explicit=typeof v==='number'&&(/cents$/.test(key)||/dollars$/.test(key)||/inusd$/.test(key));
+ return '<div class="b2-row"><span class="se-muted">'+esc(label)+'</span><b>'+esc(explicit?money(key.endsWith('cents')?v/100:v):String(v))+'</b></div>';
+}
+function nativeRecord(r){return '<div class="se-subcard b2-section">'+Object.entries(r).map(([k,v])=>nativeField(k,v)).join('')+'</div>'}
+function nativePreview(full=false){
+ const x=state.nativeFound;if(!x?.checked)return '';
+ return '<p class="se-muted">Direct Found · last retrieved '+esc(bankTime(x.checked))+' · values as supplied by Found</p>'+ (x.summary&&Object.keys(x.summary).length?nativeRecord(x.summary):'')+(x.accounts||[]).map(nativeRecord).join('')+(full?'<details class="finance-fold"><summary>Direct transactions · '+(x.transactions||[]).length+' returned</summary><p class="se-muted">Read-only preview. Not added to your ledger. '+esc(x.transactionWarning||x.period||'')+' '+(x.transactionChecked?'Last retrieved '+esc(bankTime(x.transactionChecked)):'')+'</p>'+(x.transactions||[]).map(nativeRecord).join('')+'</details>':'');
+}
+function renderNativeFound(){
+ const el=$('nativeFoundPanel');if(!el)return;
+ if(!cloud.ready||testMode){el.innerHTML='<p class="se-muted">Direct Found unavailable in signed-out or test mode.</p>';return}
+ if(nativeEpoch!==cloud.epoch){nativeEpoch=cloud.epoch;nativeConnected=null;nativeBusiness=null;nativeChoices=null;nativeNotice='';nativeBusy=false;nativeAttempt=0;queueMicrotask(()=>nativeStatus());}
+ const x=state.nativeFound||{},busy=nativeBusy?' disabled':'';
+ const action=(a,t)=>'<button class="se-action" data-native-action="'+a+'"'+busy+'>'+t+'</button>';
+ el.innerHTML='<div class="se-subcard b2-section"><h3>Direct Found · live data</h3><p class="se-muted">Read directly from Found, without Plaid or AI. Existing payout reconciliation remains separate until direct transaction matching is verified.</p>'+
+ (nativeConnected===null?'<p class="se-muted">Checking direct connection…</p>':nativeConnected?'<p>Connected to Found'+(nativeBusiness&&x.businessName?' · '+esc(x.businessName):'')+'</p>':'<p class="se-muted">Not connected directly.</p>')+
+ '<div class="b2-pills">'+action('connect',nativeConnected?'Reauthorize Found':'Connect directly to Found')+(nativeConnected?action('businesses','Choose business'):'')+(nativeConnected&&nativeBusiness?action('refresh','Refresh live balances')+action('auto',x.auto?'Disable automatic direct checks':'Enable automatic direct checks'):'')+'</div>'+
+ (nativeChoices?'<p>Choose the business you wish to read:</p>'+nativeChoices.map(b=>'<button class="se-action w-full" data-native-business="'+esc(b.id)+'"'+busy+'>'+esc(b.name)+(b.role?' · '+esc(b.role):'')+'</button>').join(''):'')+
+ '<p class="se-muted">'+esc(nativeNotice||(x.auto?'Automatic direct checks every five minutes while open.':'On-demand only until you enable automatic checks.'))+'</p>'+nativePreview(true)+'</div>';
+}
+async function nativeStatus(){
+ const epoch=cloud.epoch;if(!cloud.ready||testMode||nativeBusy)return;
+ try{const x=await integrationRequest('found-native-status');if(!currentEpoch(epoch))return;nativeConnected=x.connected;nativeBusiness=x.businessId;
+ if(nativeConnected&&!nativeBusiness)await nativeRun('businesses');
+ }catch(e){if(currentEpoch(epoch)){nativeConnected=false;nativeNotice=e.message}}finally{if(currentEpoch(epoch))renderNativeFound()}
+}
+async function nativeRun(action,id){
+ if(nativeBusy||!cloud.ready||testMode||cloud.saving||cloud.conflict||cloud.uncertain)return;
+ const epoch=cloud.epoch;nativeBusy=true;nativeNotice='Working…';renderNativeFound();
+ let refresh=false;
+ try{
+  if(action==='connect'){
+   const x=await integrationRequest('found-native-start');const url=new URL(x.url);if(url.origin!=='https://my.found.com'||url.pathname!=='/api/oauth/authorize')throw Error('Unexpected authorization destination.');location.assign(url.href);return;
+  }
+  if(action==='businesses'){const x=await integrationRequest('found-native-businesses');if(!currentEpoch(epoch))return;nativeChoices=x.businesses;nativeNotice=x.businesses.length?'Select your business below.':'No accessible business found.';}
+  if(action==='select'){await integrationRequest('found-native-select',{businessId:id});if(!currentEpoch(epoch))return;nativeBusiness=id;nativeChoices=null;await refreshRemote(true);refresh=true;nativeNotice='Business selected.';}
+  if(action==='refresh'||action==='tick'){nativeAttempt=Date.now();const x=await integrationRequest('found-native-sync',{auto:action==='tick'});if(!currentEpoch(epoch))return;nativeNotice=x.warning||(x.skipped?'Direct data checked recently.':'Direct Found data retrieved.');await refreshRemote(true);}
+  if(action==='auto'){
+   const enabled=!state.nativeFound?.auto;
+   if(enabled&&!confirm('Found does not publish MCP pricing or request limits in its guide. Enable direct checks every five minutes while this app is open?')){nativeNotice='Automatic direct checks unchanged.';return;}
+   await integrationRequest('found-native-auto',{enabled});if(!currentEpoch(epoch))return;await refreshRemote(true);nativeNotice=enabled?'Automatic direct checks enabled.':'Automatic direct checks disabled.';
+  }
+ }catch(e){if(currentEpoch(epoch)){nativeNotice=e.message;if(/expired|revoked/i.test(e.message))nativeConnected=false;}}finally{if(currentEpoch(epoch)){nativeBusy=false;renderNativeFound();if(refresh)nativeRun('refresh')}}
+}
+function nativeAutoCheck(){if(cloud.ready&&!testMode&&nativeConnected&&nativeBusiness&&state.nativeFound?.auto&&!document.hidden&&!editorOpen()&&Date.now()-nativeAttempt>=300000)nativeRun('tick')}
+
 function renderFoundSettings(){
+ renderNativeFound();
  const ac=bankAccounts(),feed=state.bankFeed||{},connected=ac.length>0,expenses=ac.filter(a=>bankRole(a)==='expenses');
  $('foundConnect').textContent=connected?'Reconnect Found':'Connect Found';$('foundSync').disabled=foundBusy||!connected;
  const status=$('foundStatus');status.textContent=foundNotice||(connected?(feed.background?'Automatic background updates registered · ':'Automatic checks while open · ')+'Bank data may be delayed by Plaid.':'Connect Found to get started.');
@@ -232,7 +288,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  $('clearSearch').onclick=()=>{$('invSearch').value='';invFilter='All';renderAll()};
  $('partsOpen').onclick=partsDialog;
  $('ovAccountsBtn').addEventListener('click',e=>{e.stopImmediatePropagation();partsDialog()},true);
- $('foundConnect').onclick=connectFound;$('foundSync').onclick=()=>syncFound(false);setInterval(()=>autoFoundCheck(),5*60000);
+ $('foundConnect').onclick=connectFound;$('foundSync').onclick=()=>syncFound(false);setInterval(()=>{autoFoundCheck();nativeAutoCheck()},5*60000);
+ $('nativeFoundPanel')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nativeAction)nativeRun(b.dataset.nativeAction);if(b.dataset.nativeBusiness)nativeRun('select',b.dataset.nativeBusiness)});
+ try{const u=new URL(location.href),result=u.searchParams.get('found_native');if(result){u.searchParams.delete('found_native');history.replaceState({},'',u.pathname+u.search);if(result==='failed')setTimeout(()=>toast('Found authorization did not complete. Reconnect in Accounts.'),1000);else setTimeout(()=>{switchTab('accounts');toast('Found authorized. Choose your business.');},1000);}}catch{}
  window.addEventListener('focus',()=>autoFoundCheck());document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoFoundCheck()});
  $('providerList').addEventListener('change',async e=>{const id=e.target.dataset.pocketRole;if(!id||cloud.saving||!cloud.ready)return;state.bankFeed.mapping=state.bankFeed.mapping||{};if(e.target.value)state.bankFeed.mapping[id]=e.target.value;else delete state.bankFeed.mapping[id];await commit2('Account assignment updated')});
  const settings=document.createElement('div');settings.className='se-card b2-section';settings.innerHTML='<h3>Business preferences</h3><div class="b2-grid"><label class="text-xs">Home run purchase cap ($)<input id="buyHome" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="50"></label><label class="text-xs">Standard purchase cap ($)<input id="buyStandard" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="15"></label><label class="text-xs">Timing average tolerance (s/day)<input id="timingTolerance" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="30"></label><label class="text-xs">Timing maximum spread (s/day)<input id="timingSpread" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="60"></label></div><div class="b2-pills">'+btn('Save purchase targets','id="saveTargets"')+btn('Enter isolated test mode','id="testModeBtn"')+'</div><p class="se-muted text-xs">Test mode uses a temporary copy in memory, never saves to Supabase or calls external services. Exit discards all test changes.</p>';document.querySelector('#tab-accounts').append(settings);

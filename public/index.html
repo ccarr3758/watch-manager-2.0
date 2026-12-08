@@ -536,9 +536,9 @@
       <div class="se-card rounded-2xl p-4 space-y-3">
         <div>
           <h2 class="text-sm font-bold">Found Bank</h2>
-          <p class="text-[11px] se-muted">Read-only balances and automatic payout reconciliation. Found data updates when Plaid makes new information available.</p>
+          <p class="text-[11px] se-muted">Direct read-only Found data, with the existing Plaid connection retained for payout reconciliation.</p>
         </div>
-        <div id="providerList" class="space-y-2"></div><div class="flex flex-wrap gap-2"><button id="foundConnect" class="se-action">Connect Found</button><button id="foundSync" class="se-action">Refresh balances & transactions</button></div><div id="foundStatus" class="se-muted text-xs"></div>
+        <div id="nativeFoundPanel" class="space-y-2"></div><details class="finance-fold" open><summary>Plaid reconciliation / cached feed</summary><div id="providerList" class="space-y-2"></div><div class="flex flex-wrap gap-2"><button id="foundConnect" class="se-action">Connect Found</button><button id="foundSync" class="se-action">Refresh balances & transactions</button></div><div id="foundStatus" class="se-muted text-xs"></div></details>
       </div>
 
       <!-- Optional data portability (not sync) -->

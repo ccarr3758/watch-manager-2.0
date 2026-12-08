@@ -76,5 +76,13 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/integrations.js": {
+      "maxDuration": 60
+    },
+    "api/found-native-callback.js": {
+      "maxDuration": 30
+    }
+  }
 }
