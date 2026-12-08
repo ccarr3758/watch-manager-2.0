@@ -34,6 +34,18 @@ const tests=String.raw`
  {id:'x3',accountId:'expense',amount:7,date:localDate(),name:'Office supplies',category:'GENERAL_MERCHANDISE'},
  {id:'x4',accountId:'expense',amount:99,date:localDate(),name:'Amazon',category:'GENERAL_MERCHANDISE'}];
  autoFileBank();assert.equal(state.bankFeed.transactions[0].classification,'transfer');assert.equal(state.bankFeed.transactions[1].classification,'transfer');assert.equal(state.bankFeed.transactions[2].classification,'overhead');assert(!state.bankFeed.transactions[3].classification);autoFileBank();assert.equal(state.bankFeed.transactions[2].classification,'overhead');
+ assert.equal(bankGroups(state.bankFeed.transactions).length,3);
+ assert.equal(bankGroups(state.bankFeed.transactions)[0].peer.id,'x2');
+ assert(bankFeedHtml().includes('bank-item'));assert(!bankFeedHtml().includes('b2-table'));
+ // Beta 5: the valuation slider, actual asking price and serviced projections are independent.
+ const tiers=[{low:5,high:15,ask:12,quick:8},{low:15,high:30,ask:25,quick:18},{low:25,high:45,ask:40,quick:30},{low:45,high:70,ask:60,quick:48},{low:60,high:95,ask:80,quick:65}];
+ w.marketResearch={tiers,comparables:[],createdAt:new Date().toISOString()};
+ marketTier=0;assert.equal(servicedPrice(w),60);assert.equal(potentialSales(),60);
+ const expected=projectedAt(w,60);assert.equal(projectedProfit(),expected);w.targetPrice=15;marketTier=4;assert.equal(potentialSales(),60);assert.equal(projectedProfit(),expected);
+ assert.equal(projectionCoverage(),'1 of 2 valued · serviced only');w.marketResearch.invalidated=true;assert.equal(potentialSales(),0);assert.equal(projectionMoney(0),'—');w.marketResearch.invalidated=false;
+ assert.equal(profitTone(-14.85),'profit-negative');assert.equal(profitTone(1),'profit-positive');assert.equal(profitTone(-0.001),'profit-neutral');assert.equal(profitTone(0),'profit-neutral');assert.equal(money(-14.85),'−$14.85');assert.equal(money(-.001),'$0.00');
+ assert.equal(photoList({found:'a',finished:'b',extra_finished:['c'],movement:'d'}).map(p=>p.src).join(','),'b,c,a,d');
+ console.log('PASS: serviced-only projections, condition tier independence, photo ordering, currency formatting and profit tones');
  console.log('PASS: intake/actual vs estimated, restoration, timing, listing, sale, reversal, stock assembly, bank reconciliation and workspace compatibility');
 })()
 `;
