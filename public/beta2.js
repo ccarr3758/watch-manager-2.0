@@ -34,7 +34,7 @@ function benchEditor(d){
 function selectedParts(){return (flow?.d.partIds||[]).map(id=>state.parts.find(p=>p.id===id&&p.quantity>0)).filter(Boolean)}
 function selectedPartsCost(){return sum(selectedParts(),p=>p.unitCost)}
 function componentPicker(){return state.parts.filter(p=>p.quantity>0).map(p=>'<label class="b2-row"><span><b>'+esc(p.name)+'</b><small class="se-muted"> · '+esc(p.type)+' · '+p.quantity+' available · '+money(p.unitCost)+'</small></span><input type="checkbox" data-component="'+esc(p.id)+'" '+((flow.d.partIds||[]).includes(p.id)?'checked':'')+'></label>').join('')||'<p>No stocked parts. Add parts in Inventory first.</p>'}
-function metric(label,value,sub=''){return '<div class="se-card b2-stat"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong>'+(sub?'<em>'+esc(sub)+'</em>':'')+'</div>'}
+function metric(label,value,sub='',tone=''){return '<div class="se-card b2-stat"><small>'+esc(label)+'</small><strong class="'+esc(tone)+'">'+esc(value)+'</strong>'+(sub?'<em>'+esc(sub)+'</em>':'')+'</div>'}
 function btn(label,attr){return '<button type="button" class="se-action" '+attr+'>'+esc(label)+'</button>'}
 function panel2(id,title,html,wide=false){
  let el=$(id);if(!el){el=document.createElement('div');el.id=id;el.className='se-card b2-section'+(wide?' b2-wide':'');}
@@ -45,16 +45,23 @@ function csvDownload(rows,name){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function inventoryValue(){return sum(activeWatches(),actualCost)+sum(state.parts,p=>p.unitCost*p.quantity)}
-function potentialSales(){return sum(activeWatches().filter(w=>w.category!=='Parts / donor'),w=>w.targetPrice)}
-function projectedProfit(){return sum(activeWatches().filter(w=>w.category!=='Parts / donor'&&w.targetPrice>0),w=>w.targetPrice*(1-(w.estimatedFeePct??15)/100)-(w.estimatedOutboundShipping||0)-estCost(w))}
+function eligibleForProjection(){return activeWatches().filter(w=>w.category!=='Parts / donor')}
+function servicedPrice(w){const t=w.marketResearch?.tiers?.[3];return !w.marketResearch?.invalidated&&validMarketTier(t)?t.ask:null}
+function projectedAt(w,price){return price*(1-(w.estimatedFeePct??15)/100)-(w.estimatedOutboundShipping||0)-estCost(w)}
+function potentialSales(){return sum(eligibleForProjection(),w=>servicedPrice(w))}
+function projectedProfit(){return sum(eligibleForProjection().filter(w=>servicedPrice(w)!==null),w=>projectedAt(w,servicedPrice(w)))}
+function projectionCoverage(){const all=eligibleForProjection();return all.filter(w=>servicedPrice(w)!==null).length+' of '+all.length+' valued · serviced only'}
+function hasProjection(){return eligibleForProjection().some(w=>servicedPrice(w)!==null)}
+function projectionMoney(value){return hasProjection()?money(value):'—'}
+function profitTone(value){const n=Number(value);return Number(Math.abs(n).toFixed(2))===0?'profit-neutral':n<0?'profit-negative':'profit-positive'}
 function showOverview(){
  const m=stats(),pending=pendingNet(),bank=bankCash(),goal=state.goal;$('ovActive').textContent=activeWatches().length;
  $('ovGoalText').textContent=money(m.business)+' / '+money(goal);const pct=goal?Math.round(m.business/goal*100):0;$('ovGoalPct').textContent=pct+'%';$('ovGoalBar').style.width=Math.max(0,Math.min(100,pct))+'%';
  $('ovGoalText').previousElementSibling.textContent='Monthly net business profit goal';
  $('ovBank').textContent=money(bank);$('ovBank').previousElementSibling.textContent=cashLabel();
- $('ovPending').textContent=money(pending);$('ovProfit').textContent=money(m.business);$('ovProfit').previousElementSibling.textContent='Net profit this month';
+ $('ovPending').textContent=money(pending);$('ovProfit').textContent=money(m.business);$('ovProfit').classList.remove('text-emerald-400','profit-positive','profit-negative','profit-neutral');$('ovProfit').classList.add(profitTone(m.business));$('ovProfit').previousElementSibling.textContent='Net profit this month';
  let el=$('ovCapital');if(!el){el=document.createElement('div');el.id='ovCapital';el.className='b2-metrics b2-wide';document.querySelector('#tab-overview .overview-goal').after(el);}
- el.innerHTML=metric('Total expected funds',money(bank+pending),bankAccounts().length?'Cash + payouts; reconcile deposits':'Cash + unsettled payouts')+metric('Capital invested',money(inventoryValue()),'Unsold watches & parts')+metric('Potential watch sales',money(potentialSales()),'Projected profit '+money(projectedProfit()));
+ el.innerHTML=metric('Total expected funds',money(bank+pending),bankAccounts().length?'Cash + payouts; reconcile deposits':'Cash + unsettled payouts')+metric('Capital invested',money(inventoryValue()),'Unsold watches & parts')+metric('Potential watch sales',projectionMoney(potentialSales()),projectionCoverage()+' · Est. profit '+projectionMoney(projectedProfit()));
  const pipe=panel2('ovPipeline','Workshop pipeline','<div class="pipeline">'+['Sourced','Bench','Waiting for parts','Ready for timegraph','Ready to list','Listed','Donor'].map(v=>'<button class="se-subcard" data-pipeline="'+esc(v)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===v).length+'</b><small>'+esc(v)+'</small></button>').join('')+'</div>',true);if(!pipe.isConnected)el.after(pipe);
  $('ovAccountsBtn').innerHTML='<div><div class="text-xs font-bold">Parts &amp; donors</div><div class="text-[10px] se-muted">Manage component stock</div></div>';
  const rows=state.ledger.filter(l=>!l.reversed&&l.kind!=='reversal').slice(0,5);$('ovActivity').innerHTML=rows.map(l=>'<div class="b2-row"><span>'+esc(l.label)+'</span><b>'+money(l.amount)+'</b></div>').join('')||'<p class="se-muted">No activity yet.</p>';
@@ -66,11 +73,11 @@ function chartHtml(){const now=new Date(localDate()+'T12:00:00');now.setDate(1);
 function renderFinance2(){
  const m=stats(financePeriod),pending=pendingNet(),cash=bankCash();
  let el=$('financeMetrics');if(!el){el=document.createElement('div');el.id='financeMetrics';el.className='b2-metrics';document.querySelector('#tab-finances .desktop-pagehead').after(el)}
- el.innerHTML=metric('Gross sales',money(m.gross))+metric('Net sales proceeds',money(m.net))+metric('Cost of watches sold',money(m.cogs))+metric('Net business profit',money(m.business),m.margin.toFixed(1)+'% of revenue')+metric('Operating expenses',money(m.overhead))+metric(cashLabel(),money(cash))+metric('Outstanding payouts',money(pending))+metric('Total expected funds',money(cash+pending));
+ el.innerHTML=metric('Gross sales',money(m.gross))+metric('Net sales proceeds',money(m.net))+metric('Cost of watches sold',money(m.cogs))+metric('Net business profit',money(m.business),m.margin.toFixed(1)+'% of revenue',profitTone(m.business))+metric('Operating expenses',money(m.overhead))+metric(cashLabel(),money(cash))+metric('Outstanding payouts',money(pending))+metric('Total expected funds',money(cash+pending));
  const parent=$('finBank').closest('.se-card');$('finBank').textContent=money(cash);$('finExp').textContent=money(m.overhead);$('finBank').previousElementSibling.textContent=cashLabel();$('finExp').previousElementSibling.textContent='Operating expenses';
  let action=$('finActions');if(!action){action=document.createElement('div');action.id='finActions';parent.append(action)}
  action.innerHTML='<div class="b2-pills">'+['month','last','year','all','custom'].map((p,i)=>'<button class="se-action '+(financePeriod===p?'active':'')+'" data-period="'+p+'">'+['This month','Last month','YTD','All time','Custom'][i]+'</button>').join('')+'</div>'+(financePeriod==='custom'?'<div class="b2-row"><label>From <input type="date" class="se-input" id="customStart" value="'+esc(customStart)+'"></label><label>To <input type="date" class="se-input" id="customEnd" value="'+esc(customEnd)+'"></label></div>':'')+'<div class="b2-pills">'+btn('Deposit','data-cash="deposit"')+btn('Owner draw','data-cash="withdrawal"')+btn('Reconcile cash','data-cash="balance"')+'</div><div class="se-muted text-xs">Manual cash entries never change your Found account. Bank-connected balances override the manual display.</div>';
- const capital=panel2('finCapital','Capital & payouts','<div class="b2-row"><span>Watch inventory</span><b>'+money(sum(activeWatches(),actualCost))+'</b></div><div class="b2-row"><span>Parts inventory</span><b>'+money(sum(state.parts,p=>p.quantity*p.unitCost))+'</b></div><div class="b2-row"><span>Potential watch sales</span><b>'+money(potentialSales())+'</b></div><div class="b2-row"><span>Estimated profit</span><b>'+money(projectedProfit())+'</b></div>'+platforms.map(p=>[p,sum(activeOrders().filter(o=>o.platform===p&&!o.paidOut),o=>o.net)]).filter(a=>a[1]).map(([p,v])=>'<div class="b2-row"><span>'+esc(p)+' outstanding</span><b>'+money(v)+'</b></div>').join(''));
+ const capital=panel2('finCapital','Capital & payouts','<div class="b2-row"><span>Watch inventory</span><b>'+money(sum(activeWatches(),actualCost))+'</b></div><div class="b2-row"><span>Parts inventory</span><b>'+money(sum(state.parts,p=>p.quantity*p.unitCost))+'</b></div><div class="b2-row"><span>Potential watch sales <small class="se-muted">'+projectionCoverage()+'</small></span><b>'+projectionMoney(potentialSales())+'</b></div><div class="b2-row"><span>Estimated profit (serviced)</span><b>'+projectionMoney(projectedProfit())+'</b></div>'+platforms.map(p=>[p,sum(activeOrders().filter(o=>o.platform===p&&!o.paidOut),o=>o.net)]).filter(a=>a[1]).map(([p,v])=>'<div class="b2-row"><span>'+esc(p)+' outstanding</span><b>'+money(v)+'</b></div>').join(''));
  if(!capital.isConnected)parent.after(capital);
  const platformProfit=platforms.map(name=>[name,activeOrders().filter(o=>dateIn(o.saleDate,financePeriod)&&o.platform===name)]).filter(([,orders])=>orders.length);const chart=panel2('finChart','Performance',chartHtml()+'<div class="b2-row"><span>Average watch profit in period</span><b>'+money(m.count?m.profit/m.count:0)+'</b></div>'+platformProfit.map(([name,orders])=>'<div class="b2-row"><span>'+esc(name)+' · '+orders.length+' sales</span><b>'+money(sum(orders,o=>o.profit))+'</b></div>').join(''),true);if(!chart.isConnected)capital.after(chart);
  const bank=panel2('finBankFeed','Found reconciliation',bankFeedHtml(),true);if(!bank.isConnected)chart.after(bank);
@@ -235,3 +242,97 @@ function autoFileBank(){
   if(feed.mapping?.[t.accountId]==='expenses'&&/^(GENERAL_MERCHANDISE|GENERAL_SERVICES|TRANSPORTATION|RENT_AND_UTILITIES|HOME_IMPROVEMENT|ENTERTAINMENT)/.test(t.category||'')&&!/amazon|walmart|etsy|mercari|watch|jewel/i.test(n))t.classification='overhead';
  }
 }
+
+// Beta 5 · viewing a condition is deliberately independent of asking price and projections.
+const marketConditions=['Non-running / Parts','Running / As-is','Cleaned / Unserviced','Cleaned & Serviced','Excellent / Near Mint'];
+const marketShort=['Parts','As-is','Cleaned','Serviced','Near mint'];
+const marketTierDefault=3;
+let marketTier=marketTierDefault,marketBusy=false,marketNotice='',marketToken=0,watchPhotoIndex=0,watchZoom=1,watchDetailCycle=0;
+function validMarketTier(t){return !!t&&['low','high','ask','quick'].every(k=>Number.isFinite(t[k])&&t[k]>=0)&&t.low<=t.quick&&t.quick<=t.ask&&t.ask<=t.high}
+function photoList(photos={}){const list=[];for(const [k,label] of [['finished','Finished'],['found','As found'],['movement','Movement']]){if(typeof photos[k]==='string'&&photos[k])list.push({src:photos[k],label});if(Array.isArray(photos['extra_'+k]))for(const src of photos['extra_'+k])if(typeof src==='string'&&src)list.push({src,label:label+' · additional'})}return list}
+function detailRecord(){return state.watches.find(w=>w.id===$('wmId').value)}
+function renderGallery(){
+ const pics=photoList(wmPhotos);watchPhotoIndex=Math.min(Math.max(0,watchPhotoIndex),Math.max(0,pics.length-1));const p=pics[watchPhotoIndex];
+ $('wmGallery').innerHTML=p?'<button type="button" class="watch-hero" data-wm-zoom aria-label="Enlarge '+esc(p.label)+' photo"><img src="'+esc(p.src)+'" alt="'+esc(p.label)+' watch photograph"></button><div class="watch-photo-toolbar">'+btn('←','data-wm-prev aria-label="Previous photograph"')+'<small class="se-muted">'+esc(p.label)+' · '+(watchPhotoIndex+1)+' / '+pics.length+'</small>'+btn('→','data-wm-next aria-label="Next photograph"')+'</div>'+(pics.length>1?'<div class="watch-thumbs">'+pics.map((pic,i)=>'<button class="watch-thumb '+(i===watchPhotoIndex?'active':'')+'" data-wm-photo="'+i+'" aria-label="Show '+esc(pic.label)+' '+(i+1)+'" aria-pressed="'+(i===watchPhotoIndex)+'"><img src="'+esc(pic.src)+'" alt=""></button>').join('')+'</div>':''):'<div class="watch-hero"><div class="watch-empty">No watch photograph yet</div></div>';
+}
+const baseRenderWmPhotos=renderWmPhotos;
+renderWmPhotos=function(){baseRenderWmPhotos();renderGallery()};
+function showZoom(){const p=photoList(wmPhotos)[watchPhotoIndex];if(!p)return;watchZoom=1;$('wmZoomImage').src=p.src;$('wmLightbox').hidden=false;updateZoom();$('wmLightboxClose').focus()}
+function updateZoom(){$('wmZoomImage').style.width=(watchZoom*100)+'%';$('wmZoomImage').style.minHeight='0';$('wmZoomImage').style.height=watchZoom===1?'100%':'auto'}
+function closeZoom(){$('wmLightbox').hidden=true;$('wmZoomImage').removeAttribute('src');$('wmGallery').querySelector('[data-wm-zoom]')?.focus()}
+function setWatchEdit(on){$('wmEditor').hidden=!on;$('wmPhotos').hidden=!on;$('wmEditToggle').textContent=on?'Editing':'Edit';$('wmEditToggle').setAttribute('aria-expanded',String(on));$('wmMarket').hidden=on}
+function renderWatchSummary(w){$('wmBadge').textContent=stageDisplay(w);$('wmSubtitle').textContent=[w.caliber,w.modelRef?'Ref. '+w.modelRef:'',w.movementType].filter(Boolean).join(' · ');$('wmSummary').innerHTML=[['Invested',money(actualCost(w))],['Asking',w.targetPrice?money(w.targetPrice):'—'],['Serviced value',servicedPrice(w)===null?'—':money(servicedPrice(w))]].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v)+'</strong></div>').join('')}
+const beta4OpenDetail=openWatchDetail;
+openWatchDetail=function(id){const w=state.watches.find(w=>w.id===id);if(!w)return;watchDetailCycle++;marketToken++;marketBusy=false;marketNotice='';marketTier=marketTierDefault;watchPhotoIndex=0;beta4OpenDetail(id);closeZoom();setWatchEdit(false);renderWatchSummary(w);renderMarket(w);$('watchModal').querySelector('.watch-detail-shell').scrollTop=0;$('watchModal').querySelector('.watch-info-panel').scrollTop=0;};
+function safeMarketLink(url){try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}}
+function marketPriceHtml(w,t){return '<div class="market-condition"><small class="se-muted">Selected condition</small><strong>'+esc(marketConditions[marketTier])+'</strong><span class="market-range">'+money(t.low)+' – '+money(t.high)+'</span><small class="se-muted">Estimated market range</small></div><label for="marketSlider" class="sr-only">Valuation condition</label><input id="marketSlider" class="market-slider" type="range" min="0" max="4" step="1" value="'+marketTier+'" aria-valuetext="'+esc(marketConditions[marketTier])+'"><div class="market-labels">'+marketShort.map((n,i)=>'<button type="button" data-market-tier="'+i+'" aria-pressed="'+(i===marketTier)+'">'+n+'</button>').join('')+'</div><div class="market-prices">'+[['Suggested asking',t.ask],['Quick sale',t.quick]].map(([name,price],i)=>'<div><small class="se-muted">'+name+'</small><strong>'+money(price)+'</strong><small class="'+profitTone(projectedAt(w,price))+'">'+money(projectedAt(w,price))+' est. profit</small>'+((w.stage==='Sold'||w.disassembled)?'':btn('Use price','data-market-apply="'+(i?'quick':'ask')+'"'))+'</div>').join('')+'</div>'}
+function renderMarket(w){
+ const r=w.marketResearch,valid=!!r&&!r.invalidated&&Array.isArray(r.tiers)&&r.tiers.length===5&&r.tiers.every(validMarketTier);
+ const headline='<div class="market-head"><h4>Market research</h4>'+btn(marketBusy?'Researching…':valid?'Refresh':'Find comparables','data-market-research '+(marketBusy?'disabled':''))+'</div><div id="marketNotice" class="market-status se-muted" role="status">'+esc(marketNotice||'Photo-based AI research · on demand only')+'</div>';
+ let html=headline+'<p class="se-muted">Prioritizes serviced watches. Estimates are not guaranteed sales. No change to your asking price unless you apply it.</p>';
+ if(valid){
+  const t=r.tiers[marketTier],serv=r.tiers[3],buyCap=w.category==='Home run (diver / telephone dial)'?(state.settings.homeRunBuy??50):(state.settings.standardBuy??15);
+  const ceiling=Math.min(buyCap,Math.max(0,serv.ask*(1-(w.estimatedFeePct??15)/100)-(w.estimatedOutboundShipping||0)-Math.max(w.partsCost||0,w.estimatedPartsCost||0)-serv.ask*.5));
+  html+='<div id="marketPricing">'+marketPriceHtml(w,t)+'</div><div class="se-subcard watch-fold"><div class="b2-row"><span>Potential sales (serviced)</span><b>'+money(serv.ask)+'</b></div><div class="b2-row"><span>Serviced quick sale</span><b>'+money(serv.quick)+'</b></div><div class="b2-row"><span>Service value uplift vs. running as-is</span><b>'+money(serv.ask-r.tiers[1].ask)+'</b></div><div class="b2-row"><span>Max all-in acquisition (50% target margin)</span><b>'+money(ceiling)+'</b></div><p class="se-muted">Est. profit includes acquisition, forecast restoration, platform fee and shipping; excludes general overhead. The slider never changes the serviced projection.</p></div>';
+ }else html+='<p class="market-status">'+(r?.invalidated?'Previous valuation excluded after a comparable was rejected. Refresh research.':'No serviced valuation yet. This watch is excluded from potential sales until researched.')+'</p>';
+ if(r){
+  html+='<p class="se-muted">Research date: '+esc((r.createdAt||'').slice(0,10))+' · Confidence: '+esc(r.confidence||'Low')+'</p><p>'+esc(r.summary||'')+'</p>';
+  const comps=Array.isArray(r.comparables)?r.comparables:[];
+  for(const [label,status] of [['Sold evidence (check source)','sold'],['Active asking prices','active'],['Status unclear','unknown']]){
+   const rows=comps.map((c,i)=>({c,i})).filter(({c})=>c.status===status);
+   if(rows.length)html+='<details class="watch-fold" '+(status==='sold'?'open':'')+'><summary>'+label+' ('+rows.length+')</summary>'+rows.map(({c,i})=>'<div class="market-comp"><div class="b2-row"><b>'+esc(c.title)+'</b><strong>'+money(c.price)+'</strong></div><p>'+esc(c.condition)+' · '+esc(c.marketplace)+'</p><p>'+esc(c.why)+'</p><div class="market-sources">'+(c.sources||[]).map(s=>{const link=safeMarketLink(s.url);return link?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(s.title||'Source listing')+' ↗</a></p>':''}).join('')+'</div><p class="se-muted">'+(c.verified?'Manually confirmed sold':status==='sold'?'AI found sold evidence; not independently verified':status==='active'?'Asking price, not a completed sale':'Sale status unconfirmed')+'</p>'+(c.rejected?'<small>Rejected</small>':'<div class="b2-pills">'+(status==='sold'&&!c.verified?btn('Confirm sold after checking','data-market-verify="'+i+'"'):'')+btn('Reject match','data-market-reject="'+i+'"')+'</div>')+'</div>').join('')+'</details>';
+  }
+  if(r.queries?.length)html+='<div class="market-sources"><p class="se-muted">Google Search suggestions</p>'+r.queries.map(q=>'<p><a href="https://www.google.com/search?q='+encodeURIComponent(q)+'" target="_blank" rel="noopener noreferrer">'+esc(q)+'</a></p>').join('')+'</div>';
+ }
+ html+='<div class="b2-pills">'+btn('Enter my own valuation','data-market-manual')+'</div>';
+ if(w.marketHistory?.length)html+='<details class="watch-fold market-history"><summary>Research history ('+w.marketHistory.length+')</summary>'+w.marketHistory.map(v=>'<div class="market-comp"><b>'+esc((v.createdAt||'').slice(0,10))+'</b> · '+esc(v.confidence||'Low')+(v.invalidated?' · Rejected evidence':'')+(v.tiers?.every(validMarketTier)?v.tiers.map((t,i)=>'<div class="b2-row"><span>'+esc(marketConditions[i])+'</span><span>'+money(t.ask)+' / '+money(t.quick)+' quick</span></div>').join(''):'')+'</div>').join('')+'</details>';
+ $('wmMarket').innerHTML=html;
+}
+async function researchWatch(){
+ const w=detailRecord();if(!w||marketBusy||cloud.saving||!cloud.ready)return;
+ if(testMode){marketNotice='Live research is disabled in isolated test mode.';renderMarket(w);return}
+ const image=photoList(w.photos)[0]?.src;if(!image){marketNotice='Add and save an original watch photo before researching.';renderMarket(w);return}
+ const epoch=cloud.epoch,token=++marketToken,id=w.id,snapshot=clone(w),active=()=>currentEpoch(epoch)&&token===marketToken&&$('wmId').value===id&&!$('watchModal').classList.contains('hidden');
+ marketBusy=true;marketNotice='Searching for matching watches and all five condition tiers…';renderMarket(w);
+ try{
+  const record={model:w.model,reference:w.modelRef,caliber:w.caliber,year:w.year,category:w.category,exclude:(w.marketResearch?.comparables||[]).filter(c=>c.rejected).map(c=>c.title)};
+  const r=await integrationRequest('market-research',{record,image});
+  if(!active())return;
+  const current=detailRecord();if(!same(current,snapshot)||cloud.conflict||cloud.uncertain){marketNotice='Watch changed while researching. Reopen it and try again.';return}
+  if(!Array.isArray(r.tiers)||r.tiers.length!==5||!r.tiers.every(validMarketTier)||!r.comparables?.length)throw Error('No source-backed valuation returned. No prices changed.');
+  if(current.marketResearch)current.marketHistory=[current.marketResearch,...(current.marketHistory||[])].slice(0,12);
+  current.marketResearch=r;marketTier=marketTierDefault;
+  if(await saveState()){renderAll();marketNotice='Research saved to your watch record.'}else{renderAll();marketNotice='Cloud save not confirmed. Reopen after sync.'}
+ }catch(e){if(active())marketNotice=e.message||'Research unavailable.'}
+ finally{if(active()){marketBusy=false;const current=detailRecord();if(current){renderMarket(current);renderWatchSummary(current)}}}
+}
+function changeMarketTier(i){if(!Number.isInteger(i)||i<0||i>4)return;marketTier=i;const w=detailRecord(),r=w?.marketResearch;if(!r||r.invalidated||!r.tiers?.every(validMarketTier))return;const slider=$('marketSlider');if(slider){slider.value=i;slider.setAttribute('aria-valuetext',marketConditions[i])}const pricing=$('marketPricing');if(pricing){const temp=document.createElement('div');temp.innerHTML=marketPriceHtml(w,r.tiers[i]);pricing.querySelector('.market-condition').replaceWith(temp.querySelector('.market-condition'));pricing.querySelector('.market-labels').replaceWith(temp.querySelector('.market-labels'));pricing.querySelector('.market-prices').replaceWith(temp.querySelector('.market-prices'))}}
+function manualMarket(){
+ const w=detailRecord();if(!w||cloud.saving||marketBusy||!cloud.ready)return;
+ const existing=w.marketResearch?.tiers||[];
+ const fields=marketConditions.map((name,i)=>'<fieldset class="watch-fold"><legend>'+esc(name)+'</legend><div class="market-manual-grid">'+[['low','Range low'],['high','Range high'],['ask','Suggested asking'],['quick','Quick sale']].map(([key,label])=>'<label>'+label+' ($)<input class="se-input" name="m'+i+key+'" type="number" min="0" step=".01" value="'+esc(existing[i]?.[key]??'')+'"></label>').join('')+'</div></fieldset>').join('');
+ dialog('Enter your own valuations','<p class="se-muted">No AI calls. Enter your own researched values for all five conditions. Only the cleaned and serviced asking price contributes to projected inventory sales.</p>'+fields+btn('Save manual valuation','data-save-market-manual'),async(e,el)=>{
+  if(!e.target.closest('[data-save-market-manual]')||cloud.saving||detailRecord()?.id!==w.id)return;
+  const tiers=marketConditions.map((_,i)=>Object.fromEntries(['low','high','ask','quick'].map(k=>{const v=val(el,'m'+i+k).trim();return [k,v===''?NaN:Number(v)]})));
+  if(!tiers.every(validMarketTier)||!tiers.every((t,i)=>!i||t.ask>=tiers[i-1].ask&&t.quick>=tiers[i-1].quick)){toast('Enter valid ascending tiers. Range low ≤ quick sale ≤ asking ≤ range high.');return}
+  if(w.marketResearch)w.marketHistory=[w.marketResearch,...(w.marketHistory||[])].slice(0,12);
+  w.marketResearch={tiers,comparables:[],createdAt:new Date().toISOString(),confidence:'Manual',summary:'User-entered values; not an AI search result.'};marketTier=marketTierDefault;
+  const saved=await commit2('Manual valuation saved',el);marketNotice=saved?'Manual valuation saved.':'Cloud save not confirmed.';const current=detailRecord();if(current){renderMarket(current);renderWatchSummary(current)}
+ });
+}
+async function marketAction(kind,index){
+ const w=detailRecord(),r=w?.marketResearch;if(!w||!r||cloud.saving||marketBusy||!cloud.ready)return;
+ if(kind==='apply'){if(r.invalidated||w.stage==='Sold'||w.disassembled)return;const t=r.tiers[marketTier],price=t?.[index];if(!validMarketTier(t)||!['ask','quick'].includes(index)||!confirm('Set actual asking price to '+money(price)+'? The serviced projection stays unchanged.'))return;w.targetPrice=price;$('wmPrice').value=price}
+ else{const c=r.comparables?.[index];if(!c||c.rejected)return;if(kind==='verify'&&c.status==='sold'){if(!confirm('Confirm the linked source shows a completed sale with this price?'))return;c.verified=true}else if(kind==='reject'){if(!confirm('Reject this comparison and invalidate the valuation until researched again?'))return;c.rejected=true;r.invalidated=true}else return}
+ const ok=await saveState();renderAll();marketNotice=ok?'Saved.':'Cloud save not confirmed.';if(detailRecord()?.id===w.id){renderMarket(detailRecord());renderWatchSummary(detailRecord())}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ $('wmEditToggle').addEventListener('click',()=>{if(marketBusy||cloud.saving)return;if(!$('wmEditor').hidden){if(!confirm('Discard unsaved edits?'))return;openWatchDetail($('wmId').value);return}setWatchEdit(true);$('wmEditor').scrollIntoView({block:'nearest'})});
+ $('closeWmBtn').addEventListener('click',()=>{if(cloud.saving)return;marketToken++;marketBusy=false;closeZoom()});
+ $('wmGallery').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const pics=photoList(wmPhotos);if(!pics.length)return;if(b.dataset.wmZoom!==undefined){showZoom();return}if(b.dataset.wmPhoto!==undefined)watchPhotoIndex=Number(b.dataset.wmPhoto);else if(b.dataset.wmNext!==undefined)watchPhotoIndex=(watchPhotoIndex+1)%pics.length;else if(b.dataset.wmPrev!==undefined)watchPhotoIndex=(watchPhotoIndex+pics.length-1)%pics.length;renderGallery()});
+ let start=null;$('wmGallery').addEventListener('touchstart',e=>{start={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});$('wmGallery').addEventListener('touchend',e=>{if(!start)return;const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;start=null;const pics=photoList(wmPhotos);if(pics.length>1&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){watchPhotoIndex=(watchPhotoIndex+pics.length+(dx<0?1:-1))%pics.length;renderGallery()}},{passive:true});
+ $('wmLightboxClose').onclick=closeZoom;$('wmZoomPlus').onclick=()=>{watchZoom=Math.min(3,watchZoom+.5);updateZoom()};$('wmZoomMinus').onclick=()=>{watchZoom=Math.max(1,watchZoom-.5);updateZoom()};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('wmLightbox').hidden){e.stopPropagation();closeZoom()}});
+ $('wmMarket').addEventListener('input',e=>{if(e.target.id==='marketSlider')changeMarketTier(Number(e.target.value))});
+ $('wmMarket').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.marketResearch!==undefined)researchWatch();else if(d.marketManual!==undefined)manualMarket();else if(d.marketTier!==undefined)changeMarketTier(Number(d.marketTier));else if(d.marketApply)marketAction('apply',d.marketApply);else if(d.marketVerify!==undefined)marketAction('verify',Number(d.marketVerify));else if(d.marketReject!==undefined)marketAction('reject',Number(d.marketReject))});
+});

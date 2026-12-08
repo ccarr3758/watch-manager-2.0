@@ -580,29 +580,49 @@
     </section>
   </div>
 
-  <!-- WATCH DETAIL & PHOTO SHARPENING MODAL -->
-  <div id="watchModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center">
-    <div class="se-card w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto p-4 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="wmTitle" class="text-sm font-bold">Watch Detail</h3>
-        <button type="button" id="closeWmBtn" class="p-1.5 rounded-full bg-slate-800 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
+  <!-- Photo-first watch record. The workshop controls stay in the editor/wizards. -->
+  <div id="watchModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="wmTitle">
+    <div class="se-card watch-detail-shell">
+      <header class="watch-detail-header">
+        <button type="button" id="closeWmBtn" class="se-action" aria-label="Close watch detail">← Inventory</button>
+        <span class="watch-detail-brand">SECOND ERA · WORKSHOP</span>
+        <button type="button" id="wmEditToggle" class="se-action" aria-expanded="false">Edit</button>
+      </header>
       <input type="hidden" id="wmId" />
-      <div id="wmPhotos" class="grid grid-cols-3 gap-2"></div>
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <div class="col-span-2"><label class="text-[10px] se-muted">Model</label><input id="wmModel" class="se-input w-full px-3 py-2 rounded-xl" /></div>
-        <div><label class="text-[10px] se-muted">Stage (workflow managed)</label><select id="wmStage" class="se-input w-full px-3 py-2 rounded-xl"><option>Sourced</option><option>Bench</option><option>Testing</option><option>Listed</option><option>Sold</option><option>Donor disassembled</option></select></div>
-        <div><label class="text-[10px] se-muted">Target ($)</label><input id="wmPrice" type="number" class="se-input w-full px-3 py-2 rounded-xl" /></div>
+      <div class="watch-photo-panel">
+        <div id="wmGallery"></div>
+        <div id="wmPhotos" class="watch-photo-editor" hidden></div>
       </div>
-      <div id="wmListingGate" class="p-3 rounded-xl se-subcard text-xs space-y-2"></div>
-      <div id="wmMeta" class="se-subcard p-3 rounded-xl text-xs space-y-1"></div>
-      <div class="grid grid-cols-3 gap-2"><button id="wmRestore" class="flow-btn secondary">Restoration</button><button id="wmTiming" class="flow-btn secondary">Timing</button><button id="wmList" class="flow-btn secondary">Listing</button></div>
-      <div id="wmChecklist" class="grid grid-cols-2 gap-1.5 text-xs"></div><div id="wmExtra"></div>
-      <div class="flex justify-between pt-2 border-t border-slate-700">
-        <button type="button" id="wmDeleteBtn" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-400 text-xs font-semibold">Delete</button>
-        <button type="button" id="wmSaveBtn" class="px-5 py-2 rounded-xl bg-amber-600 text-white text-xs font-semibold">Save Changes</button>
+      <div class="watch-info-panel">
+        <div class="watch-identity">
+          <span id="wmBadge" class="watch-stage"></span>
+          <h3 id="wmTitle">Watch Detail</h3>
+          <p id="wmSubtitle" class="se-muted"></p>
+        </div>
+        <div id="wmSummary" class="watch-summary"></div>
+        <div class="watch-actions"><button id="wmRestore" class="flow-btn secondary">Restoration</button><button id="wmTiming" class="flow-btn secondary">Timing</button><button id="wmList" class="flow-btn secondary">Listing</button></div>
+        <section id="wmMarket" class="market-panel"></section>
+        <details class="watch-fold"><summary>Technical details &amp; listing readiness</summary>
+          <div id="wmMeta" class="se-subcard p-3 rounded-xl text-xs space-y-1"></div>
+          <div id="wmListingGate" class="p-3 rounded-xl se-subcard text-xs space-y-2"></div>
+        </details>
+        <div id="wmExtra"></div>
+        <section id="wmEditor" class="watch-fold" hidden>
+          <h4> Edit watch record </h4>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="col-span-2"><label for="wmModel">Model</label><input id="wmModel" class="se-input w-full px-3 py-2 rounded-xl" /></div>
+            <div><label for="wmStage">Stage (workflow managed)</label><select id="wmStage" class="se-input w-full px-3 py-2 rounded-xl"><option>Sourced</option><option>Bench</option><option>Testing</option><option>Listed</option><option>Sold</option><option>Donor disassembled</option></select></div>
+            <div><label for="wmPrice">Target ($)</label><input id="wmPrice" type="number" min="0" step=".01" class="se-input w-full px-3 py-2 rounded-xl" /></div>
+          </div>
+          <div id="wmChecklist" class="grid grid-cols-2 gap-1.5 text-xs"></div>
+          <div class="watch-actions"><button type="button" id="wmDeleteBtn" class="se-action profit-negative">Delete</button><button type="button" id="wmSaveBtn" class="flow-btn primary">Save Changes</button></div>
+        </section>
       </div>
     </div>
+  </div>
+  <div id="wmLightbox" class="watch-lightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged watch photograph">
+    <div class="watch-lightbox-controls"><button id="wmZoomMinus" class="se-action">− Zoom</button><button id="wmZoomPlus" class="se-action">+ Zoom</button><button id="wmLightboxClose" class="se-action">Close ×</button></div>
+    <div id="wmZoomScroll"><img id="wmZoomImage" alt="Watch photograph" /></div>
   </div>
 
   <!-- PHOTO SHARPEN STUDIO -->
@@ -876,7 +896,7 @@
       Object.assign(cloud,{user:null,ready:false,loading:false,saving:false,revision:null,base:null,pending:null,checking:false,realtime:false,conflict:false,uncertain:null,draft:null,draftError:false});
       state=freshWorkspace();flow=null;flowSerial++;wmPhotos={};wmChecks=[];studioImg=null;studioKey='';
       if($('studioCanvas')){$('studioCanvas').width=1;$('studioCanvas').height=1;}
-      $('flowModal').hidden=true;$('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');document.body.style.overflow='';
+      $('flowModal').hidden=true;$('watchModal').classList.add('hidden');$('studioModal').classList.add('hidden');$('wmLightbox').hidden=true;$('wmZoomImage').removeAttribute('src');$('wmGallery').innerHTML='';$('wmMarket').innerHTML='';document.body.style.overflow='';
       if(showLogin){gateMode('login','Sign in to your Second Era account.');syncStatus('Sign in required');renderAll();$('flowBody').innerHTML='';$('wmPhotos').innerHTML='';$('wmModel').value='';$('wmId').value='';}
     }
     async function startCloud(){
@@ -1088,7 +1108,7 @@
       document.getElementById('wmPhotos').innerHTML = ['found', 'movement', 'finished'].map(k => `
         <div class="space-y-1">
           <label class="aspect-square rounded-xl border border-dashed border-slate-600 se-subcard flex flex-col items-center justify-center overflow-hidden cursor-pointer">
-            ${wmPhotos[k] ? `<img src="${wmPhotos[k]}" class="w-full h-full object-cover" />` : `<span class="text-[10px] se-muted capitalize">${k}</span>`}
+            ${wmPhotos[k] ? `<img src="${esc(wmPhotos[k])}" class="w-full h-full object-cover" />` : `<span class="text-[10px] se-muted capitalize">${k}</span>`}
             <input type="file" accept="image/*" capture="environment" data-k="${k}" class="wm-photo-in hidden" />
           </label>
           ${wmPhotos[k] ? `<button type="button" data-sk="${k}" class="wm-sharp w-full py-1 rounded-lg bg-amber-600 text-white text-[10px] font-semibold">Sharpen</button>` : ''}
@@ -1097,7 +1117,7 @@
 
     // Guided workflow engine. All saved watches retain the original data schema.
     const $ = id => document.getElementById(id);
-    const money = n => '$' + Number(n || 0).toFixed(2);
+    const money = n => {const v=Number(n||0);const abs=Math.abs(v).toFixed(2);return (v<0&&Number(abs)>0?'−':'')+'$'+abs;};
     const platforms = ['Facebook Marketplace','eBay','Vinted','Whatnot','Local','Other'];
     const movements = ['Unconfirmed','Mechanical · pin-lever','Mechanical · jeweled','Automatic · pin-lever','Automatic · jeweled','Quartz'];
     const positions = ['Dial up','Dial down','Crown down','Crown left','Crown up','Crown right'];
@@ -1510,7 +1530,7 @@
       document.getElementById('closeWmBtn').addEventListener('click', () => {if(cloud.saving)return;document.getElementById('watchModal').classList.add('hidden');drainRemote();});
       document.getElementById('wmPhotos').addEventListener('change', e => {
         if (e.target.classList.contains('wm-photo-in') && e.target.files[0]) {
-          const epoch=cloud.epoch;compressImg(e.target.files[0], url => { if(!currentEpoch(epoch))return;wmPhotos[e.target.dataset.k] = url; renderWmPhotos(); });
+          const epoch=cloud.epoch,id=$('wmId').value,k=e.target.dataset.k;compressImg(e.target.files[0], url => { if(!currentEpoch(epoch)||$('wmId').value!==id||$('watchModal').classList.contains('hidden'))return;wmPhotos[k] = url; renderWmPhotos(); });
         }
       });
       document.getElementById('wmPhotos').addEventListener('click', e => {

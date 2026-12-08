@@ -123,3 +123,80 @@ body.light-mode .b2-stat small,body.light-mode .b2-stat em,body.light-mode .b2-t
 #tab-finances .b2-table-wrap{max-width:100%}
 .bank-tools .se-action{min-height:40px}
 }
+
+/* Beta 5: original-photo gallery and condition-based market research. */
+.profit-positive{color:#65cba2!important}.profit-negative{color:#ff9b9b!important}.profit-neutral{color:#b5b0a4!important}
+body.light-mode .profit-positive{color:#087a4d!important}body.light-mode .profit-negative{color:#b42330!important}body.light-mode .profit-neutral{color:#686762!important}
+#watchModal[role=dialog] .watch-detail-shell{display:flex!important;flex-direction:column!important;width:100%;max-width:100%!important;height:100dvh;max-height:100dvh!important;overflow-y:auto;overscroll-behavior:contain;gap:0!important;padding:0!important;border-radius:0!important;margin:0!important}
+.watch-detail-shell>*{margin:0!important}
+.watch-detail-header{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:2;background:#222321;padding:12px 14px;border-bottom:1px solid #9993}
+body.light-mode .watch-detail-header{background:#fff}
+.watch-detail-header .se-action{min-height:40px;white-space:nowrap}
+.watch-detail-brand{font-size:10px;letter-spacing:.14em;color:#b88b50;text-align:center}
+.watch-photo-panel,.watch-info-panel{min-width:0;padding:12px 15px}
+.watch-photo-panel{padding:0 0 6px}
+.watch-hero{display:block;width:100%;height:clamp(260px,44dvh,480px);background:#dedbd3;border:0;overflow:hidden;position:relative;text-align:center}
+body:not(.light-mode) .watch-hero{background:#171815}
+.watch-hero img{width:100%;height:100%;object-fit:contain}
+.watch-empty{display:grid;place-items:center;height:100%;color:#8d877d}
+.watch-photo-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 15px}
+.watch-photo-toolbar button{min-height:36px}
+.watch-thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 15px 6px}
+.watch-thumb{flex:0 0 54px;height:54px;overflow:hidden;border:2px solid transparent;border-radius:8px;background:#9992}
+.watch-thumb.active{border-color:#b88b50}.watch-thumb img{height:100%;width:100%;object-fit:cover}
+.watch-identity{text-align:center;margin-bottom:17px}
+.watch-identity h3{font-family:Georgia,serif;font-size:clamp(26px,4vw,36px);line-height:1.15;margin:8px 0}
+.watch-identity p{font-size:13px}
+.watch-stage{display:inline-block;font-size:11px;letter-spacing:.06em;color:#ad8046;border:1px solid #ad804655;padding:4px 9px;border-radius:30px}
+.watch-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:8px;border-block:1px solid #9993;padding:12px 0}
+.watch-summary small{display:block;font-size:11px;color:inherit;opacity:.7}
+.watch-summary strong{font-size:clamp(15px,3.6vw,23px);font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}
+.watch-actions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.watch-actions button{flex:1;min-height:42px}
+.watch-fold{border:1px solid #9994;border-radius:12px;padding:12px;margin:12px 0}
+.watch-fold summary{cursor:pointer;font-weight:650;font-size:14px}
+.watch-fold>div{margin-top:10px}
+#wmPhotos.watch-photo-editor{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px}
+#wmPhotos:not([hidden]){display:grid}
+#wmPhotos[hidden],#wmEditor[hidden],#wmLightbox[hidden]{display:none!important}
+#wmPhotos label{aspect-ratio:1!important;max-height:none!important}
+.watch-lightbox{position:fixed;inset:0;background:#111;z-index:75;display:flex;flex-direction:column;color:white}
+.watch-lightbox-controls{display:flex;justify-content:flex-end;gap:6px;padding:12px}
+#wmZoomScroll{overflow:auto;flex:1;min-height:0;display:block;text-align:center}
+#wmZoomImage{max-width:none;max-height:none;object-fit:contain;display:block;margin:auto}
+.market-panel{border:1px solid #ad804666;border-radius:15px;padding:14px;min-width:0}
+.market-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.market-head h4{font:600 21px Georgia,serif}
+.market-condition{text-align:center;padding:16px 0 6px}
+.market-condition strong{display:block;font-size:21px}.market-range{display:block;font-size:32px;font-weight:650;font-variant-numeric:tabular-nums}
+.market-slider{width:100%;accent-color:#b88b50;height:32px}
+.market-labels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px}
+.market-labels button{font-size:10px;padding:6px 0;line-height:1.2;min-height:35px;overflow-wrap:anywhere}
+.market-labels button[aria-pressed=true]{color:#b88b50;font-weight:bold}
+.market-prices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.market-prices>div{border:1px solid #9993;border-radius:10px;padding:10px;min-width:0}
+.market-prices strong{font-size:clamp(20px,5vw,27px);display:block;font-variant-numeric:tabular-nums}
+.market-prices small{font-size:11px;display:block}
+.market-prices button{margin-top:8px;min-height:42px;width:100%}
+.market-comp{border-top:1px solid #9993;padding:12px 0;overflow-wrap:anywhere}
+.market-comp a,.market-sources a{color:#b88b50;text-decoration:underline}
+.market-panel p{font-size:12px;line-height:1.5}
+.market-sources{font-size:12px}
+.market-status{font-size:12px;margin:8px 0;line-height:1.5}
+.market-history{margin-top:10px}
+@media(min-width:760px){
+#watchModal[role=dialog] .watch-detail-shell{display:grid!important;width:min(1100px,96vw);max-width:1100px!important;height:min(92dvh,880px);max-height:92dvh!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr);border-radius:18px!important;overflow:hidden}
+.watch-detail-header{grid-column:1/-1;position:static}
+.watch-photo-panel,.watch-info-panel{overflow:auto;min-height:0}
+.watch-photo-panel{padding:16px}
+.watch-info-panel{padding:18px}
+.watch-hero{height:clamp(300px,62dvh,680px);border-radius:12px}
+.watch-identity{text-align:left}
+}
+
+.market-manual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.market-manual-grid label{min-width:0}
+@media(min-width:760px){
+#watchModal[role=dialog] .watch-detail-shell>.watch-photo-panel{grid-column:1!important;grid-row:2!important;height:100%;align-self:stretch}
+#watchModal[role=dialog] .watch-detail-shell>.watch-info-panel{grid-column:2!important;grid-row:2!important;height:100%;align-self:stretch}
+}
