@@ -87,3 +87,39 @@ body.light-mode .b2-stat small,body.light-mode .b2-stat em,body.light-mode .b2-t
 #wmExtra{grid-column:1}
 }
 @media(max-width:600px){.b2-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.pipeline{grid-template-columns:repeat(2,minmax(0,1fr))}.b2-task{grid-template-columns:1fr}.b2-dialog{padding:14px}.b2-stat strong{font-size:20px}.desktop-pagehead{display:block!important}.desktop-pagehead h2{font-size:27px}.b2-section{padding:13px}}
+
+/* Beta 4: compact bank activity and on-demand financial reports */
+.bank-summary{display:grid;gap:3px;padding:4px 0 14px}
+.bank-summary strong{font-size:34px;line-height:1.15;font-variant-numeric:tabular-nums}
+.bank-summary small,.bank-summary span{font-size:12px}
+.bank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bank-pocket{padding:12px;border-radius:12px;min-width:0}
+.bank-pocket small{display:block;font-size:12px;overflow-wrap:anywhere}
+.bank-pocket b{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+.bank-list-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px}
+.bank-list-head h4{font-size:17px;font-weight:700}
+.bank-date{font-size:12px;font-weight:600;margin-top:16px;margin-bottom:3px;opacity:.8}
+.bank-item{display:flex;align-items:center;text-align:left;gap:10px;width:100%;padding:12px 0;border-bottom:1px solid #9993;color:inherit;background:transparent;min-height:48px}
+.bank-item-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.bank-item-text b,.bank-item-text small{display:block}
+.bank-item-text b{font-size:14px}
+.bank-item-text small{font-size:12px;opacity:.75;margin-top:3px}
+.bank-item strong{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bank-in{color:#16a078}
+.bank-empty{padding:18px 0}
+.finance-fold{border:1px solid #9993;border-radius:12px;min-width:0}
+.finance-fold>summary{padding:13px 15px;font-weight:650;cursor:pointer;font-size:14px}
+.finance-fold>.se-card{border:0;margin:0!important}
+@media(min-width:960px){#tab-finances>.finance-fold{grid-column:1/-1}}
+@media(max-width:959px){
+#tab-finances:not(.hidden){display:flex!important;flex-direction:column;gap:10px}
+#tab-finances>*{margin:0!important;min-width:0}
+#tab-finances .desktop-pagehead{order:0}
+#finBankFeed{order:1}
+#financeMetrics{order:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#financeMetrics .b2-stat{padding:10px}
+#financeMetrics .b2-stat strong{font-size:19px}
+#tab-finances .finance-fold{order:3}
+#tab-finances .b2-table-wrap{max-width:100%}
+.bank-tools .se-action{min-height:40px}
+}
