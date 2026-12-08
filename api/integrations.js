@@ -43,7 +43,7 @@ module.exports=async function(req,res){
    if(typeof body.prompt!=='string'||!body.prompt.trim()||body.prompt.length>16000)throw fail(400,'Invalid prompt.');
    const parts=[{text:body.prompt}];
    if(body.image){const m=String(body.image).match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);if(!m||m[2].length>2800000)throw fail(400,'Use a supported image below 2 MB.');parts.push({inline_data:{mime_type:m[1],data:m[2]}})}
-   const model=env.GEMINI_MODEL||'gemini-2.5-flash';if(!/^[a-zA-Z0-9.-]+$/.test(model))throw fail(503,'Invalid server model.');
+   const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';if(!/^[a-zA-Z0-9.-]+$/.test(model))throw fail(503,'Invalid server model.');
    const result=await request('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{maxOutputTokens:1200}})});
    const text=result.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'';if(!text.trim())throw fail(502,'Gemini returned no text.');return res.status(200).json({text});
   }

@@ -1,3 +1,7 @@
+# Beta 3 upgrade — inventory acceptance release
+
+Deploy this project to the existing Vercel project, preserving its environment variables and Supabase data. Existing connected Gemini and Found accounts do not need reconnecting. No new SQL migration or eBay connection is required. Export a backup before deployment; do not import it into a populated workspace. Reversed sales are hidden by default, but retained for audit. Found automatically files unambiguous internal transfers, eligible expense-pocket spending, and uniquely matched marketplace payouts; uncertain or possible duplicate expenses stay in review. Existing manual classifications are retained.
+
 # Second Era — Beta 2
 
 This is a separate upgrade of the Supabase-connected Beta 1 project. It retains the same configured public Supabase project, workspace table, login, revision guard, real-time/polling sync and existing business records. No sample records are installed. The new settings, parts, listing and banking fields are additive to the workspace JSON; no reset or destructive migration is needed.
@@ -22,7 +26,7 @@ Create an API key in Google AI Studio at https://aistudio.google.com/apikey. Kee
 | SUPABASE_PUBLISHABLE_KEY | The same public publishable key as public/config.js |
 | SECOND_ERA_OWNER_EMAIL | The exact email used to sign into this private app |
 | GEMINI_API_KEY | New Google AI Studio authorization API key (sensitive) |
-| GEMINI_MODEL | Optional model override; defaults to gemini-2.5-flash |
+| GEMINI_MODEL | Optional model override; defaults to gemini-3.5-flash-lite |
 
 Scope these to the desired deployment environment (Production for the live app). Redeploy after changing environment variables. Accounts → Gemini AI → **Test connection** sends a small authenticated test request. In the listing wizard use **Generate with Gemini**: the selected finished photograph and verified data are sent to Gemini to generate a draft in your approved house style. Review and edit before manually posting. The factual draft remains available if Gemini is unavailable. Never paste a real key into chat, browser app fields, source files, or a publicly shared repo.
 

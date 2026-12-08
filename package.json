@@ -1,1 +1,1 @@
-{"name":"second-era-beta-2","version":"2.0.0","private":true,"scripts":{"test":"node tests/regression.cjs && node tests/integration.cjs"},"engines":{"node":"22.x"}}
+{"name":"second-era-beta-3","version":"3.0.0","private":true,"scripts":{"test":"node tests/regression.cjs && node tests/integration.cjs"},"engines":{"node":"22.x"}}

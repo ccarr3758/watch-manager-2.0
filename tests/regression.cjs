@@ -27,6 +27,13 @@ const tests=String.raw`
  assert.equal(validWorkspace(state),true);
  // Build every major wizard's question plan without runtime failures.
  for(const kind of ['restoration','timing','listing','sale']){flow={kind,d:{watchId:w.id},step:1};initializeWatch();for(const q of questionPlan())q.body();}
+ state.bankFeed.mapping={'expense':'expenses'};
+ state.bankFeed.transactions=[
+ {id:'x1',accountId:'main',amount:20,date:localDate(),name:'Primary to Restoration Cost'},
+ {id:'x2',accountId:'expense',amount:-20,date:localDate(),name:'Primary to Restoration Cost'},
+ {id:'x3',accountId:'expense',amount:7,date:localDate(),name:'Office supplies',category:'GENERAL_MERCHANDISE'},
+ {id:'x4',accountId:'expense',amount:99,date:localDate(),name:'Amazon',category:'GENERAL_MERCHANDISE'}];
+ autoFileBank();assert.equal(state.bankFeed.transactions[0].classification,'transfer');assert.equal(state.bankFeed.transactions[1].classification,'transfer');assert.equal(state.bankFeed.transactions[2].classification,'overhead');assert(!state.bankFeed.transactions[3].classification);autoFileBank();assert.equal(state.bankFeed.transactions[2].classification,'overhead');
  console.log('PASS: intake/actual vs estimated, restoration, timing, listing, sale, reversal, stock assembly, bank reconciliation and workspace compatibility');
 })()
 `;
