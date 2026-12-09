@@ -1004,11 +1004,35 @@
 
     async function callGemini(prompt,imgData=null){return (await integrationRequest('gemini',{prompt,image:imgData})).text;}
 
+    // Vintage Timex dial markings: 4 or 5 reference digits, 2 or 3 movement
+    // digits (including zero-padded movements), followed by the two-digit year.
     function decodeCode(raw) {
-      const c = (raw || '').trim().replace(/\s+/g, '');
-      // Candidate only: common five-digit model + three-digit movement + two-digit year format.
-      if (!/^\d{10}$/.test(c)) return null;
-      return { modelRef: c.slice(0,5), caliber: 'M' + Number(c.slice(5,8)), year: 1900 + Number(c.slice(8)) };
+      const value = String(raw ?? '').trim();
+      if (!/^\d+(?:\s+\d+)*$/.test(value)) return [];
+      const c = value.replace(/\s+/g, '');
+      const candidates = [];
+      for (const refLength of [5, 4]) {
+        const movementLength = c.length - refLength - 2;
+        if (movementLength !== 2 && movementLength !== 3) continue;
+        const movement = Number(c.slice(refLength, -2));
+        if (!movement) continue;
+        candidates.push({ modelRef: c.slice(0, refLength), caliber: 'M' + movement, year: 1900 + Number(c.slice(-2)) });
+      }
+      // Respect the printed separation when supplied as reference + movement/year
+      // or reference + movement + year. Otherwise present all possible splits.
+      const groups = value.split(/\s+/);
+      if (groups.length === 2 || groups.length === 3) {
+        const explicit = candidates.filter(x => x.modelRef === groups[0] &&
+          (groups.length === 2 || (groups[2].length === 2 && groups[1].length === c.length - groups[0].length - 2)));
+        if (explicit.length) return explicit;
+      }
+      const known = new Set(['M24','M25','M27','M31','M32','M69','M104']);
+      return candidates.sort((a,b) => Number(known.has(b.caliber)) - Number(known.has(a.caliber)));
+    }
+    function dialDecodeChoices(raw) {
+      const candidates = decodeCode(raw);
+      return candidates.map((dec,i) => button('decode-choice-'+i,
+        dec.modelRef+' · '+dec.caliber+' · '+dec.year)).join('');
     }
 
     function renderAll() {
@@ -1341,7 +1365,7 @@
           ['photo','I have a photo','Start with a picture; use Gemini if configured.'],
           ['manual','I know the watch','Enter known details, and leave unknowns blank.'],['parts','Assemble from parts bin','Choose components already in stock.']
         ]),answers('idMethod'),{choice:true});
-        if(d.idMethod==='code')add('code','Identify','What is printed on the dial?','Use the full code, normally separated into groups below six o’clock.',()=>field('Dial / case code','code','text',{placeholder:'26550 02572'})+'<div class="guide-actions">'+button('decode-next','Decode and continue',true)+'</div><p class="guide-muted">If the code is unreadable or unusual, continue to manual identification.</p>',()=>'',{next:'Continue without decoding'});
+        if(d.idMethod==='code')add('code','Identify','What is printed on the dial?','Use the full code, normally separated into groups below six o’clock.',()=>field('Dial / case code','code','text',{placeholder:'4114 3269 or 2526110481'})+'<div class="guide-actions">'+button('decode-next','Decode and continue',true)+'</div><div id="dialDecodeChoices" class="guide-actions"></div><p class="guide-muted">Supports 8, 9 and 10 digits, with or without spaces. If the code is unreadable or unusual, continue to manual identification.</p>',()=>'',{next:'Continue without decoding'});
         if(d.idMethod==='photo')add('photo-id','Identify','Show me the watch.','Take a well-lit, straight-on picture of the dial. Gemini identification sends the selected photo to Gemini if configured; verify all suggestions.',()=>photoField('found','As-found photo')+'<div class="guide-actions">'+button('identify','Suggest ID with Gemini')+'</div><div id="flowIdNote" class="guide-muted"></div>',()=>'',{next:'Continue to identity'});
         if(d.idMethod==='parts')add('components','Parts','Which components are you using?','Select available stock. Costs are allocated, not charged again.',()=>componentPicker(),()=>selectedParts().length?'':'Choose at least one in-stock part.');
         add('identity','Identify','What watch is it?','Confirm the watch name; add only the markings you can verify.',()=>field('Watch name / model','model','text',{placeholder:'1974 Timex Viscount'})+'<details class="guide-details" '+(d.modelRef||d.caliber||d.year?'open':'')+'><summary>Reference, movement and year</summary>'+grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}))+ '</details><p class="guide-muted">You can leave reference and caliber blank if not yet confirmed.</p>',()=>!d.model.trim()?'Enter a watch name.':!validNum('year',{min:1800,max:new Date().getFullYear()+1})?'Enter a valid year or leave it blank.':'');
@@ -1522,7 +1546,7 @@
       $('flowNext').addEventListener('click',()=>guideAdvance());
       $('flowBody').addEventListener('input',e=>{
         if(!flow||cloud.saving)return;const t=e.target;
-        if(t.dataset.key){flow.d[t.dataset.key]=t.type==='checkbox'?t.checked:t.value;flow.dirty=true;persistDraft();refreshLive();}
+        if(t.dataset.key){if(t.dataset.key==='code'&&$('dialDecodeChoices'))$('dialDecodeChoices').innerHTML='';if(t.dataset.key==='caliber'&&flow.kind==='intake'){flow.d.movementType='Unconfirmed';flow.d.knownMovement=false;}flow.d[t.dataset.key]=t.type==='checkbox'?t.checked:t.value;flow.dirty=true;persistDraft();refreshLive();}
         if(t.dataset.rate!==undefined){flow.d.rates[Number(t.dataset.rate)]=t.value;flow.dirty=true;}
         if(t.dataset.task!==undefined){flow.d.tasks[Number(t.dataset.task)]=t.value;flow.dirty=true;}
         if(!flow.loadingPhoto)flowError('');
@@ -1555,11 +1579,20 @@
         if(a==='finish-close'){const id=flow.d.watchId;closeFlow(true);$('invSearch').value='';invFilter='All';document.querySelectorAll('.inv-filter').forEach(b=>b.classList.toggle('bg-amber-600',b.dataset.stage==='All'));renderAll();if(id){switchTab('inventory');openWatchDetail(id);}return;}
         if(a==='next-workflow'){const {next,watchId}=flow.d;openFlow(next,watchId);return;}
         if(a==='jump-timing'){const id=flow.d.watchId;if(flow.dirty&&!confirm('Leave the listing wizard and run a test? Unsaved listing edits will be discarded.'))return;openFlow('timing',id);return;}
-        if(a==='decode-next'){
-          const dec=decodeCode(flow.d.code);
-          if(!dec){flowError('This code does not match the common 5+3+2 pattern. Continue without decoding to enter details manually.');return;}
-          for(const k of ['modelRef','caliber','year'])if(!flow.d[k])flow.d[k]=dec[k];flow.d.movementType=inferCaliber(flow.d.caliber);flow.d.knownMovement=flow.d.movementType!=='Unconfirmed';
-          if(!flow.d.model)flow.d.model=dec.year+' Timex ('+dec.caliber+')';flow.dirty=true;persistDraft();await guideAdvance();return;
+        if(a==='decode-next'||a.startsWith('decode-choice-')){
+          const candidates=decodeCode(flow.d.code);
+          if(!candidates.length){flowError('Enter an 8, 9 or 10-digit Timex dial code, or continue without decoding.');return;}
+          if(a==='decode-next'&&candidates.length>1){
+            $('dialDecodeChoices').innerHTML=dialDecodeChoices(flow.d.code);
+            flowError('More than one split is possible. Choose the reference and movement printed on your dial.');return;
+          }
+          const dec=candidates[a==='decode-next'?0:Number(a.slice('decode-choice-'.length))];
+          if(!dec)return;
+          const previousName=flow.d.year+' Timex ('+flow.d.caliber+')';
+          if(!flow.d.model||flow.d.model===previousName)flow.d.model=dec.year+' Timex ('+dec.caliber+')';
+          for(const k of ['modelRef','caliber','year'])flow.d[k]=dec[k];
+          flow.d.movementType=inferCaliber(flow.d.caliber);flow.d.knownMovement=flow.d.movementType!=='Unconfirmed';
+          flow.dirty=true;persistDraft();await guideAdvance();return;
         }
 
         if(flowNames[a]){openFlow(a);return;}
