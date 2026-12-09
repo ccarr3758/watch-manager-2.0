@@ -279,6 +279,55 @@
     .cloud-card button:disabled{opacity:.5}
 </style>
 <link rel="stylesheet" href="heritage.css">
+<style id="se-safe-areas">
+  :root {
+    --se-safe-top: env(safe-area-inset-top, 0px);
+    --se-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --se-safe-left: env(safe-area-inset-left, 0px);
+    --se-safe-right: env(safe-area-inset-right, 0px);
+  }
+  /* Keep controls below the status bar while the header background extends behind it. */
+  @media (max-width: 959px) {
+    .app-header.safe-top { padding-top: calc(0.75rem + var(--se-safe-top)); padding-left: var(--se-safe-left); padding-right: var(--se-safe-right); }
+    .app-nav.safe-bottom { padding-bottom: calc(0.5rem + var(--se-safe-bottom)); padding-left: var(--se-safe-left); padding-right: var(--se-safe-right); }
+    body { padding-bottom: calc(5.25rem + var(--se-safe-bottom)); }
+    .app-main { margin-left: auto; margin-right: auto; padding-left: calc(0.875rem + var(--se-safe-left)); padding-right: calc(0.875rem + var(--se-safe-right)); }
+  }
+  @media (max-width: 759px) {
+    /* This header is sticky inside its own full-screen scrolling shell. */
+    #watchModal .watch-detail-header {
+      flex-shrink: 0;
+      padding-top: calc(12px + var(--se-safe-top));
+      padding-left: calc(14px + var(--se-safe-left));
+      padding-right: calc(14px + var(--se-safe-right));
+    }
+    #watchModal .watch-info-panel {
+      padding-bottom: calc(12px + var(--se-safe-bottom));
+      padding-left: calc(15px + var(--se-safe-left));
+      padding-right: calc(15px + var(--se-safe-right));
+    }
+  }
+  #wmLightbox { box-sizing: border-box; padding: var(--se-safe-top) var(--se-safe-right) var(--se-safe-bottom) var(--se-safe-left); }
+  #flowModal, #studioModal {
+    box-sizing: border-box;
+    padding-top: calc(16px + var(--se-safe-top));
+    padding-left: calc(16px + var(--se-safe-left));
+    padding-right: calc(16px + var(--se-safe-right));
+    padding-bottom: calc(16px + var(--se-safe-bottom));
+    overflow-y: auto;
+  }
+  #flowModal .flow-shell, #studioModal > .se-card {
+    max-height: min(92dvh, calc(100dvh - 32px - var(--se-safe-top) - var(--se-safe-bottom))) !important;
+  }
+  #studioModal > .se-card { overflow-y: auto; }
+  @media (max-width: 520px) {
+    #flowModal { padding: var(--se-safe-top) var(--se-safe-right) 0 var(--se-safe-left); }
+    #flowModal .flow-shell { max-height: min(94dvh, calc(100dvh - var(--se-safe-top))) !important; }
+    #flowModal .flow-footer { padding-bottom: calc(12px + var(--se-safe-bottom)); }
+  }
+  #cloudGate { box-sizing: border-box; padding: calc(24px + var(--se-safe-top)) calc(24px + var(--se-safe-right)) calc(24px + var(--se-safe-bottom)) calc(24px + var(--se-safe-left)); }
+  #seLibrary { max-height: calc(100dvh - var(--se-safe-top) - var(--se-safe-bottom) - 24px); }
+</style>
 </head>
 <body class="min-h-screen flex flex-col cloud-locked">
   <section id="cloudGate" aria-label="Secure workspace">
