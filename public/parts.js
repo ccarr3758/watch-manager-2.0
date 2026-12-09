@@ -203,7 +203,7 @@ function openPartWizard(mode='single',lotId='',watchId='',repairId=''){
  else if(mode==='harvest'){
   const d=partDraft;d.harvest=true;d.type='Movement';d.condition='Damaged';partPage='source';
   const w=state.watches.find(x=>x.id===watchId);
-  if(w){const r=repairId&&w.movementRepairs?.find(x=>x.id===repairId);d.caliber=caliberKey(r?.caliber||w.caliber);d.movementType=caliberType(d.caliber)||(['Manual wind','Automatic','Electric','Quartz'].includes(w.movementType)?w.movementType:'');d.bad=r?!!r.balanceDamage:balanceDamage(w);d.whole=!repairId;d.dialCode=donorCode(w);d.modelRef=donorRef(w);partPage='identity';}
+  if(w){const r=repairId&&w.movementRepairs?.find(x=>x.id===repairId);d.caliber=caliberKey(r?.caliber||w.caliber);d.movementType=caliberType(d.caliber)||(w.movementType==='Dynabeat'?'Electric':['Manual wind','Automatic','Electric','Quartz'].includes(w.movementType)?w.movementType:'');d.bad=r?!!r.balanceDamage:balanceDamage(w);d.whole=!repairId;d.dialCode=donorCode(w);d.modelRef=donorRef(w);partPage='identity';}
  }
  else partPage='category';
  renderPartWizard();
