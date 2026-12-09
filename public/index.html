@@ -1218,6 +1218,7 @@
     const stages = ['Pending','Done','Not needed'];
     const flowNames = {
       hub:['Choose a workflow',[]],
+      'watch-lot':['Add a watch lot',['Purchase','Watches','Review']],
       intake:['Watch intake',['Identity','Condition','Costs','Photos','Review']],
       restoration:['Restoration',['Select watch','Assessment','Bench work','Costs & notes','Handoff']],
       timing:['Timing & function',['Select watch','Test positions','Review']],
@@ -1252,6 +1253,7 @@
       drainRemote();flowSerial++;
       const d={watchId:id||''};
       if(kind==='intake') Object.assign(d,{model:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}});
+      if(kind==='watch-lot') Object.assign(d,{lotId:uid(),count:'2',buy:'',shipping:'0',tax:'0',purchaseDate:localDate(),source:''});
       if(kind==='expense') Object.assign(d,{label:'',amount:'',date:localDate(),category:'Parts / supplies'});
       flow={kind,step:0,d,dirty:false,serial:flowSerial};
       if(kind==='intake'){
@@ -1355,11 +1357,40 @@
       if(!active.length)return '<div class="guide-callout">There are no unsold watches in inventory.</div>'+button('intake','Add a watch',true);
       return '<div class="guide-options">'+active.map(w=>'<button class="guide-option watch-option '+(flow.d.watchId===w.id?'chosen':'')+'" data-watch="'+esc(w.id)+'">'+(w.photos?.finished||w.photos?.found?'<img src="'+esc(w.photos.finished||w.photos.found)+'" alt="">':'<span class="guide-watch">◷</span>')+'<span><strong>'+esc(w.model)+'</strong><small>'+esc(w.stage)+' · '+esc(w.caliber||'Unconfirmed')+' · '+money(Number(w.buyCost||0)+Number(w.partsCost||0))+' invested</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
     },()=>currentWatch()&&currentWatch().stage!=='Sold'?'':'Choose an unsold watch.',{choice:true});
+    function lotCents(v){return Math.round(Number(v||0)*100);}
+    function lotError(d){
+      const count=Number(d.count);
+      if(!Number.isInteger(count)||count<2||count>100)return 'Enter a whole number of watches from 2 to 100.';
+      if(!String(d.buy??'').trim()||!['buy','shipping','tax'].every(k=>Number.isFinite(Number(d[k]||0))&&Number(d[k]||0)>=0&&Number(d[k]||0)<=1000000&&Math.abs(Number(d[k]||0)*100-lotCents(d[k]))<0.00001))return 'Enter valid nonnegative dollar amounts, to the cent.';
+      if(!d.purchaseDate)return 'Choose a purchase date.';
+      return '';
+    }
+    function lotAmounts(d,i){
+      const count=Number(d.count);let offset=0;
+      const split=v=>{const cents=lotCents(v),base=Math.floor(cents/count),extra=cents%count;const result=base+(((i-offset+count)%count)<extra?1:0);offset=(offset+extra)%count;return result;};
+      const buy=split(d.buy),shipping=split(d.shipping),tax=split(d.tax);
+      return {buy:buy/100,shipping:shipping/100,tax:tax/100,total:(buy+shipping+tax)/100};
+    }
+    function lotRecords(d){
+      return Array.from({length:Number(d.count)},(_,i)=>{
+        const a=lotAmounts(d,i);
+        return {id:d.lotId+'_'+i,lotId:d.lotId,lotIndex:i+1,lotCount:Number(d.count),model:d['lotModel'+i]?.trim()||'Unidentified watch '+(i+1),code:d['lotCode'+i]?.trim()||'',modelRef:d['lotRef'+i]?.trim()||'',caliber:d['lotCaliber'+i]?.trim()||'',year:d['lotYear'+i]?Number(d['lotYear'+i]):'',movementType:d['lotType'+i]||'Unconfirmed',category:d['lotCategory'+i]||'Unclassified',condition:'Unassessed',running:'Unknown',crystalCondition:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',source:d.source,purchaseDate:d.purchaseDate,stage:'Sourced',buyCost:a.total,purchasePrice:a.buy,inboundShipping:a.shipping,purchaseTax:a.tax,partsCost:0,estimatedPartsCost:0,components:[],targetPrice:0,estimatedFeePct:15,estimatedOutboundShipping:0,platform:'Facebook Marketplace',lugWidth:'',crystalSize:'',sizing:'',timingApproved:false,avgRate:null,tasks:Array(8).fill('Pending'),checklist:Array(8).fill(false),photos:{found:'',movement:'',finished:''},notes:d['lotNotes'+i]||''};
+      });
+    }
     function questionPlan(){
       const {kind,d}=flow,w=currentWatch(),q=[];
       const add=(...args)=>q.push(question(...args));
       if(kind==='hub'||kind==='done')return q;
       if(['restoration','timing','listing','sale'].includes(kind))q.push(pickQuestion());
+      if(kind==='watch-lot'){
+        add('lot-purchase','Purchase','How many watches did you buy?','Enter the total for the entire lot once. Costs are divided equally, to the cent.',()=>numberField('Number of watches','count',{min:2,max:100,step:1})+numberField('Total lot purchase price ($)','buy')+grid(numberField('Total inbound shipping ($)','shipping'),numberField('Total tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source'),()=>lotError(d));
+        if(!lotError(d)){
+          for(let i=0;i<Number(d.count);i++){
+            add('lot-watch-'+i,'Watch '+(i+1),'Watch '+(i+1)+' of '+d.count,'Allocated acquisition: '+money(lotAmounts(d,i).total)+'. Identify now or leave the name blank to identify later.',()=>field('Watch name / model','lotModel'+i,'text',{placeholder:'Unidentified watch '+(i+1)})+field('Dial code (optional)','lotCode'+i)+grid(field('Reference','lotRef'+i),field('Caliber','lotCaliber'+i),field('Year','lotYear'+i,'number',{min:1800,max:new Date().getFullYear()+1,step:1}))+field('Movement type','lotType'+i,'select',{options:['',...movements]})+field('Category','lotCategory'+i,'select',{options:['','Home run (diver / telephone dial)','Standard vintage','Parts / donor']})+field('Notes (optional)','lotNotes'+i),()=>validNum('lotYear'+i,{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave blank.',{next:'Continue →'});
+          }
+          add('lot-review','Review','Add '+d.count+' watches to inventory?','All watches share one purchase reference. Each receives only its allocated acquisition cost.',()=>panel('Lot purchase',summary([['Watch count',d.count],['Purchase price',money(n('buy'))],['Shipping',money(n('shipping'))],['Tax',money(n('tax'))],['Total allocated',money((lotCents(d.buy)+lotCents(d.shipping)+lotCents(d.tax))/100)]]))+panel('Individual watches',summary(Array.from({length:Number(d.count)},(_,i)=>[d['lotModel'+i]?.trim()||'Unidentified watch '+(i+1),money(lotAmounts(d,i).total)]))),()=>lotError(d),{next:'Save entire lot'});
+        }
+      }
       if(kind==='intake'){
         add('method','Identify','How would you like to identify this watch?','Choose the information you already have.',()=>choice('idMethod',[
           ['code','I have a Timex dial code','Decode the reference, caliber and year.'],
@@ -1477,12 +1508,12 @@
       flowError('');
       let h='';
       if(kind==='hub'){
-        h='<div class="guide-question"><h3>What would you like to do?</h3><p>Pick a workflow. Each one walks you through the decisions and only asks what applies.</p></div><div class="guide-options">'+[['intake','Add a watch','Identify, assess purchase and cost.'],['add-part','Add a part','Movement, dial, hands, crystal or other stock.'],['add-lot','Add a parts lot','Receive and inventory multiple components.'],['harvest-donor','Harvest a donor','Recover usable parts from a watch or movement.'],['build-parts','Build from parts','Find compatible stock and sourcing leads.'],['restoration','Work on a watch','Resume bench work or record missing parts.'],['timing','Test a watch','Guided mechanical or quartz test.'],['listing','Prepare a listing','Readiness checks, photos and copy.'],['sale','Record a sale','Actual gross, net, profit and payout.'],['expense','Record expense','Amount, purpose and date.']].map(([k,t,desc])=>'<button class="guide-option" data-action="'+k+'"><span class="guide-dot">→</span><span><strong>'+t+'</strong><small>'+desc+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
+        h='<div class="guide-question"><h3>What would you like to do?</h3><p>Pick a workflow. Each one walks you through the decisions and only asks what applies.</p></div><div class="guide-options">'+[['intake','Add a watch','Identify, assess purchase and cost.'],['watch-lot','Add a lot of watches','One purchase price, individual watch records.'],['add-part','Add a part','Movement, dial, hands, crystal or other stock.'],['add-lot','Add a parts lot','Receive and inventory multiple components.'],['harvest-donor','Harvest a donor','Recover usable parts from a watch or movement.'],['build-parts','Build from parts','Find compatible stock and sourcing leads.'],['restoration','Work on a watch','Resume bench work or record missing parts.'],['timing','Test a watch','Guided mechanical or quartz test.'],['listing','Prepare a listing','Readiness checks, photos and copy.'],['sale','Record a sale','Actual gross, net, profit and payout.'],['expense','Record expense','Amount, purpose and date.']].map(([k,t,desc])=>'<button class="guide-option" data-action="'+k+'"><span class="guide-dot">→</span><span><strong>'+t+'</strong><small>'+desc+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
       }else if(kind==='done'){
         h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+(d.next?'<button class="guide-option" data-action="next-workflow"><span class="guide-dot">→</span><span><strong>'+esc(d.nextLabel)+'</strong><small>Continue with the same watch, no re-selection.</small></span><span class="guide-arrow">›</span></button>':'')+'<button class="guide-option" data-action="finish-close"><span class="guide-dot">✓</span><span><strong>Done</strong><small>Return to this watch or record list.</small></span><span class="guide-arrow">›</span></button></div>';
       }else if(step){
         h='<div class="guide-question"><h3>'+esc(step.prompt)+'</h3><p>'+esc(step.help)+'</p></div><div class="guide-content">'+step.body()+'</div>';
-        if(kind==='intake'&&s===0)h+='<div class="guide-actions">'+button('reset-intake','Discard saved draft / start over')+'</div>';
+        if(kind==='intake'&&s===0)h+='<div class="guide-actions">'+button('watch-lot','Add a lot of watches',true)+'</div><div class="guide-actions">'+button('reset-intake','Discard saved draft / start over')+'</div>';
       }
       $('flowBody').innerHTML=h;$('flowBody').scrollTop=0;
     }
@@ -1492,7 +1523,13 @@
       if(!cloud.ready||cloud.saving)return;
       const {kind,d}=flow,w=currentWatch();
       let msg='',dest='inventory';
-      if(kind==='intake'){
+      if(kind==='watch-lot'){
+        const err=lotError(d);if(err){flowError(err);return;}
+        if(cloud.uncertain||cloud.conflict){flowError('Resolve the previous cloud save before retrying.');return;}
+        if(state.watches.some(w=>w.lotId===d.lotId)){flowError('This lot already exists in inventory. Do not submit again.');return;}
+        state.watches.unshift(...lotRecords(d));
+        msg=d.count+' watches added to inventory';
+      }else if(kind==='intake'){
         if(d.idMethod==='parts'&&(!selectedParts().length||selectedParts().length!==(d.partIds||[]).length)){flowError('Selected parts are no longer in stock. Review the components.');return;}
         state.watches.unshift({id:'w_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),model:d.model.trim(),code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:d.idMethod==='parts'?'Bench':'Sourced',buyCost:d.idMethod==='parts'?selectedPartsCost():roundMoney(n('buy')+n('shipping')+n('tax')),purchasePrice:n('buy'),inboundShipping:n('shipping'),purchaseTax:n('tax'),partsCost:0,estimatedPartsCost:n('parts'),components:d.idMethod==='parts'?selectedParts().map(x=>({id:x.id,name:x.name,cost:x.unitCost})):[],targetPrice:n('target'),estimatedFeePct:n('fee'),estimatedOutboundShipping:n('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,caseOpening:d.caseOpening||'',crystalFit:d.crystalFit||'',sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes});
         if(d.idMethod==='parts'){for(const item of selectedParts())item.quantity--;state.watches[0].source='Parts bin';}state.watches[0].tasks=intakeTasks(d);msg='Watch added to inventory';
@@ -1596,7 +1633,7 @@
           flow.dirty=true;persistDraft();await guideAdvance();return;
         }
 
-        if(flowNames[a]){openFlow(a);return;}
+        if(flowNames[a]){if(a==='watch-lot'&&flow.kind==='intake')persistDraft();openFlow(a);return;}
         if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){clearDraft();openFlow('intake');}return;}
         if(a.startsWith('remove-one-')){const [, ,key,index]=a.split('-');if(confirm('Remove this photo from the watch?')&&removePhotoAt(flow.d.photos,key,Number(index))){flow.dirty=true;persistDraft();renderFlow();}return;}
         if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.d.photos['extra_'+a.slice(7)]=[];flow.dirty=true;persistDraft();renderFlow();return;}
