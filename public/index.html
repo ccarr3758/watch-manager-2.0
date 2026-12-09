@@ -243,8 +243,10 @@
       .desktop-card-cost small{display:block;font-size:9px;letter-spacing:.1em;color:#94a3b8}
       .desktop-card-cost strong{display:block;font-size:16px;margin-top:3px}
       .inventory-empty{grid-column:1/-1}
-      #ordersList{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
-      #ordersList>*{margin:0!important;padding:20px;font-size:14px;min-width:0}
+      #ordersList{display:flex;flex-direction:column;gap:10px}
+      #ordersList>*{margin:0!important;padding:14px;font-size:14px;min-width:0}
+      .sale-head,.sale-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.sale-head small{display:block;margin-top:3px}.sale-status{font-size:11px;border:1px solid currentColor;border-radius:99px;padding:4px 9px;white-space:nowrap}.sale-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.sale-value{min-width:0}.sale-value small{display:block;font-size:11px;opacity:.75}.sale-value strong{font-size:clamp(14px,2vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sale-record details{border-top:1px solid var(--se-border,#67604f55);padding-top:8px}.sale-record summary,.mail-inbox-summary{cursor:pointer;font-size:12px;font-weight:600}.sale-toolbar button{min-height:34px}.mail-inbox-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.mail-inbox-summary:before{content:"▸";font-size:14px}.mail-inbox[open] .mail-inbox-summary:before{content:"▾"}.mail-inbox-summary h3{flex:1;margin:0!important}.mail-setup code{overflow-wrap:anywhere}.mail-setup li{margin:6px 0}
+      @media(max-width:480px){.sale-values{gap:6px}.sale-value strong{font-size:14px}.sale-value small{font-size:10px}.sale-head b{font-size:14px}#ordersList>*{padding:12px}.sale-toolbar{font-size:12px}}
       #tab-finances:not(.hidden),#tab-accounts:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
       #tab-finances>.desktop-pagehead,#tab-accounts>.desktop-pagehead{grid-column:1/-1}
       #tab-finances>*,#tab-accounts>*{margin:0!important}
