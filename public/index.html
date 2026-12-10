@@ -1340,7 +1340,8 @@
     }
     function pinLeverTiming(){return /pin-lever/i.test(flow.d.movementType);}
     function timingWithinTargets(){const t=timingStats();return pinLeverTiming()?Math.abs(t.mean)<30:Math.abs(t.mean)<=n('tolerance')&&t.spread<=n('spreadLimit');}
-    function removePhotoAt(photos,key,index){const list=[photos[key],...(photos['extra_'+key]||[])].filter(Boolean);if(index<0||index>=list.length)return false;list.splice(index,1);photos[key]=list.shift()||'';photos['extra_'+key]=list;return true;}
+    function removePhotoAt(photos,key,index){if(!['found','movement','finished'].includes(key)||!Number.isInteger(index))return false;const list=[photos[key],...(photos['extra_'+key]||[])].filter(Boolean);if(index<0||index>=list.length)return false;list.splice(index,1);photos[key]=list.shift()||'';photos['extra_'+key]=list;if(index===0)delete photos['original_'+key];return true;}
+    function makePrimaryPhoto(photos,key,index){if(!['found','movement','finished'].includes(key)||!Number.isInteger(index))return false;const list=[photos[key],...(photos['extra_'+key]||[])].filter(Boolean);if(index<=0||index>=list.length)return false;const selected=list.splice(index,1)[0];photos[key]=selected;photos['extra_'+key]=list;delete photos['original_'+key];return true;}
     function readiness(w){
       const d=flow.d, items=[
         [!!(w.timingApproved||w.functionalApproved),'Approved timing or functional test'],
@@ -1740,7 +1741,7 @@
         }
       });
       document.getElementById('wmPhotos').addEventListener('click', e => {
-        const remove=e.target.closest('[data-remove-finished]');if(remove){if(!cloud.saving&&confirm('Remove this finished photo from the watch?')&&removePhotoAt(wmPhotos,'finished',Number(remove.dataset.removeFinished)))renderWmPhotos();return;}
+        const action=e.target.closest('[data-photo-remove],[data-photo-primary]');if(action){if(!cloud.ready||cloud.saving)return;const key=action.dataset.photoKey,index=Number(action.dataset.photoIndex);const changed=action.hasAttribute('data-photo-remove')?removePhotoAt(wmPhotos,key,index):makePrimaryPhoto(wmPhotos,key,index);if(changed){watchPhotoIndex=0;renderWmPhotos();toast('Photo changes pending. Click Save Changes to sync.');}return;}
         const b = e.target.closest('.wm-sharp');
         if (!b) return;
         studioKey = b.dataset.sk;
@@ -1758,7 +1759,7 @@
           const requested = document.getElementById('wmStage').value;
           if(w.disassembled&&requested!==w.stage){toast('This donor has already been allocated to parts.');return;}if(w.stage==='Sold'&&requested!=='Sold'){toast('Reverse the sale from Orders first.');return;}if (requested !== w.stage && requested === 'Sold') { toast('Use Record Sale to mark a watch sold.'); return; }
           if (requested === 'Listed' && requested !== w.stage) { toast('Use Listing Wizard to mark a watch listed.'); return; }
-          if (requested === 'Listed' && (!wmPhotos.finished || !(w.timingApproved || w.functionalApproved))) { toast('Finish the listing readiness checks first.'); return; }
+          if (requested === 'Listed' && requested !== w.stage && (!wmPhotos.finished || !(w.timingApproved || w.functionalApproved))) { toast('Finish the listing readiness checks first.'); return; }
           if (!document.getElementById('wmModel').value.trim()) { toast('Enter a watch name.'); return; }
           w.model = document.getElementById('wmModel').value.trim();
           w.stage = requested;
