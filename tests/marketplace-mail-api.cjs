@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),crypto=require('node:crypto');
 Object.assign(process.env,{SUPABASE_URL:'https://supabase.test',SUPABASE_PUBLISHABLE_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'service',SECOND_ERA_OWNER_EMAIL:'owner@example.test',SECOND_ERA_TOKEN_ENCRYPTION_KEY:Buffer.alloc(32,1).toString('base64'),MARKETPLACE_MAIL_REDIRECT_URI:'https://app.test/api/marketplace-mail',MARKETPLACE_GMAIL_CLIENT_ID:'id',MARKETPLACE_GMAIL_CLIENT_SECRET:'secret',MARKETPLACE_OUTLOOK_CLIENT_ID:'mid',MARKETPLACE_OUTLOOK_CLIENT_SECRET:'msecret'});
-const handler=require('../api/marketplace-mail.js');let row=null,workspace={revision:0,payload:{orders:[],watches:[],ledger:[],bankBalance:0}},calls=[],refresh='refresh-secret';
+const handler=require('../api/marketplace-mail.js');let row=null,workspace={revision:0,payload:{orders:[],watches:[],ledger:[],bankBalance:0}},calls=[],refresh='refresh-secret',fault=null;
 const response=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'Content-Type':'application/json'}});
 global.fetch=async(url,opt={})=>{
  const u=new URL(url),method=opt.method||'GET';calls.push([u.origin,u.pathname,method]);
@@ -16,10 +16,10 @@ global.fetch=async(url,opt={})=>{
   return response([workspace])
  }
  if(u.origin==='https://oauth2.googleapis.com'||u.origin==='https://login.microsoftonline.com'){
-  assert.equal(method,'POST');return response({access_token:'access-secret',refresh_token:refresh})
+  assert.equal(method,'POST');if(opt.body.get('grant_type')==='refresh_token'&&fault==='expired')return response({error:'invalid_grant',error_description:'private-secret'},400);return response({access_token:'access-secret',refresh_token:refresh})
  }
  if(u.origin==='https://gmail.googleapis.com'){
-  assert.equal(method,'GET');assert.equal(opt.headers.Authorization,'Bearer access-secret');
+  if(fault==='permission')return response({error:{message:'private-secret'}},403);if(fault==='rate')return response({},429);assert.equal(method,'GET');assert.equal(opt.headers.Authorization,'Bearer access-secret');
   if(u.pathname.endsWith('/messages'))return response({messages:[{id:'msg'}]});
   return response({id:'msg',internalDate:String(Date.now()),payload:{mimeType:'text/plain',body:{data:Buffer.from('Marketplace\nItem: Timex\nOrder number: 12345\nItem price: $50.00\nExpected payout: $45.00').toString('base64url')},headers:[{name:'From',value:'notice@facebookmail.com'},{name:'Subject',value:'Marketplace: You sold an item'}]}})
  }
@@ -40,6 +40,13 @@ async function call(body,opts={}){
   assert((await call(null,cb)).headers.Location.endsWith('failed'));const cookie=start.headers['Set-Cookie'].split(';')[0];
   assert((await call(null,{...cb,cookie})).headers.Location.endsWith('connected'));assert(!JSON.stringify(row).includes('refresh-secret'));
   assert((await call(null,{...cb,cookie})).headers.Location.endsWith('failed'));assert((await call({action:'status'})).body.connected);
+  if(provider==='gmail'){
+   const before=row.encrypted_token;
+   for(const [kind,code] of [['expired','MAIL_RECONNECT_REQUIRED'],['permission','MAIL_PERMISSION'],['rate','MAIL_RATE_LIMIT']]){
+    fault=kind;const failed=await call({action:'sync',days:7});assert.equal(failed.body.code,code);assert(!JSON.stringify(failed.body).includes('private-secret'));assert.equal(row.encrypted_token,before);assert((await call({action:'status'})).body.connected);
+   }
+   fault=null;refresh='rotated-secret';
+  }
   const sync=await call({action:'sync',days:7});assert.equal(sync.code,200);assert.equal(sync.body.added,1);assert.equal((await call({action:'sync',days:7})).body.added,0);assert.equal(workspace.payload.orders.length,0);
   assert.equal((await call({action:'sync',auto:true})).body.checked,false);assert.equal((await call({action:'disconnect'})).body.connected,false);
  }

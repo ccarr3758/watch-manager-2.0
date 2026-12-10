@@ -19,6 +19,26 @@ const server=http.createServer((req,res)=>{const p=path.join(root,new URL(req.ur
     document.body.classList.remove('cloud-locked');document.getElementById('cloudGate').hidden=true;renderAll();switchTab('orders');
    });
    assert((await p.locator('#marketplaceMailInbox').innerText()).includes('1 to review'));
+   let fault='invalid-status';
+   await p.route('**/api/marketplace-mail',async r=>{
+    const a=r.request().postDataJSON().action;
+    if(a==='status')return r.fulfill({json:fault==='invalid-status'?{}:{connected:true,provider:'gmail'}});
+    return r.fulfill({status:403,json:{error:'Enable Gmail API and retry.',code:'MAIL_PERMISSION'}});
+   });
+   await p.evaluate(()=>{switchTab('accounts')});
+   await p.locator('[data-mail-action="status"]').click();
+   await p.waitForTimeout(100);
+   assert((await p.locator('#marketplaceMailSettings').innerText()).includes('Not checked'));
+   fault='scan';await p.locator('[data-mail-action="status"]').click();
+   await p.waitForTimeout(100);
+   assert((await p.locator('#marketplaceMailSettings').innerText()).includes('Connected · Gmail'));
+   await p.evaluate(()=>switchTab('orders'));
+   await p.locator('#marketplaceMailInbox details').evaluate(el=>el.open=true);
+   await p.locator('[data-mail-action="sync"]').click();
+   await p.waitForTimeout(100);
+   assert((await p.locator('#marketplaceMailInbox').innerText()).includes('Connected · Gmail'));
+   assert((await p.locator('#marketplaceMailInbox').innerText()).includes('Enable Gmail API and retry.'));
+
    await p.locator('[data-mail-action="review:test-email"]').click();assert.equal(await p.locator('.b2-overlay [name="watch"]').inputValue(),'w');
    p.once('dialog',d=>d.accept());await p.locator('.b2-overlay [data-mail-action="record"]').click();await p.waitForTimeout(100);
    assert.equal(await p.evaluate(()=>state.orders.length),1);assert.equal(await p.evaluate(()=>state.orders[0].profit),24);assert.equal(await p.evaluate(()=>state.bankBalance),0);assert.equal(await p.evaluate(()=>state.watches[0].stage),'Sold');assert((await p.locator('#marketplaceMailInbox').innerText()).includes('0 to review'));

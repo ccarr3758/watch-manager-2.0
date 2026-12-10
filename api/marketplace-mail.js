@@ -2,7 +2,7 @@
 const crypto=require('node:crypto');
 const {gmailEvent,outlookEvent,model,hash}=require('../lib/marketplace-mail.js');
 const env=process.env,TABLE='/rest/v1/second_era_marketplace_mail',WORK='/rest/v1/second_era_workspaces';
-const fail=(status,message)=>Object.assign(Error(message),{status});
+const fail=(status,message,code='MAIL_REQUEST_FAILED')=>Object.assign(Error(message),{status,code});
 const rnd=()=>crypto.randomBytes(32).toString('base64url');
 function cfg(){
  const {SUPABASE_URL:url,SUPABASE_PUBLISHABLE_KEY:anon,SUPABASE_SERVICE_ROLE_KEY:service,SECOND_ERA_OWNER_EMAIL:owner,MARKETPLACE_MAIL_REDIRECT_URI:redirect}=env;
@@ -21,12 +21,22 @@ function seal(c,v){const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv(
 function open(c,s){const [iv,a,b,tag]=s.split('.').map(x=>Buffer.from(x,'base64url')),d=crypto.createDecipheriv('aes-256-gcm',c.key,iv);d.setAuthTag(tag);return JSON.parse(Buffer.concat([d.update(a),d.update(b),d.final()]).toString())}
 async function json(url,opts={},label='Provider'){
  let r;try{r=await fetch(url,{...opts,signal:AbortSignal.timeout(18000),redirect:'error'})}catch{throw fail(502,label+' unavailable. Retry.')}
- let j;try{j=await r.json()}catch{j={}}
- if(!r.ok)throw fail(r.status===401||r.status===403?409:502,label+' rejected the request (HTTP '+r.status+'). Check configuration/permission and reconnect if needed.');
+ let j;try{j=await r.json()}catch{j=null}
+ if(!r.ok){
+  if(label==='Mailbox authorization'&&j?.error==='invalid_grant')throw fail(409,'Mailbox authorization expired or was revoked. Reconnect Gmail or Outlook. Google testing-mode refresh tokens may expire after seven days.','MAIL_RECONNECT_REQUIRED');
+  if(label==='Mailbox authorization'&&['invalid_client','unauthorized_client'].includes(j?.error))throw fail(503,'Mailbox OAuth client rejected. Check the client ID and secret in Vercel.','MAIL_CONFIG');
+  if(label==='Mailbox'&&r.status===403)throw fail(403,'Mailbox access denied (HTTP 403). For Gmail, enable Gmail API in the OAuth project and confirm gmail.readonly consent; for Outlook, confirm Mail.Read. Then retry.','MAIL_PERMISSION');
+  if(label==='Mailbox'&&r.status===401)throw fail(409,'Mailbox rejected the refreshed access token (HTTP 401). Reconnect your mailbox.','MAIL_RECONNECT_REQUIRED');
+  if(r.status===429)throw fail(429,label+' rate limit reached. Wait and retry.','MAIL_RATE_LIMIT');
+  if(label==='Private storage')throw fail(502,'Private storage rejected the request (HTTP '+r.status+'). Check Supabase setup SQL and server service-role configuration.','MAIL_STORAGE');
+  throw fail(r.status===401||r.status===403?409:502,label+' rejected the request (HTTP '+r.status+'). Retry or check configuration.');
+ }
+ if(!j||typeof j!=='object')throw fail(502,label+' returned an invalid response. Retry.');
+
  return j;
 }
 const db=(c,path,opts={})=>json(c.url+path,{...opts,headers:{apikey:c.service,Authorization:'Bearer '+c.service,'Content-Type':'application/json',...opts.headers}},'Private storage');
-const row=(c,id)=>db(c,TABLE+'?owner_id=eq.'+encodeURIComponent(id)).then(r=>r[0]);
+const row=(c,id)=>db(c,TABLE+'?owner_id=eq.'+encodeURIComponent(id)).then(r=>{if(!Array.isArray(r))throw fail(502,'Private storage returned an invalid connection response. Retry.','MAIL_STORAGE');return r[0]});
 const put=(c,id,fields)=>db(c,TABLE,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({owner_id:id,...fields})});
 const patch=(c,id,fields,filter='')=>db(c,TABLE+'?owner_id=eq.'+encodeURIComponent(id)+filter,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(fields)});
 const cookie=(req,name)=>String(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(name+'='))?.slice(name.length+1)||'';
@@ -58,8 +68,10 @@ async function callback(c,req,res){
  res.setHeader('Location',c.home+'/?marketplace_mail='+result);return res.status(303).end();
 }
 async function scan(c,r,days){
- const saved=open(c,r.encrypted_token),t=await token(r.provider,{grant_type:'refresh_token',refresh_token:saved.refresh});
- if(!t.access_token)throw fail(409,'Reconnect your mailbox.');
+ let saved;try{saved=open(c,r.encrypted_token)}catch{throw fail(409,'Stored mailbox credentials cannot be decrypted. Verify the original server encryption key or reconnect the mailbox.','MAIL_RECONNECT_REQUIRED')}
+ if(!saved.refresh)throw fail(409,'Stored refresh token is missing. Reconnect your mailbox.','MAIL_RECONNECT_REQUIRED');
+ const t=await token(r.provider,{grant_type:'refresh_token',refresh_token:saved.refresh});
+ if(!t.access_token)throw fail(409,'Mailbox did not return an access token. Reconnect your mailbox.','MAIL_RECONNECT_REQUIRED');
  if(t.refresh_token&&t.refresh_token!==saved.refresh){
   const updated=await patch(c,r.owner_id,{encrypted_token:seal(c,{refresh:t.refresh_token})},'&encrypted_token=eq.'+encodeURIComponent(r.encrypted_token));
   if(updated.length!==1)throw fail(409,'Mailbox connection changed. Retry.');
@@ -106,5 +118,5 @@ module.exports=async(req,res)=>{
   if(b.action==='disconnect'){if(r)await patch(c,u.id,{encrypted_token:null,provider:null,pending_nonce:null,pending_data:null});return res.json({connected:false})}
   if(b.action==='sync')return res.json(await sync(c,u,r,[1,7,14,30].includes(b.days)?b.days:7,!!b.auto));
   throw fail(400,'Unknown action.');
- }catch(e){return res.status(e.status||502).json({error:e.status?e.message:'Mailbox integration failed. Check the server configuration and retry.'})}
+ }catch(e){return res.status(e.status||502).json({error:e.status?e.message:'Mailbox integration failed. Check the server configuration and retry.',code:e.code||'MAIL_REQUEST_FAILED'})}
 };
