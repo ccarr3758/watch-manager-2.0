@@ -14,6 +14,9 @@ const {chromium}=require('playwright');const fs=require('fs');const assert=requi
  let pic=await p.evaluate(()=>flow.d.photos.found);assert(pic.startsWith('data:image/jpeg'));let dim=await p.evaluate(async src=>{const i=new Image();i.src=src;await i.decode();return [i.naturalWidth,i.naturalHeight]},pic);assert.deepEqual(dim,[300,300]);
  await load('#wmPhotos');await p.locator('[data-use]').click();assert((await p.evaluate(()=>wmPhotos.found)).startsWith('data:image/jpeg'));
  await load('#wmPhotos');await p.locator('[data-use]').click();assert.equal(await p.evaluate(()=>wmPhotos.extra_found.length),1);
+ await p.locator('#wmPhotos [data-paste-photo]').click();
+ await p.evaluate(async()=>{const c=document.createElement('canvas');c.width=80;c.height=120;const dt=new DataTransfer();dt.items.add(new File([await new Promise(r=>c.toBlob(r,'image/png'))],'copied.png',{type:'image/png'}));document.querySelector('[data-paste-area]').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}))});
+ await p.locator('[data-preview]').waitFor({state:'visible'});await p.locator('[data-use]').click();assert.equal(await p.evaluate(()=>wmPhotos.extra_found.length),2);
  await load('#flowBody');await p.evaluate(()=>flow.lotIndex++);await p.locator('[data-use]').click();assert.equal(await p.locator('[data-status]').innerText(),'Watch changed. Close and reopen importer.');await p.locator('[data-close]').click();assert.equal(await p.evaluate(()=>flow.d.photos.extra_found),undefined);assert.deepEqual(errors,[]);
  console.log('PASS browser crop, intake, existing watch, append and stale lot guard');
  }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
