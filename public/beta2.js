@@ -48,12 +48,14 @@ function csvDownload(rows,name){
 function inventoryValue(){return sum(activeWatches(),actualCost)+sum(state.parts,p=>p.unitCost*p.quantity)}
 function eligibleForProjection(){return activeWatches().filter(w=>w.category!=='Parts / donor')}
 function effectiveMarketResearch(r){if(!r||!Array.isArray(r.tiers)||r.confidence==='Manual'||!r.provider||!r.tiers.every(validMarketTier))return r;return {...r,tiers:r.tiers.map(t=>Object.fromEntries(['low','high','ask','quick'].map(k=>[k,Math.round(t[k]*.9/5)*5])))}}
-function servicedPrice(w){const t=effectiveMarketResearch(w.marketResearch)?.tiers?.[3];return !w.marketResearch?.invalidated&&validMarketTier(t)?t.ask:null}
+function servicedPrice(w){const r=effectiveMarketResearch(w.marketResearch),t=r?.tiers?.[3];return !r?.invalidated&&Array.isArray(r?.tiers)&&r.tiers.length===5&&r.tiers.every(validMarketTier)&&t.ask>0?t.ask:null}
+function averageSalePrice(){const prices=activeOrders().map(o=>Number(o.gross)).filter(p=>Number.isFinite(p)&&p>0);return prices.length?roundMoney(sum(prices,p=>p)/prices.length):null}
+function projectionPrice(w,average=averageSalePrice()){return servicedPrice(w)??average}
 function projectedAt(w,price){return price*(1-(w.estimatedFeePct??15)/100)-(w.estimatedOutboundShipping||0)-estCost(w)}
-function potentialSales(){return sum(eligibleForProjection(),w=>servicedPrice(w))}
-function projectedProfit(){return sum(eligibleForProjection().filter(w=>servicedPrice(w)!==null),w=>projectedAt(w,servicedPrice(w)))}
-function projectionCoverage(){const all=eligibleForProjection();return all.filter(w=>servicedPrice(w)!==null).length+' of '+all.length+' valued · serviced only'}
-function hasProjection(){return eligibleForProjection().some(w=>servicedPrice(w)!==null)}
+function potentialSales(){const average=averageSalePrice();return sum(eligibleForProjection(),w=>projectionPrice(w,average))}
+function projectedProfit(){const average=averageSalePrice();return sum(eligibleForProjection().filter(w=>projectionPrice(w,average)!==null),w=>projectedAt(w,projectionPrice(w,average)))}
+function projectionCoverage(){const all=eligibleForProjection(),valued=all.filter(w=>servicedPrice(w)!==null).length,remaining=all.length-valued,average=averageSalePrice();return valued+' individually valued'+(remaining?(average===null?' · '+remaining+' awaiting sale history':' · '+remaining+' at avg '+money(average)):'')}
+function hasProjection(){const all=eligibleForProjection();return !all.length||all.some(w=>projectionPrice(w)!==null)}
 function projectionMoney(value){return hasProjection()?money(value):'—'}
 function profitTone(value){const n=Number(value);return Number(Math.abs(n).toFixed(2))===0?'profit-neutral':n<0?'profit-negative':'profit-positive'}
 function showOverview(){
@@ -405,7 +407,7 @@ function renderMarket(w){
   const t=r.tiers[marketTier],serv=r.tiers[3],buyCap=w.category==='Home run (diver / telephone dial)'?(state.settings.homeRunBuy??50):(state.settings.standardBuy??15);
   const ceiling=Math.min(buyCap,Math.max(0,serv.ask*(1-(w.estimatedFeePct??15)/100)-(w.estimatedOutboundShipping||0)-Math.max(w.partsCost||0,w.estimatedPartsCost||0)-serv.ask*.5));
   html+='<div id="marketPricing">'+marketPriceHtml(w,t)+'</div><div class="se-subcard watch-fold"><div class="b2-row"><span>Potential sales (serviced)</span><b>'+money(serv.ask)+'</b></div><div class="b2-row"><span>Serviced quick sale</span><b>'+money(serv.quick)+'</b></div><div class="b2-row"><span>Service value uplift vs. running as-is</span><b>'+money(serv.ask-r.tiers[1].ask)+'</b></div><div class="b2-row"><span>Max all-in acquisition (50% target margin)</span><b>'+money(ceiling)+'</b></div><p class="se-muted">Est. profit includes acquisition, forecast restoration, platform fee and shipping; excludes general overhead. The slider never changes the serviced projection.</p></div>';
- }else html+='<p class="market-status">'+(r?.invalidated?'Previous valuation excluded after a comparable was rejected. Refresh research.':'No serviced valuation yet. This watch is excluded from potential sales until researched.')+'</p>';
+ }else html+='<p class="market-status">'+(r?.invalidated?'Previous valuation excluded after a comparable was rejected. Refresh research.':'No serviced valuation yet.')+' '+(averageSalePrice()===null?'Awaiting sale history for a fallback estimate.':'Potential sales uses your historical average of '+money(averageSalePrice())+' until a valid valuation is available.')+'</p>';
  if(r){
   html+='<p class="se-muted">Research date: '+esc((r.createdAt||'').slice(0,10))+' · Confidence: '+esc(r.confidence||'Low')+'</p><p>'+esc(r.summary||'')+'</p>';
   const comps=Array.isArray(r.comparables)?r.comparables:[];
