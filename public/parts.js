@@ -387,7 +387,7 @@ function buildOpportunities(){
  partDraft=null;partDialog('Build opportunities','<p class="se-muted">These are sourcing leads only, not confirmed physical compatibility. No family interchangeability is assumed.</p>'+assemblies.map(p=>'<div class="b2-row"><span>'+esc(p.name)+' · '+p.quantity+' available<br><small>Find a suitable case; verify dimensions.</small></span>'+partButton('Open','detail',p.id)+'</div>').join('')+dials.map(p=>{const m=partStock().filter(x=>x.type==='Movement'&&x.quantity>0&&x.condition!=='Damaged'&&x.brand===p.brand&&caliberKey(x.caliber)===caliberKey(p.caliber)&&caliberKey(p.caliber));return m.length?'<div class="b2-row"><span>'+esc(partDisplayName(p))+' · '+esc(p.caliber)+'<br><small>'+m.length+' exact-caliber movement candidate(s); confirm dial feet and fit.</small></span>'+partButton('Open','detail',p.id)+'</div>':''}).join('')+(!assemblies.length&&!dials.length?'<p>No assemblies or identified dials in stock.</p>':''),(a,v)=>{if(a==='detail')openPartDetail(v)});
 }
 document.addEventListener('DOMContentLoaded',()=>{
- $('partsOpen').onclick=()=>switchTab('parts');
+ if($('partsOpen'))$('partsOpen').onclick=()=>switchTab('parts');
  $('partsNew').onclick=()=>openPartWizard();
  $('partsBulk').onclick=()=>openPartWizard('lot');
  $('partsHarvest').onclick=()=>openPartWizard('harvest');

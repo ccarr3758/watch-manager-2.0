@@ -112,7 +112,7 @@ function bankGroups(tx){
 }
 function bankFeedHtml(){
  const ac=bankAccounts(),view=bankView(),tx=state.bankFeed?.transactions||[],review=tx.filter(bankReview).length;
- if(view.source==='manual')return '<p class="se-muted">Connect Found in Accounts to read balances and transactions.</p>';
+ if(view.source==='manual')return '<p class="se-muted">Connect Found in Settings to read balances and transactions.</p>';
  const name=id=>ac.find(a=>a.id===id)?.name||'Account';
  const groups=bankGroups(tx.filter(t=>showFiled||bankReview(t)).sort((a,b)=>String(b.date).localeCompare(String(a.date))));
  let last='';
@@ -306,11 +306,11 @@ function payoutMatch(id){
 document.addEventListener('DOMContentLoaded',()=>{
  for(const stage of ['Waiting for parts','Ready for timegraph','Ready for functional check','Ready to list','Donor']){const b=document.createElement('button');b.type='button';b.className='se-action inv-filter';b.dataset.stage=stage;b.textContent=stage;b.onclick=()=>{invFilter=stage;renderAll()};$('invFilters').append(b);}
  $('clearSearch').onclick=()=>{$('invSearch').value='';invFilter='All';renderAll()};
- $('partsOpen').onclick=partsDialog;
+ if($('partsOpen'))$('partsOpen').onclick=partsDialog;
  $('ovAccountsBtn').addEventListener('click',e=>{e.stopImmediatePropagation();partsDialog()},true);
  $('foundConnect').onclick=connectFound;$('foundSync').onclick=()=>syncFound(false);setInterval(()=>autoFoundCheck(),5*60000);setInterval(()=>nativeAutoCheck(),60000);
  $('nativeFoundPanel')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nativeAction)nativeRun(b.dataset.nativeAction);if(b.dataset.nativeBusiness)nativeRun('select',b.dataset.nativeBusiness)});
- try{const u=new URL(location.href),result=u.searchParams.get('found_native');if(result){u.searchParams.delete('found_native');history.replaceState({},'',u.pathname+u.search);if(result==='failed')setTimeout(()=>toast('Found authorization did not complete. Reconnect in Accounts.'),1000);else setTimeout(()=>{switchTab('accounts');toast('Found authorized. Choose your business.');},1000);}}catch{}
+ try{const u=new URL(location.href),result=u.searchParams.get('found_native');if(result){u.searchParams.delete('found_native');history.replaceState({},'',u.pathname+u.search);if(result==='failed')setTimeout(()=>toast('Found authorization did not complete. Reconnect in Settings.'),1000);else setTimeout(()=>{switchTab('accounts');toast('Found authorized. Choose your business.');},1000);}}catch{}
  window.addEventListener('focus',()=>{autoFoundCheck();nativeAutoCheck()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){autoFoundCheck();nativeAutoCheck()}});
  $('providerList').addEventListener('change',async e=>{const id=e.target.dataset.pocketRole;if(!id||cloud.saving||!cloud.ready)return;state.bankFeed.mapping=state.bankFeed.mapping||{};if(e.target.value)state.bankFeed.mapping[id]=e.target.value;else delete state.bankFeed.mapping[id];await commit2('Account assignment updated')});
  const settings=document.createElement('div');settings.className='se-card b2-section';settings.innerHTML='<h3>Business preferences</h3><div class="b2-grid"><label class="text-xs">Home run purchase cap ($)<input id="buyHome" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="50"></label><label class="text-xs">Standard purchase cap ($)<input id="buyStandard" class="se-input rounded-lg p-2 w-full" type="number" min="0" value="15"></label><label class="text-xs">Timing average tolerance (s/day)<input id="timingTolerance" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="30"></label><label class="text-xs">Timing maximum spread (s/day)<input id="timingSpread" type="number" min="0" class="se-input rounded-lg p-2 w-full" value="60"></label></div><div class="b2-pills">'+btn('Save purchase targets','id="saveTargets"')+btn('Enter isolated test mode','id="testModeBtn"')+'</div><p class="se-muted text-xs">Test mode uses a temporary copy in memory, never saves to Supabase or calls external services. Exit discards all test changes.</p>';document.querySelector('#tab-accounts').append(settings);

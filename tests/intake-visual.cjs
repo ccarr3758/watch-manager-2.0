@@ -61,8 +61,8 @@ const order = ['code', 'caliber', 'movementType', 'calendar', 'year', 'brand']
   .map(k => gridSeg.indexOf("'" + k + "'"));
 eq('id grid field order', order, [...order].sort((a, b) => a - b));
 eq('id grid all fields present', order.every(i => i >= 0), true);
-has('identity uses id grid + title', html, /aiStatus\(d\)\+titleField\(\)\+idGrid\(\)/);
-eq('single + lot share title/grid', (html.match(/aiStatus\(d\)\+titleField\(\)\+idGrid\(\)/g) || []).length, 2);
+has('identity uses confirm-or-grid section', html, /aiStatus\(d\)\+idSection\(d\)/);
+eq('single + lot share confirm-or-grid section', (html.match(/aiStatus\(d\)\+idSection\(d\)/g) || []).length, 2);
 has('more identification disclosure', html, /<summary>More identification<\/summary>/);
 
 // Import eBay / Paste behind disclosure, function preserved.

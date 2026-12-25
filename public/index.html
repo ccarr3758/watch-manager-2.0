@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Second Era" />
   <meta name="theme-color" content="#151a20" />
-  <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-32.png"><link rel="manifest" href="manifest.webmanifest"><title>Second Era — Watch Business &amp; Restoration Wizard</title>
+  <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-32.png"><link rel="manifest" href="manifest.webmanifest"><title>Second Era</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -146,6 +146,26 @@
     .intake-quiet-actions .flow-btn{min-height:40px;border-radius:12px}
     .intake-foot-actions{margin-top:12px}
     .intake-foot-actions .flow-btn{min-height:44px;border-radius:12px}
+    .inv-segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #64748b44;border-radius:13px;background:#64748b0a}
+    .inv-segment button{min-height:42px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+    .inv-segment button[aria-selected="true"]{background:#bd761b;color:#fff}
+    .settings-section{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d2a361;margin:4px 2px -4px}
+    body.light-mode .settings-section{color:#885d29}
+    .hub-group{margin:0 0 14px}.hub-group h4{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d2a361;margin:0 0 8px}
+    body.light-mode .hub-group h4{color:#885d29}
+    .hub-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .hub-grid .guide-option{min-height:52px;padding:12px}
+    .hub-grid .guide-option strong{font-size:14px}
+    .id-confirm{border:1px solid #c8944b55;border-radius:16px;padding:14px;background:#c8944b0b;display:grid;gap:10px}
+    .id-confirm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .id-confirm-head strong{font-size:17px;line-height:1.25}
+    .id-confirm-head small{display:block;color:#a6b2bc;font-size:12px;margin-top:3px}
+    body.light-mode .id-confirm-head small{color:#57534e}
+    .id-chips{display:flex;flex-wrap:wrap;gap:6px}
+    .id-chips span{border:1px solid #64748b44;border-radius:999px;padding:5px 9px;font-size:12px}
+    .id-confirm .flow-btn{min-height:40px;border-radius:11px}
+    .intake-quiet-actions .flow-btn{min-height:34px;padding:6px 10px;border-color:transparent;background:transparent;color:#d2a361;font-size:12.5px}
+    body.light-mode .intake-quiet-actions .flow-btn{color:#885d29}
     .flow-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .flow-choice{text-align:left;padding:15px;border:1px solid #64748b55;border-radius:13px;background:transparent;color:inherit;cursor:pointer}
     .flow-choice strong{display:block;font-size:14px;margin-bottom:5px}
@@ -233,9 +253,7 @@
       .app-header{height:var(--header-height);padding:0;z-index:40}
       .app-header-inner{height:100%;max-width:none;padding:0 30px}
       .app-header h1{font-size:20px}
-      .app-header #headerBreadcrumb{font-size:12px;margin-top:5px}
       .app-header #openWizardBtn{padding:10px 17px;font-size:13px}
-      .app-header #themeToggleBtn{padding:10px}
       .app-nav{position:fixed!important;inset:var(--header-height) auto 0 0!important;width:var(--side-width);border-top:0;border-right:1px solid #33415566;padding:22px 13px!important;background:#11161b;display:flex;flex-direction:column;justify-content:flex-start}
       .app-nav-inner{display:flex!important;flex-direction:column;max-width:none;width:100%;gap:6px;padding:0}
       .desktop-nav-label{display:block;font-size:10px;font-weight:700;letter-spacing:.16em;color:#64748b;padding:8px 12px 13px}
@@ -291,7 +309,8 @@
       .sale-head,.sale-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.sale-head small{display:block;margin-top:3px}.sale-status{font-size:11px;border:1px solid currentColor;border-radius:99px;padding:4px 9px;white-space:nowrap}.sale-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}.sale-value{min-width:0}.sale-value small{display:block;font-size:11px;opacity:.75}.sale-value strong{font-size:clamp(14px,2vw,23px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.sale-record details{border-top:1px solid var(--se-border,#67604f55);padding-top:8px}.sale-record summary,.mail-inbox-summary{cursor:pointer;font-size:12px;font-weight:600}.sale-toolbar button{min-height:34px}.mail-inbox-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.mail-inbox-summary:before{content:"▸";font-size:14px}.mail-inbox[open] .mail-inbox-summary:before{content:"▾"}.mail-inbox-summary h3{flex:1;margin:0!important}.mail-setup code{overflow-wrap:anywhere}.mail-setup li{margin:6px 0}
       @media(max-width:480px){.sale-values{gap:6px}.sale-value strong{font-size:14px}.sale-value small{font-size:10px}.sale-head b{font-size:14px}#ordersList>*{padding:12px}.sale-toolbar{font-size:12px}}
       #tab-finances:not(.hidden),#tab-accounts:not(.hidden){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
-      #tab-finances>.desktop-pagehead,#tab-accounts>.desktop-pagehead{grid-column:1/-1}
+      #tab-finances>.desktop-pagehead,#tab-accounts>.desktop-pagehead,#tab-accounts>.settings-section{grid-column:1/-1}
+      .inv-segment{max-width:420px}
       #tab-finances>*,#tab-accounts>*{margin:0!important}
       #tab-finances>.se-card,#tab-accounts>.se-card{padding:20px}
       #tab-accounts>.se-card:last-child{grid-column:1/-1;max-width:580px}
@@ -415,16 +434,13 @@
             <h1 class="text-sm font-bold tracking-tight leading-none">Second Era</h1>
             <span id="cloudBadge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-amber-300 border border-slate-700">Sign in required</span>
           </div>
-          <p id="headerBreadcrumb" class="text-[11px] text-slate-400 mt-0.5">Overview · Workshop</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button type="button" id="seInstall" hidden class="px-2 py-2 rounded-xl bg-amber-600 text-white text-xs">Install app</button><button type="button" id="seLibraryOpen" class="px-2 py-2 rounded-xl bg-slate-800 text-white text-xs">Library</button><button type="button" id="themeToggleBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition" aria-label="Toggle Theme">
-          <i data-lucide="sun" class="w-4 h-4"></i>
-        </button>
-        <button type="button" id="openWizardBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition inline-flex items-center gap-1 shadow-sm">
-          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
-          <span>Wizard</span>
+        <button type="button" id="seInstall" hidden class="px-2 py-2 rounded-xl bg-amber-600 text-white text-xs">Install app</button>
+        <button type="button" id="openWizardBtn" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition inline-flex items-center gap-1 shadow-sm">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Workflows</span>
         </button>
       </div>
     </div>
@@ -471,12 +487,12 @@
 
       <!-- Quick Wizards Grid -->
       <div class="overview-wizards se-card rounded-2xl p-4 space-y-2.5">
-        <p class="text-xs font-bold uppercase tracking-wider se-muted">Quick Wizards</p>
+        <p class="text-xs font-bold uppercase tracking-wider se-muted">Workflows</p>
         <div class="grid grid-cols-2 gap-2">
           <button type="button" id="ovIntakeBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
             <i data-lucide="wand-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
             <div>
-              <div class="text-xs font-bold">Intake Wizard</div>
+              <div class="text-xs font-bold">Receive watch</div>
               <div class="text-[10px] se-muted">Identify, assess &amp; plan</div>
             </div>
           </button>
@@ -495,12 +511,12 @@
             </div>
           </button>
           <button type="button" id="ovRestorationBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="wrench" class="w-4 h-4 text-amber-400 shrink-0"></i><div><div class="text-xs font-bold">Restoration</div><div class="text-[10px] se-muted">Bench work &amp; parts</div></div></button>
-          <button type="button" id="ovListingBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="tag" class="w-4 h-4 text-emerald-400 shrink-0"></i><div><div class="text-xs font-bold">Listing Wizard</div><div class="text-[10px] se-muted">Final checks &amp; copy</div></div></button>
+          <button type="button" id="ovListingBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="tag" class="w-4 h-4 text-emerald-400 shrink-0"></i><div><div class="text-xs font-bold">List watch</div><div class="text-[10px] se-muted">Final checks &amp; copy</div></div></button>
           <button type="button" id="ovAccountsBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
             <i data-lucide="link" class="w-4 h-4 text-purple-400 shrink-0"></i>
             <div>
-              <div class="text-xs font-bold">Accounts &amp; Sync</div>
-              <div class="text-[10px] se-muted">Found, Gemini &amp; Supabase</div>
+              <div class="text-xs font-bold">Parts &amp; donors</div>
+              <div class="text-[10px] se-muted">Manage component stock</div>
             </div>
           </button>
         </div>
@@ -515,7 +531,12 @@
 
     <!-- TAB 2: INVENTORY -->
     <section id="tab-inventory" class="hidden space-y-3">
-      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">COLLECTION</div><h2>Watch inventory</h2><p>Browse your watches and open a record to continue its workflow.</p></div><span id="inventoryCount" class="desktop-date"></span></div>
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">COLLECTION</div><h2>Inventory</h2></div><span id="inventoryCount" class="desktop-date"></span></div>
+      <div class="inv-segment" role="tablist" aria-label="Inventory type">
+        <button type="button" role="tab" data-inv-view="watches" aria-selected="true">Watches</button>
+        <button type="button" role="tab" data-inv-view="parts" aria-selected="false">Parts</button>
+      </div>
+      <div id="invWatchesPane" class="space-y-3">
       <div class="relative">
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
         <input id="invSearch" type="search" name="workshop_watch_search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search watch, dial code, caliber..." class="se-input w-full pl-10 pr-4 py-2.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
@@ -529,15 +550,15 @@
         <button type="button" data-stage="Listed" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Listed</button>
         <button type="button" data-stage="Sold" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Sold</button>
       </div>
-      <button class="se-action" type="button" id="clearSearch">Clear search</button><button class="se-action" type="button" id="partsOpen">Parts &amp; donors</button><button type="button" id="invNew" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Add watch</button><div id="invList" class="space-y-2.5"></div>
-    </section>
-
-    <section id="tab-parts" class="hidden space-y-3">
-      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">COLLECTION</div><h2>Parts inventory</h2><p>Original components, donors and restoration opportunities.</p></div><span id="partsCount" class="desktop-date"></span></div>
+      <button class="se-action" type="button" id="clearSearch">Clear search</button><button type="button" id="invNew" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Add watch</button><div id="invList" class="space-y-2.5"></div>
+      </div>
+    <div id="tab-parts" class="hidden space-y-3">
+      <div class="flex items-center justify-between"><span id="partsCount" class="desktop-date"></span></div>
       <input id="partsSearch" class="se-input w-full p-3 rounded-2xl" type="search" placeholder="Search parts, caliber, condition, bin…" aria-label="Search parts">
       <div id="partsFilters" class="b2-pills"></div>
       <div class="b2-pills"><button id="partsNew" class="se-action">+ Add part</button><button id="partsBulk" class="se-action">Receive lot</button><button id="partsHarvest" class="se-action">Harvest donor</button><button id="partsBuild" class="se-action">Build opportunities</button></div>
       <div id="partsLots"></div><div id="partList" class="space-y-2.5"></div>
+    </div>
     </section>
     <!-- TAB 3: ORDERS -->
     <section id="tab-orders" class="hidden space-y-3">
@@ -579,14 +600,14 @@
       <div id="ledgerList" class="space-y-2"></div>
     </section>
 
-    <!-- TAB 5: ACCOUNTS & SYNC -->
+    <!-- TAB 5: SETTINGS (internal id tab-accounts preserved) -->
     <section id="tab-accounts" class="hidden space-y-3.5">
-      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">CONFIGURATION</div><h2>Accounts &amp; settings</h2><p>Manage your read-only bank connection, AI, automatic sync and data.</p></div></div>
-      <!-- Live Browser Connections -->
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">CONFIGURATION</div><h2>Settings</h2></div></div>
+      <h3 class="settings-section">Integrations</h3>
       <div class="se-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-sm font-bold">AI &amp; Cloud Settings</h2>
+            <h2 class="text-sm font-bold">AI &amp; cloud sync</h2>
             <p class="text-[11px] se-muted">AI configuration and automatic private workspace sync.</p>
           </div>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400">Workspace</span>
@@ -627,6 +648,7 @@
         </div>
       </div>
 
+      <h3 class="settings-section">Accounts</h3>
       <!-- Found bank tracking -->
       <div class="se-card rounded-2xl p-4 space-y-3">
         <div>
@@ -644,13 +666,25 @@
           <input type="file" id="importJsonInput" accept=".json" class="hidden" />
         </label>
       </div>
+
+      <h3 class="settings-section">Appearance</h3>
+      <div class="se-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div><h2 class="text-sm font-bold">Theme</h2><p class="text-[11px] se-muted">Dark workshop or light mode. Saved on this device.</p></div>
+          <button type="button" id="themeToggleBtn" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-1.5" aria-label="Toggle theme"><i data-lucide="sun" class="w-4 h-4"></i><span id="themeToggleLabel">Light</span></button>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <div><h2 class="text-sm font-bold">Technical library</h2><p class="text-[11px] se-muted">Service manuals and references.</p></div>
+          <button type="button" id="seLibraryOpen" class="px-3 py-2 rounded-xl bg-slate-700 text-white text-xs font-semibold">Library</button>
+        </div>
+      </div>
     </section>
 
   </main>
 
   <!-- Fixed Bottom Tab Bar -->
   <nav class="app-nav fixed bottom-0 inset-x-0 z-40 bg-[#11161b]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
-    <div class="app-nav-inner max-w-2xl mx-auto grid grid-cols-6 px-1 pt-1.5">
+    <div class="app-nav-inner max-w-2xl mx-auto grid grid-cols-5 px-1 pt-1.5">
       <div class="desktop-nav-label">WORKSPACE</div>
       <button type="button" data-tab="overview" class="b-tab flex flex-col items-center py-1 text-amber-400">
         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
@@ -660,7 +694,6 @@
         <i data-lucide="watch" class="w-5 h-5"></i>
         <span class="text-[10px] font-medium mt-0.5">Inventory</span>
       </button>
-      <button type="button" data-tab="parts" class="b-tab flex flex-col items-center py-1 text-slate-400"><i data-lucide="cog" class="w-5 h-5"></i><span class="text-[10px] font-medium mt-0.5">Parts</span></button>
       <button type="button" data-tab="orders" class="b-tab flex flex-col items-center py-1 text-slate-400">
         <i data-lucide="shopping-bag" class="w-5 h-5"></i>
         <span class="text-[10px] font-medium mt-0.5">Orders</span>
@@ -670,8 +703,8 @@
         <span class="text-[10px] font-medium mt-0.5">Finances</span>
       </button>
       <button type="button" data-tab="accounts" class="b-tab flex flex-col items-center py-1 text-slate-400">
-        <i data-lucide="plug" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium mt-0.5">Accounts</span>
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Settings</span>
       </button>
     </div>
   </nav>
@@ -681,7 +714,7 @@
     <section class="flow-shell se-card" role="dialog" aria-modal="true" aria-labelledby="flowTitle">
       <header class="flow-header">
         <div><div class="flow-kicker">SECOND ERA / WORKSHOP</div><h2 id="flowTitle" tabindex="-1"></h2><p id="flowSub" class="se-muted"></p></div>
-        <button type="button" id="flowClose" class="flow-icon" aria-label="Close wizard">×</button>
+        <button type="button" id="flowClose" class="flow-icon" aria-label="Close">×</button>
       </header>
       <div id="flowProgress" class="flow-progress"></div>
       <div id="flowBody" class="flow-body"></div>
@@ -1443,6 +1476,8 @@
         const key=el.dataset.key;
         if(d[key]!==undefined&&String(el.value??'')!==String(d[key]??''))el.value=d[key]??'';
       }
+      const wrap=$('idConfirmWrap');
+      if(wrap&&aiFilled(d)&&!d.idEdit&&!wrap.contains(document.activeElement))wrap.innerHTML=idConfirmCard(d);
       const note=$('flowIdNote');if(note){note.textContent=d.aiNote||'';note.title=d.aiNote||'';}
       const retry=$('flowIdRetry');if(retry)retry.hidden=!d.aiFailedPhotoKey;
       const tri=$('triageRouteNote');if(tri)tri.textContent=triageRouteText(d);
@@ -1570,7 +1605,7 @@
       const q = document.getElementById('invSearch').value.trim().toLowerCase();
       const filtered = state.watches.filter(w => (invFilter === 'All' || stageDisplay(w) === invFilter || w.stage === invFilter) && (!q || (typeof SecondEraTrace!=='undefined'?SecondEraTrace.watchMatches(w,q):(w.model + w.code + w.caliber).toLowerCase().includes(q))));
       const qcChip=document.getElementById('invReadyQc');if(qcChip)qcChip.hidden=!traceEnabled();
-      document.getElementById('inventoryCount').textContent = filtered.length + ' of '+state.watches.length+' watches';
+      const invCountEl=document.getElementById('inventoryCount');invCountEl.dataset.watches=filtered.length+' of '+state.watches.length+' watches';if(inventoryView!=='parts')invCountEl.textContent=invCountEl.dataset.watches;
       document.getElementById('invList').innerHTML = filtered.length ? filtered.map(w => {
         const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
         return `
@@ -1622,14 +1657,27 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    let inventoryView = 'watches';
+    function setInventoryView(view) {
+      inventoryView = view === 'parts' ? 'parts' : 'watches';
+      document.getElementById('invWatchesPane')?.classList.toggle('hidden', inventoryView !== 'watches');
+      document.getElementById('tab-parts')?.classList.toggle('hidden', inventoryView !== 'parts');
+      document.querySelectorAll('[data-inv-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.invView === inventoryView)));
+      const count = document.getElementById('inventoryCount');
+      if (count) count.textContent = inventoryView === 'parts' ? (document.getElementById('partsCount')?.textContent || '') : count.dataset.watches || count.textContent;
+    }
     function switchTab(tab) {
+      // Shims: Parts lives inside Inventory; Settings keeps the internal
+      // 'accounts' id so connections, deep links and wrappers keep working.
+      if (tab === 'parts') { switchTab('inventory'); setInventoryView('parts'); return; }
+      if (tab === 'settings') tab = 'accounts';
       activeTab = tab;
-      ['overview', 'inventory', 'parts', 'orders', 'finances', 'accounts'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      ['overview', 'inventory', 'orders', 'finances', 'accounts'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      if (tab === 'inventory') setInventoryView(inventoryView);
       document.querySelectorAll('.b-tab').forEach(b => {
         b.className = b.dataset.tab === tab ? 'b-tab flex flex-col items-center py-1 text-amber-400' : 'b-tab flex flex-col items-center py-1 text-slate-400';
+        if (b.dataset.tab === tab) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
       });
-      document.getElementById('headerBreadcrumb').textContent = tab.charAt(0).toUpperCase() + tab.slice(1) + ' · Workshop';
-      document.querySelectorAll('.b-tab').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
     }
 
     function compressImg(file, cb, fail = () => toast('Unable to read that image')) {
@@ -1729,7 +1777,7 @@
     const taskNames = ['Case cleaned','Dial & hands inspected','Movement serviced','Movement lubrication / battery contacts','Mainspring / battery / power checked','Crystal repaired or replaced','Timing / function approved','Strap fitted & final photos'];
     const stages = ['Pending','Done','Not needed'];
     const flowNames = {
-      hub:['Choose a workflow',[]],
+      hub:['Workflows',[]],
       'watch-lot':['Add a watch lot',['Setup','Watches']],
       intake:['Watch intake',['Identify','Triage','Purchase']],
       restoration:['Restoration',['Select watch','Assessment','Bench work','Costs & notes','Handoff']],
@@ -1855,6 +1903,19 @@
       field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}),
       field('Brand','brand','text',{placeholder:'Timex'}));
     const titleField=()=>'<div class="intake-title">'+field('Name','displayName','text',{placeholder:'Watch'})+'</div>';
+    // Confirm-first identity: once AI has filled fields, show a summary card
+    // to confirm; the edit grid is one tap away instead of the default view.
+    const aiFilled=d=>!!d.aiIdentification&&[d.code,d.caliber,d.year,d.family,d.brand,d.calendar].some(v=>v!==''&&v!=null);
+    function idConfirmCard(d){
+      applyPricingRoute(d);
+      const conf=d.aiIdentification?.confidence;
+      const chips=[d.family,d.caliber,d.movementType&&d.movementType!=='Unconfirmed'?d.movementType:'',d.calendar,d.year,d.code?'Code '+d.code:'',d.brand].filter(Boolean);
+      return '<div class="id-confirm" id="idConfirmCard"><div class="id-confirm-head"><div><strong>'+esc(d.displayName||d.model||'Watch')+'</strong><small>'+(conf!=null?'AI '+Math.round(conf*100)+'% · ':'')+(d.suggestedTarget!==''&&d.suggestedTarget!=null?'Target $'+esc(d.suggestedTarget)+' · ':'')+(d.routeSuggestion==='ready'?'Ready after QC':'Service queue')+'</small></div>'
+        +'<button type="button" class="flow-btn secondary" data-action="edit-id">Edit</button></div>'
+        +(chips.length?'<div class="id-chips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':'')
+        +'</div>';
+    }
+    const idSection=d=>'<div id="idConfirmWrap">'+(aiFilled(d)&&!d.idEdit?idConfirmCard(d):titleField()+idGrid())+'</div>';
     // Separate camera/library inputs: iOS Safari forces camera-only when a
     // single input carries capture (and ignores multiple), which removed
     // library access. Camera = capture, no multiple. Library = multiple,
@@ -2022,15 +2083,15 @@
         intakeDefaults(d);
         if(flow.lot){
           // Lot fast path: ONE screen per watch. Defaults/deferred for everything else.
-          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','',()=>photoField('found','As-found photo')+aiStatus(d)+titleField()+idGrid()+'<div class="intake-quiet-actions">'+button('lot-finish','Finish lot now')+'</div>',()=>'',{compact:true,next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
+          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','',()=>photoField('found','As-found photo')+aiStatus(d)+idSection(d)+'<div class="intake-quiet-actions">'+button('lot-finish','Finish lot now')+'</div>',()=>'',{compact:true,next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
         }else{
           // Single intake: photo/method + identity merged. Gemini is optional and never blocks.
-          add('identity','Identify','Photo and identity','',()=>photoField('found','As-found photo')+aiStatus(d)+titleField()+idGrid()+'<div class="intake-quiet-actions">'+button('decode-next','Decode code')+(d.idMethod==='parts'?button('intake-manual','Not parts — normal intake'):button('intake-parts','Assemble from parts bin'))+'</div><div id="dialDecodeChoices" class="intake-quiet-actions"></div><details class="guide-details"><summary>More identification</summary>'+grid(field('Family','family','text',{placeholder:'Mercury, Marlin, Viscount…'}),field('Factual model','factualModel','text',{placeholder:'Only if verified'}),field('Model reference','modelRef'),field('Dial text','dialText','text',{placeholder:'Exact dial wording'}))+'</details>',()=>validNum('year',{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave it blank.',{compact:true});
+          add('identity','Identify','Photo and identity','',()=>photoField('found','As-found photo')+aiStatus(d)+idSection(d)+'<div class="intake-quiet-actions">'+button('decode-next','Decode code')+(d.idMethod==='parts'?button('intake-manual','Normal intake'):button('intake-parts','From parts bin'))+'</div><div id="dialDecodeChoices" class="intake-quiet-actions"></div><details class="guide-details"><summary>More identification</summary>'+grid(field('Family','family','text',{placeholder:'Mercury, Marlin, Viscount…'}),field('Factual model','factualModel','text',{placeholder:'Only if verified'}),field('Model reference','modelRef'),field('Dial text','dialText','text',{placeholder:'Exact dial wording'}))+'</details>',()=>validNum('year',{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave it blank.',{compact:true});
           if(d.idMethod==='parts')add('components','Parts','Which components are you using?','Select available stock. Costs are allocated, not charged again.',()=>componentPicker(),()=>selectedParts().length?'':'Choose at least one in-stock part.');
           // Running + crystal + appearance: one tap-grid screen. No category/parts/target screens.
-          add('triage','Triage','Quick condition — tap what you know','Running + condition route it: ready to sell after QC, or service queue. Suggested target comes from movement + calendar.',(()=>{applyPricingRoute(d);return '<div id="triageRouteNote" class="guide-muted">'+esc(triageRouteText(d))+'</div>';})()+triageGroup('Running','running',['Running','Intermittent','Not running','Unknown'])+triageGroup('Crystal','crystal',['Clear','Polish needed','Replace','Missing','Unassessed'])+triageGroup('Overall appearance','condition',['Excellent','Good','Fair','Poor','Unassessed'])+(['Replace','Missing'].includes(d.crystal)?grid(field('Crystal size (mm, optional)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm, optional)','caseOpening','number',{min:0,step:'0.01'})):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+'</details>',()=>validNum('crystalSize')&&validNum('lug')?'':'Measurements cannot be negative.',{next:flow.receiving?'Continue →':d.idMethod==='parts'?'Save watch':'Continue →'});
+          add('triage','Triage','Quick condition — tap what you know','',(()=>{applyPricingRoute(d);return '<div id="triageRouteNote" class="guide-muted">'+esc(triageRouteText(d))+'</div>';})()+triageGroup('Running','running',['Running','Intermittent','Not running','Unknown'])+triageGroup('Crystal','crystal',['Clear','Polish needed','Replace','Missing','Unassessed'])+triageGroup('Overall appearance','condition',['Excellent','Good','Fair','Poor','Unassessed'])+(['Replace','Missing'].includes(d.crystal)?grid(field('Crystal size (mm, optional)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm, optional)','caseOpening','number',{min:0,step:'0.01'})):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+'</details>',()=>validNum('crystalSize')&&validNum('lug')?'':'Measurements cannot be negative.',{next:flow.receiving?'Continue →':d.idMethod==='parts'?'Save watch':'Continue →'});
           if(flow.receiving)add('receipt','Receive','When did this watch arrive?','Confirm the actual receipt date. Original purchase details are preserved.',()=>field('Receipt date','receivedDate','date')+panel('Original purchase',summary([['Purchase date',w.purchaseDate||'Unknown'],['Source',w.source||'Unknown'],['Acquisition',money(w.buyCost)]])),()=>d.receivedDate&&d.receivedDate<=localDate()&&(!w.purchaseDate||d.receivedDate>=w.purchaseDate)?'':'Enter a valid receipt date.',{next:'Confirm receipt'});
-          else if(d.idMethod!=='parts')add('purchase','Costs','Purchase','Source carried from last time; amounts start blank so a cost is never carried by mistake. Leave the price blank if unknown (recorded as $0 — edit later).',()=>{applyPricingRoute(d);const last=lastPurchase();const hasLast=last.buy!==undefined&&last.buy!==''&&last.buy!==null;return (hasLast?'<div class="guide-actions">'+button('same-as-last','Same as last ($'+esc(last.buy)+' + $'+esc(last.shipping||0)+' ship + $'+esc(last.tax||0)+' tax)')+'</div>':'')+numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),numberField('Allocated tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'})+numberField('Target price ($)','target')+'<div id="triageRouteNote" class="guide-muted">'+esc((d.suggestedTarget!==''?'Suggested target $'+d.suggestedTarget+(d.targetOrigin==='cleared'?' (you cleared the target — it stays cleared)':d.targetOrigin==='manual'?' (your target above is kept)':'')+' · ':'')+(d.routeSuggestion==='ready'?'Route: ready to sell after QC.':'Route: service queue.'))+'</div>'+(d.suggestedTarget!==''&&String(d.target)!==String(d.suggestedTarget)?'<div class="guide-actions">'+button('use-suggested-target','Use suggested $'+d.suggestedTarget)+'</div>':'');},()=>validNum('buy')&&validNum('shipping')&&validNum('tax')&&validNum('target')?'':'Enter valid nonnegative amounts, or leave the price blank.',{next:'Save watch'});
+          else if(d.idMethod!=='parts')add('purchase','Costs','Purchase','',()=>{applyPricingRoute(d);const last=lastPurchase();const hasLast=last.buy!==undefined&&last.buy!==''&&last.buy!==null;return (hasLast?'<div class="guide-actions">'+button('same-as-last','Same as last ($'+esc(last.buy)+' + $'+esc(last.shipping||0)+' ship + $'+esc(last.tax||0)+' tax)')+'</div>':'')+numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),numberField('Allocated tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'})+numberField('Target price ($)','target')+'<div id="triageRouteNote" class="guide-muted">'+esc((d.suggestedTarget!==''?'Suggested target $'+d.suggestedTarget+(d.targetOrigin==='cleared'?' (you cleared the target — it stays cleared)':d.targetOrigin==='manual'?' (your target above is kept)':'')+' · ':'')+(d.routeSuggestion==='ready'?'Route: ready to sell after QC.':'Route: service queue.'))+'</div>'+(d.suggestedTarget!==''&&String(d.target)!==String(d.suggestedTarget)?'<div class="guide-actions">'+button('use-suggested-target','Use suggested $'+d.suggestedTarget)+'</div>':'');},()=>validNum('buy')&&validNum('shipping')&&validNum('tax')&&validNum('target')?'':'Enter valid nonnegative amounts, or leave the price blank.',{next:'Save watch'});
         }
       }
       if(kind==='restoration'&&w){
@@ -2125,7 +2186,7 @@
       if(!flow)return;const {kind,d}=flow,w=currentWatch();
       const plan=questionPlan();const s=Math.min(flow.step,Math.max(0,plan.length-1));flow.step=s;
       const step=plan[s];$('flowTitle').textContent=kind==='done'?'Saved successfully':flow.receiving?'Receive watch':flowNames[kind][0];
-      $('flowSub').textContent=(kind==='intake'&&flow.lot?'Watch '+(flow.lotIndex+1)+' of '+flow.lot.count+' · '+money(n('buy')+n('shipping')+n('tax'))+' allocated':(w?watchDisplayName(w):'')||(kind==='hub'?'Choose the outcome you want to achieve.':kind==='intake'?'':'Guided workshop workflow'))+((flow.resumedDraft||flow.lot?.resumedDraft)?' · Draft resumed':'');
+      $('flowSub').textContent=(kind==='intake'&&flow.lot?'Watch '+(flow.lotIndex+1)+' of '+flow.lot.count+' · '+money(n('buy')+n('shipping')+n('tax'))+' allocated':(w?watchDisplayName(w):'')||(kind==='hub'?'':kind==='intake'?'':'Guided workshop workflow'))+((flow.resumedDraft||flow.lot?.resumedDraft)?' · Draft resumed':'');
       $('flowProgress').hidden=!step;
       $('flowBack').hidden=kind==='hub'||kind==='done';$('flowNext').hidden=!step||!!step.choice;
       $('flowBack').textContent=s===0&&!flow.lot?'Close':'← Back';
@@ -2136,7 +2197,8 @@
       flowError('');
       let h='';
       if(kind==='hub'){
-        h='<div class="guide-question"><h3>What would you like to do?</h3><p>Pick a workflow. Each one walks you through the decisions and only asks what applies.</p></div><div class="guide-options">'+[['intake','Add a watch','Identify, assess purchase and cost.'],['watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add a lot of watches','One purchase price, individual watch records.'],['add-part','Add a part','Movement, dial, hands, crystal or other stock.'],['add-lot','Add a parts lot','Receive and inventory multiple components.'],['harvest-donor','Harvest a donor','Recover usable parts from a watch or movement.'],['build-parts','Build from parts','Find compatible stock and sourcing leads.'],['restoration','Work on a watch','Resume bench work or record missing parts.'],['timing','Test a watch','Guided mechanical or quartz test.'],['listing','Prepare a listing','Readiness checks, photos and copy.'],['sale','Record a sale','Actual gross, net, profit and payout.'],['expense','Record expense','Amount, purpose and date.']].map(([k,t,desc])=>'<button class="guide-option" data-action="'+k+'"><span class="guide-dot">→</span><span><strong>'+t+'</strong><small>'+desc+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
+        const hubGroups=[['Receive',[['intake','Add watch'],['watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add watch lot'],['add-part','Add part'],['add-lot','Add parts lot']]],['Service',[['restoration','Work on watch'],['timing','Test watch'],['harvest-donor','Harvest donor'],['build-parts','Build from parts']]],['Sell & record',[['listing','Prepare listing'],['sale','Record sale'],['expense','Record expense']]]];
+        h=hubGroups.map(([g,items])=>'<div class="hub-group"><h4>'+g+'</h4><div class="hub-grid">'+items.map(([k,t])=>'<button class="guide-option" data-action="'+k+'"><span><strong>'+esc(t)+'</strong></span><span class="guide-arrow">›</span></button>').join('')+'</div></div>').join('');
       }else if(kind==='done'){
         const opts=Array.isArray(d.options)&&d.options.length?d.options:[...(d.next?[{action:'next-workflow',label:d.nextLabel,detail:'Continue with the same watch, no re-selection.'}]:[]),{action:'finish-close',label:'Done',detail:'Return to this watch or record list.'}];
         h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+opts.map(o=>'<button class="guide-option" data-action="'+esc(o.action)+'"><span class="guide-dot">→</span><span><strong>'+esc(o.label)+'</strong><small>'+esc(o.detail||'')+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
@@ -2311,6 +2373,7 @@
         const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
         if(flow.kind==='hub'&&['add-part','add-lot','harvest-donor','build-parts'].includes(a)){closeFlow(true);if(a==='build-parts')buildOpportunities();else openPartWizard(a==='add-lot'?'lot':a==='harvest-donor'?'harvest':'single');return;}
         if(a.startsWith('edit-intake-')){const target=a.endsWith('identity')?(flow.lot?'lot-watch':'identity'):(flow.receiving?'receipt':flow.lot?'lot-watch':flow.d.idMethod==='parts'?'components':'purchase');flow.step=Math.max(0,questionPlan().findIndex(x=>x.id===target));persistDraft();renderFlow();return;}
+        if(a==='edit-id'){flow.d.idEdit=true;persistDraft();renderFlow();return;}
         if(a==='intake-parts'||a==='intake-manual'){flow.d.idMethod=a==='intake-parts'?'parts':'manual';flow.dirty=true;persistDraft();renderFlow();return;}
         if(a==='same-as-last'){const last=lastPurchase();flow.d.buy=last.buy??'';flow.d.shipping=last.shipping??'';flow.d.tax=last.tax??'';if(last.source)flow.d.source=last.source;flow.dirty=true;persistDraft();renderFlow();return;}
         if(a==='use-suggested-target'){applyPricingRoute(flow.d);if(flow.d.suggestedTarget!==''){flow.d.target=String(flow.d.suggestedTarget);flow.d.targetOrigin='suggested';flow.dirty=true;persistDraft();renderFlow();}return;}
@@ -2371,7 +2434,14 @@
       renderAll();
 
       document.querySelectorAll('.b-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      document.getElementById('themeToggleBtn').addEventListener('click', () => document.body.classList.toggle('light-mode'));
+      document.querySelectorAll('[data-inv-view]').forEach(b => b.addEventListener('click', () => { setInventoryView(b.dataset.invView); if (inventoryView === 'parts' && typeof renderParts === 'function') renderParts(); }));
+      const applyTheme = light => { document.body.classList.toggle('light-mode', !!light); const l = document.getElementById('themeToggleLabel'); if (l) l.textContent = light ? 'Dark' : 'Light'; };
+      try { applyTheme(localStorage.getItem('se_theme') === 'light'); } catch {}
+      document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
+        const light = !document.body.classList.contains('light-mode');
+        applyTheme(light);
+        try { localStorage.setItem('se_theme', light ? 'light' : 'dark'); } catch {}
+      });
 
       // Guided quick actions
       bindFlows();
