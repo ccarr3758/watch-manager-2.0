@@ -2,9 +2,13 @@
  *
  * Lets an authorized agent (Muse) push seller performance so the Overview can
  * show real listing clicks/saves/inquiries without manual entry. This endpoint
- * can ONLY replace state.sellerMetrics and append a compact totals snapshot to
- * state.sellerMetricsHistory — it cannot touch watches, orders, money, or
- * settings. History keeps the newest 336 snapshots (14 days hourly).
+ * can ONLY replace state.sellerMetrics, append a compact totals snapshot to
+ * state.sellerMetricsHistory, and replace state.listingMatches (active
+ * listings awaiting inventory match review) — it cannot read or touch
+ * watches, orders, money, or settings. Matching itself happens in the app,
+ * in Cameron's session, where state.watches is already loaded; he confirms
+ * each match before anything is written to a watch.
+ * History keeps the newest 336 snapshots (14 days hourly).
  *
  * Required Vercel env:
  *   AGENT_INGEST_TOKEN        long random bearer token (agent holds a copy;
@@ -25,8 +29,13 @@
  *       "totals": {"activeListings":11,"clicks":5936,"saves":177,"inquiries":7},
  *       "listings": [{"id":"123","title":"1972 Timex Marlin","price":110,
  *                     "clicks":591,"saves":19,"inquiries":4}]
- *     } }
- * Response: {ok:true, revision, fetchedAt}
+ *     },
+ *     "listingMatches": [
+ *       {"listingId":"1197268942636404","title":"1972 Vintage Timex Marlin...",
+ *        "price":110,"url":"https://www.facebook.com/marketplace/item/1197268942636404",
+ *        "watchHint":"1972 Marlin day-date champagne blue hands"}] }
+ * Either sellerMetrics or listingMatches (or both) may be sent.
+ * Response: {ok:true, revision, fetchedAt, listingMatches}
  */
 const crypto = require('node:crypto');
 const env = process.env;
@@ -86,6 +95,34 @@ function validateSellerMetrics(input) {
     totals,
     listings,
   };
+}
+
+
+const MAX_MATCHES = 100;
+function validateListingMatches(input) {
+  if (!Array.isArray(input) || input.length > MAX_MATCHES) throw fail(400, 'listingMatches must be an array of at most ' + MAX_MATCHES + '.');
+  const seen = new Set();
+  return input.map(l => {
+    if (!l || typeof l !== 'object' || Array.isArray(l)) throw fail(400, 'Invalid listingMatches entry.');
+    const listingId = textField(l.listingId ?? l.id, 64);
+    if (!listingId || !/^[A-Za-z0-9_-]+$/.test(listingId)) throw fail(400, 'Each listingMatches entry needs a valid listingId.');
+    if (seen.has(listingId)) throw fail(400, 'Duplicate listingId in listingMatches: ' + listingId);
+    seen.add(listingId);
+    const title = textField(l.title, 300);
+    if (!title) throw fail(400, 'Each listingMatches entry needs a title.');
+    const rawPrice = typeof l.price === 'string' ? l.price.replace(/[^0-9.]/g, '') : l.price;
+    const price = rawPrice === null || rawPrice === undefined || rawPrice === '' ? null : Number(rawPrice);
+    if (price !== null && (!Number.isFinite(price) || price < 0 || price > 1000000)) throw fail(400, 'Invalid listingMatches price.');
+    let url = textField(l.url, 300);
+    if (url && !/^https:\/\/(www\.)?facebook\.com\/marketplace\/item\/[A-Za-z0-9_-]+\/?$/.test(url)) throw fail(400, 'listingMatches url must be a Facebook Marketplace item URL.');
+    if (!url) url = 'https://www.facebook.com/marketplace/item/' + listingId;
+    let watchHint = '';
+    if (typeof l.watchHint === 'string') watchHint = textField(l.watchHint, 300);
+    else if (l.watchHint && typeof l.watchHint === 'object' && !Array.isArray(l.watchHint)) {
+      watchHint = ['year','brand','family','model','caliber','keywords'].map(k => textField(l.watchHint[k], 80)).filter(Boolean).join(' ').slice(0, 300);
+    } else if (l.watchHint !== undefined && l.watchHint !== null) throw fail(400, 'Invalid watchHint.');
+    return { listingId, title, price, url, platform: textField(l.platform, 64) || 'Facebook Marketplace', watchHint };
+  });
 }
 
 // Compact totals-only snapshot: storing full listings hourly would bloat the
@@ -158,15 +195,24 @@ async function ownerId() {
   throw fail(409, 'Owner account not found in this Supabase project.');
 }
 
-async function writeSellerMetrics(metrics, agent) {
+async function writeIngest({ metrics, listingMatches }, agent) {
   const id = await ownerId();
   const path = '/rest/v1/second_era_workspaces?owner_id=eq.' + encodeURIComponent(id);
   for (let attempt = 0; attempt < 5; attempt++) {
     const rows = await db(path + '&select=revision,payload');
     if (!Array.isArray(rows) || rows.length !== 1) throw fail(409, 'Owner workspace not found.');
     const current = rows[0];
-    const sellerMetricsHistory = appendSellerMetricsHistory(current.payload?.sellerMetricsHistory, current.payload?.sellerMetrics, metrics);
-    const payload = { ...current.payload, sellerMetrics: { ...metrics, provenance: { via: 'agent-ingest', agent, source: metrics.source, ingestedAt: new Date().toISOString() } }, sellerMetricsHistory };
+    const payload = { ...current.payload };
+    if (metrics) {
+      payload.sellerMetricsHistory = appendSellerMetricsHistory(current.payload?.sellerMetricsHistory, current.payload?.sellerMetrics, metrics);
+      payload.sellerMetrics = { ...metrics, provenance: { via: 'agent-ingest', agent, source: metrics.source, ingestedAt: new Date().toISOString() } };
+    }
+    if (listingMatches) {
+      // Replace the pending-review list only. Confirmed matches live on the
+      // watches themselves and dismissals in listingMatchDismissed, neither
+      // of which this endpoint touches, so a re-push cannot resurrect them.
+      payload.listingMatches = { items: listingMatches, provenance: { via: 'agent-ingest', agent, source: 'facebook-marketplace', ingestedAt: new Date().toISOString() } };
+    }
     const rev = Number(current.revision);
     const written = await db(path + '&revision=eq.' + rev + '&select=revision', {
       method: 'PATCH',
@@ -186,15 +232,20 @@ module.exports = async function (req, res) {
     if (req.method !== 'POST') throw fail(405, 'POST required.');
     if (!authorized(req)) throw fail(401, 'Invalid agent credential.');
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const metrics = validateSellerMetrics(body.sellerMetrics || body);
+    const hasMetrics = body.sellerMetrics !== undefined || body.totals !== undefined;
+    const hasMatches = body.listingMatches !== undefined;
+    if (!hasMetrics && !hasMatches) throw fail(400, 'Send sellerMetrics and/or listingMatches.');
+    const metrics = hasMetrics ? validateSellerMetrics(body.sellerMetrics || body) : null;
+    const listingMatches = hasMatches ? validateListingMatches(body.listingMatches) : null;
     const agent = textField(body.agent, 64) || 'agent';
-    const revision = await writeSellerMetrics(metrics, agent);
-    return res.status(200).json({ ok: true, revision, fetchedAt: metrics.fetchedAt });
+    const revision = await writeIngest({ metrics, listingMatches }, agent);
+    return res.status(200).json({ ok: true, revision, fetchedAt: metrics ? metrics.fetchedAt : null, listingMatches: listingMatches ? listingMatches.length : null });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.status ? e.message : 'Agent ingest unavailable. Check server configuration.' });
   }
 };
 module.exports.validateSellerMetrics = validateSellerMetrics;
+module.exports.validateListingMatches = validateListingMatches;
 module.exports.authorized = authorized;
 module.exports.appendSellerMetricsHistory = appendSellerMetricsHistory;
 module.exports.MAX_HISTORY = MAX_HISTORY;

@@ -149,6 +149,46 @@ function showMarketplace(){
  $('ovMktListingsSummary').textContent='All listings ('+sorted.length+')';
  $('ovMktListingRows').innerHTML=sorted.map(l=>'<div class="ov-listing-row"><span class="ov-listing-name"><b>'+esc(l.title)+'</b>'+(Number.isFinite(Number(l.price))&&l.price!==null?' <span class="se-muted">'+money(l.price)+'</span>':'')+'</span><span class="ov-listing-metrics">'+num(l.clicks)+' clicks · '+num(l.saves)+' saves · '+num(l.inquiries)+' inq.</span></div>').join('');
 }
+
+// Inventory <-> listing match review. Agent pushes active listings into
+// state.listingMatches (it cannot read watches); suggestions are computed
+// here against the loaded inventory and nothing writes until Cameron taps
+// Confirm. Dismissals persist in state.listingMatchDismissed.
+const matchSelections={};
+function showListingMatches(){
+ const el=$('ovMatchReview');if(!el||typeof SecondEraListingMatch==='undefined')return;
+ const LM=SecondEraListingMatch,pending=LM.pendingListings(state),ready=LM.readyToList(state,stageDisplay);
+ const matched=LM.matchedListingIds(state).size;
+ el.hidden=!pending.length&&!ready.length;
+ if(el.hidden)return;
+ $('ovMatchCount').textContent=pending.length?pending.length+' to review':matched+' matched';
+ $('ovMatchIntro').textContent=pending.length
+  ?'Suggested from title, year, model, caliber, price and stage. Confirm or pick a different watch — confirming marks it Listed.'
+  :'All pushed listings are matched. Inventory below has no live listing yet.';
+ const claimed=new Set();
+ $('ovMatchRows').innerHTML=pending.map(listing=>{
+  const {ranked,suggested,confidence}=LM.suggest(listing,state.watches,claimed);
+  if(suggested)claimed.add(suggested.watch.id);
+  const chosen=matchSelections[listing.listingId]||suggested?.watch.id||'';
+  const options=ranked.map(r=>'<option value="'+esc(r.watch.id)+'" '+(r.watch.id===chosen?'selected':'')+'>'
+    +esc([r.watch.watchNumber,LM.watchName(r.watch),stageDisplay(r.watch),r.watch.targetPrice?money(r.watch.targetPrice):''].filter(Boolean).join(' · '))
+    +(r.score>0?' ('+r.score+')':'')+'</option>').join('');
+  const suggestLine=suggested
+   ?'Suggested: <b>'+esc(LM.watchName(suggested.watch))+'</b> · '+confidence+' confidence'+(suggested.reasons.length?' · '+esc(suggested.reasons.join(', ')):'')
+   :'No confident suggestion — pick the watch yourself.';
+  return '<div class="ov-match-row"><p class="ov-match-title"><a href="'+esc(listing.url)+'" target="_blank" rel="noopener noreferrer">'+esc(listing.title)+'</a>'
+   +(listing.price!=null?' <span class="se-muted">'+money(listing.price)+'</span>':'')+'</p>'
+   +'<p class="ov-match-suggest">'+suggestLine+'</p>'
+   +'<div class="ov-match-controls"><select class="se-input" data-match-select="'+esc(listing.listingId)+'" aria-label="Watch for '+esc(listing.title)+'">'
+   +'<option value="">Choose a watch…</option>'+options+'</select>'
+   +'<button type="button" class="se-action ov-match-confirm" data-match-confirm="'+esc(listing.listingId)+'">Confirm</button>'
+   +'<button type="button" class="se-action ov-match-dismiss" data-match-dismiss="'+esc(listing.listingId)+'">Not in inventory</button></div></div>';
+ }).join('');
+ const readyEl=$('ovMatchReady');readyEl.hidden=!ready.length;
+ $('ovMatchReadyRows').innerHTML=ready.map(w=>'<div class="ov-listing-row"><span class="ov-listing-name"><b>'+esc(LM.watchName(w))+'</b>'
+  +(w.watchNumber?' <span class="se-muted">'+esc(w.watchNumber)+'</span>':'')+'</span><span class="ov-listing-metrics">'
+  +esc(stageDisplay(w))+(w.targetPrice?' · '+money(w.targetPrice):'')+'</span></div>').join('');
+}
 function showSalesOverview(m){
  $('ovSalesCount').textContent=m.count;
  $('ovSalesGross').textContent=money(m.gross);
@@ -177,7 +217,7 @@ function showOverview(){
  const potentialWarning=projectionWarning(),warningEl=$('ovPotentialWarning');
  warningEl.textContent=potentialWarning;warningEl.hidden=!potentialWarning;
  $('ovDirectFound')?.remove();
- showMarketplace();showSalesOverview(m);
+ showMarketplace();showListingMatches();showSalesOverview(m);
  // Compact pipeline strip; data-pipeline values stay the stageDisplay names.
  const stages=[['Sourced','Sourced'],['Bench','Bench'],['Waiting for parts','Waiting parts'],['Ready for timegraph','Timegraph'],['Ready for functional check','Functional'],['Ready to list','Ready to list'],['Listed','Listed'],['Donor','Donor']];
  $('ovPipelineStrip').innerHTML=stages.map(([stage,label])=>'<button type="button" class="se-subcard" data-pipeline="'+esc(stage)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===stage).length+'</b><small>'+esc(label)+'</small></button>').join('');
@@ -486,6 +526,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  const b=e.target.closest('button');if(!b||!cloud.ready||cloud.saving)return;
  const ds=b.dataset;
  if(ds.benchIndex!==undefined){flow.d.tasks[Number(ds.benchIndex)]=ds.benchValue;flow.dirty=true;renderFlow();return}
+ if(ds.matchConfirm){const listing=SecondEraListingMatch.pendingListings(state).find(l=>String(l.listingId)===ds.matchConfirm);const select=document.querySelector('[data-match-select="'+CSS.escape(ds.matchConfirm)+'"]');const watchId=select?.value||matchSelections[ds.matchConfirm]||'';if(!listing)return;if(!watchId){toast('Choose a watch first');return}try{const w=SecondEraListingMatch.applyMatch(state,listing,watchId,localDate());delete matchSelections[ds.matchConfirm];await commit2('Matched · '+SecondEraListingMatch.watchName(w)+' is Listed');}catch(err){toast(err.message)}return}
+ if(ds.matchDismiss){SecondEraListingMatch.dismiss(state,ds.matchDismiss);delete matchSelections[ds.matchDismiss];await commit2('Listing dismissed');return}
  if(ds.pipeline){switchTab('inventory');invFilter=ds.pipeline;$('invSearch').value='';document.querySelectorAll('.inv-filter').forEach(b=>b.className=b.dataset.stage===invFilter?'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white':'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');renderAll();return}
  if(ds.financialReset!==undefined){if(testMode||!cloud.ready||cloud.saving||state.financialBaseline)return;if(!confirm('Start financial reporting at zero using the current Found balance? Historical records will remain.'))return;try{await refreshRemote(true);if(state.financialBaseline)return;const now=new Date();const baseline=SecondEraBank.financialBaseline(state,now.toISOString());baseline.date=localDate();state.financialBaseline=baseline;await commit2('Financial baseline saved');}catch(e){toast(e.message||'Unable to set baseline');}return;}if(ds.bankDetail){bankDetail(ds.bankDetail,ds.bankPeer);return}if(ds.bankRefresh!==undefined){if(nativeConnected&&nativeBusiness)nativeRun('refresh');else syncFound();return}if(ds.bankSettings!==undefined){switchTab('accounts');return}if(b.id==='toggleFiled'){showFiled=!showFiled;renderFinance2();return}if(b.id==='toggleReversed'){showReversed=!showReversed;renderOrders2();renderFinance2();return}if(ds.period){financePeriod=ds.period;renderFinance2();return}
  if(ds.reverse){reverseSale(ds.reverse);return}if(ds.watchSale){$('watchModal').classList.add('hidden');openFlow('sale',ds.watchSale);return}if(ds.exportListings){const w=state.watches.find(x=>x.id===ds.exportListings);if(w)csvDownload([['Title','Description','Price','Marketplace','Status'],...(w.listings||[]).map(l=>[l.title,l.description,l.price,l.platform,l.status])],'second_era_listings.csv');return}if(ds.donor){donorDialog(ds.donor);return}if(ds.cash){cashDialog(ds.cash);return}
@@ -496,7 +538,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(ds.matchPayout){payoutMatch(ds.matchPayout);return}if(ds.matchExpense){expenseMatch(ds.matchExpense);return}
  if(b.id==='ledgerExport2'){csvDownload([['Date','Description','Category','Amount','Status'],...state.ledger.filter(l=>dateIn(l.date,financePeriod)).map(l=>[l.date,l.label,l.category||l.kind,l.amount,l.reversed?'Reversed':'Active'])],'second_era_ledger.csv')}
  });
- document.addEventListener('change',async e=>{const t=e.target;if(t.id==='customStart'||t.id==='customEnd'){if(t.id==='customStart')customStart=t.value;else customEnd=t.value;renderFinance2();return}if(t.dataset.component&&flow){const ids=new Set(flow.d.partIds||[]);t.checked?ids.add(t.dataset.component):ids.delete(t.dataset.component);flow.d.partIds=[...ids];flow.dirty=true;persistDraft()}if(t.dataset.bankTx){const r=state.bankFeed.transactions.find(x=>x.id===t.dataset.bankTx);if(r){r.classification=t.value;r.manualClassification=true;await commit2('Transaction categorized',t.closest('.b2-overlay'))}}});
+ document.addEventListener('change',async e=>{const t=e.target;if(t.dataset?.matchSelect){matchSelections[t.dataset.matchSelect]=t.value;return}if(t.id==='customStart'||t.id==='customEnd'){if(t.id==='customStart')customStart=t.value;else customEnd=t.value;renderFinance2();return}if(t.dataset.component&&flow){const ids=new Set(flow.d.partIds||[]);t.checked?ids.add(t.dataset.component):ids.delete(t.dataset.component);flow.d.partIds=[...ids];flow.dirty=true;persistDraft()}if(t.dataset.bankTx){const r=state.bankFeed.transactions.find(x=>x.id===t.dataset.bankTx);if(r){r.classification=t.value;r.manualClassification=true;await commit2('Transaction categorized',t.closest('.b2-overlay'))}}});
  document.addEventListener('input',e=>{if(e.target.id==='ledgerSearch2'){ledgerQuery=e.target.value;const start=e.target.selectionStart;renderFinance2();$('ledgerSearch2').focus();$('ledgerSearch2').setSelectionRange(start,start)}});
  for(const id of ['flowBody','wmPhotos']){const el=$(id);el.addEventListener('dragover',e=>{const label=e.target.closest('[data-drop],label');if(label){e.preventDefault();label.classList.add('drag')}});el.addEventListener('dragleave',e=>e.target.closest('[data-drop],label')?.classList.remove('drag'));el.addEventListener('drop',e=>{const label=e.target.closest('[data-drop],label'),input=label?.querySelector('input[data-photo-source="library"]')||label?.querySelector('input[type=file]'),file=e.dataTransfer?.files?.[0];if(!input||!file)return;e.preventDefault();label.classList.remove('drag');const dt=new DataTransfer();for(const f of [...e.dataTransfer.files].slice(0,input.multiple?6:1))dt.items.add(f);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))})}
 });

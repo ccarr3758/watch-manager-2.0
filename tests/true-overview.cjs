@@ -42,7 +42,7 @@ for(const [label,bad] of [
 ]){let threw=false;try{ingest.validateSellerMetrics(bad)}catch{threw=true}ok(threw,'rejects '+label)}
 ok(api.includes('AGENT_INGEST_TOKEN')&&api.includes('SUPABASE_SERVICE_ROLE_KEY')&&api.includes('SECOND_ERA_OWNER_EMAIL'),'env documented in header');
 ok(api.includes("via: 'agent-ingest'")&&api.includes('provenance'),'provenance stamped');
-ok(api.includes('sellerMetrics: { ...metrics')&&!api.includes('payload.watches'),'only sellerMetrics replaced');
+ok(api.includes('payload.sellerMetrics = { ...metrics')&&api.includes('payload.listingMatches')&&!api.includes('payload.watches'),'only sellerMetrics/listingMatches replaced, never watches');
 ok(api.includes("revision=eq.' + rev"),'revision-guarded write');
 // History: append, dedupe same fetchedAt, seed previous latest, cap 336, totals-only.
 const snap=(h,clicks)=>({fetchedAt:new Date(Date.UTC(2026,11,1)+h*3600000).toISOString(),windowDays:7,totals:{activeListings:11,clicks,saves:10,inquiries:1},listings:[{title:'x',clicks}]});

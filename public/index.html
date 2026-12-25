@@ -430,6 +430,19 @@
     .ov-listing-row .ov-listing-metrics{white-space:nowrap;font-variant-numeric:tabular-nums;color:#94a3b8;font-size:11px}
     body.light-mode .ov-listing-row .ov-listing-metrics{color:#57534e}
     .ov-top-listing{font-size:12px;line-height:1.4;border-top:1px solid #64748b33;padding-top:8px;margin-top:6px;overflow-wrap:anywhere}
+
+    .ov-match-row{border-top:1px solid #64748b33;padding:10px 0 4px}
+    .ov-match-row:first-of-type{border-top:0}
+    .ov-match-title{font-size:13px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+    .ov-match-title a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+    .ov-match-suggest{font-size:11px;color:#94a3b8;margin:3px 0 7px;line-height:1.4}
+    body.light-mode .ov-match-suggest{color:#57534e}
+    .ov-match-controls{display:flex;gap:8px;align-items:stretch}
+    .ov-match-controls select{flex:1;min-width:0;min-height:44px;border-radius:11px;padding:8px}
+    .ov-match-controls .se-action{min-height:44px;padding:8px 14px;border-radius:11px;font-weight:700;cursor:pointer}
+    .ov-match-confirm{background:#b45309;color:#fff;border:0}
+    .ov-match-dismiss{background:transparent;border:1px solid #64748b55;color:inherit}
+    .ov-match-ready{border-top:1px solid #64748b33;padding-top:8px;margin-top:6px}
     .ov-unavailable{font-size:12px;color:#94a3b8;padding:2px 0 4px}
     body.light-mode .ov-unavailable{color:#57534e}
     .ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0}
@@ -677,6 +690,18 @@
         <p id="ovMktTop" class="ov-top-listing" hidden></p>
         <details id="ovMktListings" class="ov-listings" hidden><summary id="ovMktListingsSummary">All listings</summary><div id="ovMktListingRows"></div></details>
         <p id="ovMktUnavailable" class="ov-unavailable">Marketplace data not yet available</p>
+      </div>
+
+
+      <!-- Inventory <-> listing match review (agent-pushed listings, Cameron confirms) -->
+      <div id="ovMatchReview" class="ov-market se-card p-4" hidden>
+        <div class="ov-section-head"><p class="stat-label">Match listings to inventory</p><span id="ovMatchCount" class="ov-stale"></span></div>
+        <p id="ovMatchIntro" class="ov-unavailable"></p>
+        <div id="ovMatchRows"></div>
+        <div id="ovMatchReady" class="ov-match-ready" hidden>
+          <p class="stat-label">Ready to list · no live listing</p>
+          <div id="ovMatchReadyRows"></div>
+        </div>
       </div>
 
       <!-- Sales this month + fulfillment/payout queues (from recorded orders) -->
@@ -2843,7 +2868,8 @@
     });
   </script>
 <script src="bank.js?v=20261225c"></script>
-<script src="beta2.js?v=20261225c"></script>
+<script src="listing-match.js?v=20261225d"></script>
+<script src="beta2.js?v=20261225d"></script>
 <script src="parts.js?v=20261225c"></script>
 <style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
 <dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js?v=20261225c"></script>
