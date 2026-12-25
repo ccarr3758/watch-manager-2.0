@@ -146,9 +146,48 @@
     .intake-quiet-actions .flow-btn{min-height:40px;border-radius:12px}
     .intake-foot-actions{margin-top:12px}
     .intake-foot-actions .flow-btn{min-height:44px;border-radius:12px}
-    .inv-segment{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid #64748b44;border-radius:13px;background:#64748b0a}
+    .inv-segment{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border:1px solid #64748b44;border-radius:13px;background:#64748b0a}
     .inv-segment button{min-height:42px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
     .inv-segment button[aria-selected="true"]{background:#bd761b;color:#fff}
+    /* Inventory + Orders cards (mobile-first; desktop grid rules below refine) */
+    .inv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .inv-grid>*{margin:0!important;min-width:0}
+    .inv-grid .inventory-empty{grid-column:1/-1}
+    .inv-grid .inv-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;overflow:hidden}
+    .inv-grid .inv-photo{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;object-position:center;flex:none;border-radius:11px}
+    .inv-grid .inv-placeholder{display:grid;place-items:center}
+    .inv-grid .inv-info{width:100%;padding:0 2px;display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+    .inv-grid .inv-title-row{align-items:flex-start}
+    .inv-grid .inv-title-row h3{white-space:normal;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .inv-grid .inv-info>p{overflow-wrap:anywhere}
+    .inv-card-meta{display:flex;justify-content:space-between;gap:8px;margin-top:auto;padding-top:8px;border-top:1px solid #64748b33}
+    .inv-card-meta small{display:block;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8}
+    body.light-mode .inv-card-meta small{color:#57534e}
+    .inv-card-meta strong{display:block;font-size:13px;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .inv-card-meta>div:last-child{text-align:right}
+    .inv-card-meta.sold-meta>div:nth-child(2){text-align:center}
+    .inv-card-meta.sold-meta strong{font-size:12px}
+    .parts-category{display:flex;align-items:center;gap:10px}
+    .parts-category label{font-size:12px;font-weight:700;white-space:nowrap}
+    .parts-category select{flex:1;min-width:0;padding:9px 10px;border-radius:11px}
+    .sale-overview,.sale-record{border-radius:16px;padding:14px}
+    .sale-summary-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .sale-summary-head h3{font-size:13px;font-weight:800;margin:0}
+    .sale-summary-head span{font-size:11px}
+    .sale-head,.sale-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .sale-head small{display:block;margin-top:3px}
+    .order-identity{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+    .order-photo{width:52px;height:52px;flex:none;border-radius:11px;object-fit:cover}
+    .order-placeholder{display:grid;place-items:center}
+    .sale-status{font-size:11px;border:1px solid currentColor;border-radius:99px;padding:4px 9px;white-space:nowrap}
+    .sale-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+    .sale-value{min-width:0}
+    .sale-value small{display:block;font-size:11px;opacity:.75}
+    .sale-value strong{font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .sale-status-line{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;margin:0 0 10px}
+    .sale-record details{border-top:1px solid #64748b33;padding-top:8px}
+    .sale-record summary{cursor:pointer;font-size:12px;font-weight:600}
+    @media(min-width:640px){.inv-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.sale-value strong{font-size:clamp(14px,2vw,20px)}}
     .settings-section{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d2a361;margin:4px 2px -4px}
     body.light-mode .settings-section{color:#885d29}
     .hub-group{margin:0 0 14px}.hub-group h4{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#d2a361;margin:0 0 8px}
@@ -273,33 +312,22 @@
       body.light-mode .desktop-pagehead p{color:#57534e}
       .desktop-date{font-size:12px;color:#94a3b8;white-space:nowrap;padding:7px 0}
       #tab-overview:not(.hidden){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:20px;align-items:start}
-      #tab-overview>.desktop-pagehead,#tab-overview>.overview-kpis,#tab-overview>.overview-goal{grid-column:1/-1;margin:0!important}
-      #tab-overview>.overview-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;grid-row:2}
-      #tab-overview>.overview-kpis>.se-card{padding:18px 20px;min-height:104px}
-      #tab-overview>.overview-kpis p:first-child{font-size:12px}
-      #tab-overview>.overview-kpis p:last-child{font-size:29px;letter-spacing:-.035em;margin-top:8px}
+      #tab-overview>.desktop-pagehead{grid-column:1/-1;margin:0!important}
       #tab-overview>.overview-goal{padding:22px}
-      #tab-overview #ovGoalText{font-size:25px}
-      #tab-overview>.overview-wizards,#tab-overview>.overview-activity{margin:0!important;padding:20px}
-      .overview-wizards>p,.overview-activity>p{font-size:13px}
-      .overview-wizards>.grid{gap:11px}
-      .overview-wizards button{min-height:83px;padding:12px;gap:12px}
-      .overview-wizards button i,.overview-wizards button svg{width:23px;height:23px;flex:none}
-      .overview-wizards button div.text-xs{font-size:14px}
-      .overview-wizards button div.text-\[10px\]{font-size:11px;line-height:1.4;margin-top:4px}
+      .overview-activity>p{font-size:13px}
       #ovActivity{font-size:13px}
       #tab-inventory #invNew{width:auto;min-width:160px;padding:12px 20px;font-size:14px}
       #invFilters .inv-filter{font-size:13px;padding:8px 15px}
-      :is(#invList,#partList){display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;align-items:stretch}
-      :is(#invList,#partList)>*{margin:0!important}
-      :is(#invList,#partList) .inv-card{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:12px;overflow:hidden;min-width:0}
-      :is(#invList,#partList) .inv-card:hover{border-color:#c8944b;box-shadow:0 8px 20px #0002}
-      :is(#invList,#partList) .inv-photo{width:100%;height:auto;aspect-ratio:1.25/1;object-fit:cover;object-position:center;flex:none;border-radius:11px}
-      :is(#invList,#partList) .inv-placeholder svg{width:48px;height:48px;opacity:.45}
-      :is(#invList,#partList) .inv-info{width:100%;padding:0 3px}
-      :is(#invList,#partList) .inv-title-row{align-items:flex-start;gap:5px}
-      :is(#invList,#partList) .inv-title-row h3{white-space:normal;font-size:15px;line-height:1.4;min-width:0}
-      :is(#invList,#partList) .inv-info>p{font-size:11px;margin-top:7px}
+      :is(#invList,#partList,#soldList){display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;align-items:stretch}
+      :is(#invList,#partList,#soldList)>*{margin:0!important}
+      :is(#invList,#partList,#soldList) .inv-card{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:12px;overflow:hidden;min-width:0}
+      :is(#invList,#partList,#soldList) .inv-card:hover{border-color:#c8944b;box-shadow:0 8px 20px #0002}
+      :is(#invList,#partList,#soldList) .inv-photo{width:100%;height:auto;aspect-ratio:1.25/1;object-fit:cover;object-position:center;flex:none;border-radius:11px}
+      :is(#invList,#partList,#soldList) .inv-placeholder svg{width:48px;height:48px;opacity:.45}
+      :is(#invList,#partList,#soldList) .inv-info{width:100%;padding:0 3px}
+      :is(#invList,#partList,#soldList) .inv-title-row{align-items:flex-start;gap:5px}
+      :is(#invList,#partList,#soldList) .inv-title-row h3{white-space:normal;font-size:15px;line-height:1.4;min-width:0}
+      :is(#invList,#partList,#soldList) .inv-info>p{font-size:11px;margin-top:7px}
       .desktop-card-cost{display:flex;justify-content:space-between;gap:12px;margin-top:13px;padding-top:12px;border-top:1px solid #64748b33}
       .desktop-card-cost small{display:block;font-size:9px;letter-spacing:.1em;color:#94a3b8}
       .desktop-card-cost strong{display:block;font-size:16px;margin-top:3px}
@@ -329,8 +357,8 @@
       #watchModal>div{max-width:780px!important}
       #studioModal>div{max-width:650px!important}
     }
-    @media(min-width:1450px){body{--side-width:245px}.app-main{padding:38px 44px 45px!important}:is(#invList,#partList){grid-template-columns:repeat(auto-fill,minmax(245px,1fr))}}
-    @media(min-width:960px) and (max-width:1150px){.app-main{padding:24px 20px!important}#tab-overview:not(.hidden){grid-template-columns:1fr}#tab-overview>.overview-wizards,#tab-overview>.overview-activity{grid-column:1/-1}.overview-wizards>.grid{grid-template-columns:repeat(3,minmax(0,1fr))}#tab-overview>.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-accounts:not(.hidden){grid-template-columns:1fr}}
+    @media(min-width:1450px){body{--side-width:245px}.app-main{padding:38px 44px 45px!important}:is(#invList,#partList,#soldList){grid-template-columns:repeat(auto-fill,minmax(245px,1fr))}}
+    @media(min-width:960px) and (max-width:1150px){.app-main{padding:24px 20px!important}#tab-overview:not(.hidden){grid-template-columns:1fr}#tab-overview>.overview-pipeline,#tab-overview>.overview-activity{grid-column:1/-1}#tab-accounts:not(.hidden){grid-template-columns:1fr}}
     body.cloud-locked > :not(#cloudGate):not(script){display:none!important}
     body.cloud-locked{padding:0!important}
     #cloudGate[hidden],#cloudGate [hidden]{display:none!important}
@@ -341,6 +369,80 @@
     .cloud-card button{border-radius:10px;padding:12px;font-weight:600;font-size:14px}
     .cloud-card button[type=submit]{width:100%;background:#b45309;color:white}
     .cloud-card button:disabled{opacity:.5}
+    /* Overview + Finances: one hero, one secondary row, consistent cards */
+    :is(#tab-overview,#tab-finances) .se-card{border-radius:16px}
+    :is(#tab-overview,#tab-finances) .stat-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8}
+    body.light-mode :is(#tab-overview,#tab-finances) .stat-label{color:#57534e}
+    :is(#tab-overview,#tab-finances) .stat-value{font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+    :is(#tab-overview,#tab-finances) .stat-sub{font-size:11px;color:#94a3b8;margin-top:2px}
+    body.light-mode :is(#tab-overview,#tab-finances) .stat-sub{color:#57534e}
+    :is(#tab-overview,#tab-finances) .profit-positive{color:#34d399}
+    :is(#tab-overview,#tab-finances) .profit-negative{color:#fb7185}
+    :is(#tab-overview,#tab-finances) .profit-neutral{color:inherit}
+    body.light-mode :is(#tab-overview,#tab-finances) .profit-positive{color:#047857}
+    body.light-mode :is(#tab-overview,#tab-finances) .profit-negative{color:#be123c}
+    .ov-hero-value,#finProfitHero{font-size:34px;line-height:1.1;font-weight:800}
+    .ov-hero-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #64748b33;padding-top:12px}
+    .ov-hero-split .stat-value{font-size:20px;font-weight:750;margin-top:2px}
+    .ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .ov-secondary .se-card{padding:12px 14px;min-width:0}
+    .ov-secondary .stat-value{font-size:17px;font-weight:750;margin-top:3px;display:block}
+    .ov-pipe-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+    .ov-pipe-strip::-webkit-scrollbar{display:none}
+    .ov-pipe-strip button{flex:1 0 76px;border-radius:12px;padding:9px 6px;text-align:center;color:inherit;cursor:pointer}
+    .ov-pipe-strip button:hover{border-color:#c8944b}
+    .ov-pipe-strip b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+    .ov-pipe-strip small{display:block;font-size:10px;color:#94a3b8;margin-top:1px;line-height:1.3}
+    body.light-mode .ov-pipe-strip small{color:#57534e}
+    :is(#tab-overview,#tab-finances) .b2-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #64748b26;font-size:13px}
+    :is(#tab-overview,#tab-finances) .b2-row:last-child{border-bottom:0}
+    :is(#tab-overview,#tab-finances) .b2-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+    #tab-finances .fin-hero-split{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-top:1px solid #64748b33;padding-top:12px}
+    #tab-finances .fin-hero-split .stat-value{font-size:18px;font-weight:750;margin-top:2px}
+    #tab-finances .b2-pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+    #tab-finances .se-action{border:1px solid #64748b55;background:transparent;color:inherit;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer}
+    #tab-finances .se-action.active{background:#b45309;border-color:#b45309;color:#fff}
+    #tab-finances .fin-capital-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    #tab-finances .fin-capital-grid .se-subcard{border-radius:12px;padding:10px 12px;min-width:0}
+    #tab-finances .fin-capital-grid .stat-value{font-size:16px;font-weight:750;margin-top:2px;display:block}
+    #tab-finances .b2-bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin:8px 0 4px}
+    #tab-finances .b2-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;min-width:0}
+    #tab-finances .b2-bar>div{width:min(38px,80%);min-height:2px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#dca757,#b45309)}
+    #tab-finances .b2-bar small{font-size:10px;white-space:nowrap}
+    #tab-finances .finance-fold{border:1px solid #2b3543;border-radius:16px;background:#1d242d}
+    body.light-mode #tab-finances .finance-fold{background:#fff;border-color:#e5e0d5}
+    #tab-finances .finance-fold>summary{padding:14px 16px;font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+    #tab-finances .finance-fold>summary::-webkit-details-marker{display:none}
+    #tab-finances .finance-fold>summary::after{content:"▸";float:right;color:#94a3b8}
+    #tab-finances .finance-fold[open]>summary::after{content:"▾"}
+    #tab-finances .finance-fold>.fold-body{padding:0 16px 16px}
+    #tab-finances .b2-table-wrap{overflow-x:auto}
+    #tab-finances .b2-table{width:100%;border-collapse:collapse;font-size:12px}
+    #tab-finances .b2-table th{text-align:left;font-size:11px;color:#94a3b8;padding:6px;border-bottom:1px solid #64748b33}
+    #tab-finances .b2-table td{padding:7px 6px;border-bottom:1px solid #64748b1f;vertical-align:top}
+    #tab-finances .bank-summary strong{display:block;font-size:22px;font-variant-numeric:tabular-nums;margin:2px 0}
+    #tab-finances .bank-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:10px 0}
+    #tab-finances .bank-pocket{border-radius:12px;padding:10px 12px}
+    #tab-finances .bank-pocket small{display:block;font-size:11px;color:#94a3b8}
+    #tab-finances .bank-pocket b{font-variant-numeric:tabular-nums}
+    #tab-finances .bank-date{font-size:11px;font-weight:700;color:#94a3b8;margin:12px 0 4px}
+    #tab-finances .bank-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #64748b26;color:inherit;padding:9px 0;cursor:pointer;font:inherit}
+    #tab-finances .bank-item-text{flex:1;min-width:0}
+    #tab-finances .bank-item-text b,#tab-finances .bank-item-text small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #tab-finances .bank-item-text small{font-size:11px;color:#94a3b8}
+    #tab-finances .bank-in{color:#34d399}
+    @media(min-width:960px){
+      #tab-overview>.overview-goal,#tab-overview>.ov-secondary{grid-column:1/-1;margin:0!important}
+      #tab-overview>.overview-pipeline,#tab-overview>.overview-activity{margin:0!important;padding:20px}
+      #tab-finances>#financeMetrics,#tab-finances>.finance-fold{grid-column:1/-1}
+      #tab-finances .fin-capital-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:480px){
+      .ov-hero-value,#finProfitHero{font-size:29px}
+      .ov-secondary .se-card{padding:10px}
+      .ov-secondary .stat-value{font-size:15px}
+      #tab-finances .fin-hero-split .stat-value{font-size:15px}
+    }
 </style>
 <link rel="stylesheet" href="heritage.css">
 <style id="se-safe-areas">
@@ -451,75 +553,55 @@
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="space-y-4">
       <div class="desktop-pagehead"><div><div class="desktop-eyebrow">YOUR WATCH BUSINESS</div><h2>Workshop overview</h2><p>From sourcing to restoration, sales and payouts.</p></div><span class="desktop-date" id="desktopToday"></span></div>
-      <!-- Profit Goal Card -->
-      <div class="overview-goal se-card rounded-2xl p-4 space-y-3 shadow-sm">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-[11px] uppercase tracking-wider se-muted font-semibold">Profit Goal Progress</p>
-            <p id="ovGoalText" class="text-lg font-bold mt-0.5">$0 / $500</p>
+      <!-- Hero: profit vs goal, available, outstanding. Receive is the only shortcut. -->
+      <div class="overview-goal se-card p-4 space-y-3 shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="stat-label">Net profit this month</p>
+            <p id="ovProfit" class="ov-hero-value stat-value profit-neutral">$0.00</p>
+            <p id="ovGoalText" class="stat-sub">of $500 monthly goal</p>
           </div>
-          <span id="ovGoalPct" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400">0%</span>
+          <span id="ovGoalPct" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 shrink-0">0%</span>
         </div>
         <div class="w-full h-2 bg-slate-800/70 rounded-full overflow-hidden">
           <div id="ovGoalBar" class="h-full bg-amber-500 rounded-full transition-all" style="width:0%"></div>
         </div>
+        <div class="ov-hero-split">
+          <div class="min-w-0">
+            <p id="ovBankLabel" class="stat-label">Available</p>
+            <p id="ovBank" class="stat-value text-emerald-400">$0.00</p>
+          </div>
+          <div class="min-w-0">
+            <p class="stat-label">Outstanding payouts</p>
+            <p id="ovPending" class="stat-value text-amber-400">$0.00</p>
+          </div>
+        </div>
+        <button type="button" id="ovIntakeBtn" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold transition">+ Receive watch</button>
       </div>
 
-      <!-- 4 Business KPIs -->
-      <div class="overview-kpis grid grid-cols-2 gap-2.5">
-        <div class="se-card rounded-2xl p-3.5">
-          <p class="text-[11px] se-muted font-medium">Recorded Found Balance</p>
-          <p id="ovBank" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
+      <!-- Secondary: capital / potential / active (filled by showOverview) -->
+      <div id="ovCapital" class="ov-secondary">
+        <div class="se-card">
+          <span class="stat-label">Capital invested</span>
+          <strong id="ovCapitalValue" class="stat-value">$0.00</strong>
+          <div class="stat-sub">Unsold watches &amp; parts</div>
         </div>
-        <div class="se-card rounded-2xl p-3.5">
-          <p class="text-[11px] se-muted font-medium">Pending Payouts</p>
-          <p id="ovPending" class="text-xl font-bold text-amber-400 mt-0.5">$0.00</p>
+        <div class="se-card">
+          <span class="stat-label">Potential sales</span>
+          <strong id="ovPotentialValue" class="stat-value">$0.00</strong>
+          <div id="ovPotentialSub" class="stat-sub">Est. profit —</div>
         </div>
-        <div class="se-card rounded-2xl p-3.5">
-          <p class="text-[11px] se-muted font-medium">Active Watches</p>
-          <p id="ovActive" class="text-xl font-bold mt-0.5">0</p>
-        </div>
-        <div class="se-card rounded-2xl p-3.5">
-          <p class="text-[11px] se-muted font-medium">Realized Sales Profit</p>
-          <p id="ovProfit" class="text-xl font-bold text-emerald-400 mt-0.5">$0.00</p>
+        <div class="se-card">
+          <span class="stat-label">Active watches</span>
+          <strong id="ovActive" class="stat-value">0</strong>
+          <div class="stat-sub">Unsold inventory</div>
         </div>
       </div>
 
-      <!-- Quick Wizards Grid -->
-      <div class="overview-wizards se-card rounded-2xl p-4 space-y-2.5">
-        <p class="text-xs font-bold uppercase tracking-wider se-muted">Workflows</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="ovIntakeBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
-            <i data-lucide="wand-2" class="w-4 h-4 text-amber-500 shrink-0"></i>
-            <div>
-              <div class="text-xs font-bold">Receive watch</div>
-              <div class="text-[10px] se-muted">Identify, assess &amp; plan</div>
-            </div>
-          </button>
-          <button type="button" id="ovTimegraphBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
-            <i data-lucide="activity" class="w-4 h-4 text-sky-400 shrink-0"></i>
-            <div>
-              <div class="text-xs font-bold">Blind Timegraph</div>
-              <div class="text-[10px] se-muted">Guided 6-position test</div>
-            </div>
-          </button>
-          <button type="button" id="ovSaleBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
-            <i data-lucide="dollar-sign" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-            <div>
-              <div class="text-xs font-bold">Record Sale</div>
-              <div class="text-[10px] se-muted">Fees, profit &amp; payout</div>
-            </div>
-          </button>
-          <button type="button" id="ovRestorationBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="wrench" class="w-4 h-4 text-amber-400 shrink-0"></i><div><div class="text-xs font-bold">Restoration</div><div class="text-[10px] se-muted">Bench work &amp; parts</div></div></button>
-          <button type="button" id="ovListingBtn" class="se-subcard p-3 rounded-xl text-left flex items-center gap-2.5"><i data-lucide="tag" class="w-4 h-4 text-emerald-400 shrink-0"></i><div><div class="text-xs font-bold">List watch</div><div class="text-[10px] se-muted">Final checks &amp; copy</div></div></button>
-          <button type="button" id="ovAccountsBtn" class="se-subcard p-3 rounded-xl text-left hover:border-amber-500/50 transition flex items-center gap-2.5">
-            <i data-lucide="link" class="w-4 h-4 text-purple-400 shrink-0"></i>
-            <div>
-              <div class="text-xs font-bold">Parts &amp; donors</div>
-              <div class="text-[10px] se-muted">Manage component stock</div>
-            </div>
-          </button>
-        </div>
+      <!-- Compact pipeline strip (filled by showOverview) -->
+      <div id="ovPipeline" class="overview-pipeline se-card p-4 space-y-2.5">
+        <p class="stat-label">Workshop pipeline</p>
+        <div id="ovPipelineStrip" class="ov-pipe-strip"></div>
       </div>
 
       <!-- Recent Activity Log -->
@@ -535,6 +617,7 @@
       <div class="inv-segment" role="tablist" aria-label="Inventory type">
         <button type="button" role="tab" data-inv-view="watches" aria-selected="true">Watches</button>
         <button type="button" role="tab" data-inv-view="parts" aria-selected="false">Parts</button>
+        <button type="button" role="tab" data-inv-view="sold" aria-selected="false">Sold</button>
       </div>
       <div id="invWatchesPane" class="space-y-3">
       <div class="relative">
@@ -548,14 +631,21 @@
         <button type="button" data-stage="Testing" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Testing</button>
         <button type="button" data-stage="Ready for QC" id="invReadyQc" hidden class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Ready for QC</button>
         <button type="button" data-stage="Listed" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Listed</button>
-        <button type="button" data-stage="Sold" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Sold</button>
       </div>
-      <button class="se-action" type="button" id="clearSearch">Clear search</button><button type="button" id="invNew" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Add watch</button><div id="invList" class="space-y-2.5"></div>
+      <button class="se-action" type="button" id="clearSearch">Clear search</button><button type="button" id="invNew" class="w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">+ Add watch</button><div id="invList" class="inv-grid"></div>
+      </div>
+      <div id="invSoldPane" class="hidden space-y-3">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input id="soldSearch" type="search" name="workshop_sold_search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search sold watch, SE id, platform..." class="se-input w-full pl-10 pr-4 py-2.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" aria-label="Search sold watches" />
+        </div>
+        <div id="soldSummary" class="se-card rounded-2xl p-4"></div>
+        <div id="soldList" class="inv-grid"></div>
       </div>
     <div id="tab-parts" class="hidden space-y-3">
       <div class="flex items-center justify-between"><span id="partsCount" class="desktop-date"></span></div>
       <input id="partsSearch" class="se-input w-full p-3 rounded-2xl" type="search" placeholder="Search parts, caliber, condition, bin…" aria-label="Search parts">
-      <div id="partsFilters" class="b2-pills"></div>
+      <div id="partsFilters" class="parts-category"></div>
       <div class="b2-pills"><button id="partsNew" class="se-action">+ Add part</button><button id="partsBulk" class="se-action">Receive lot</button><button id="partsHarvest" class="se-action">Harvest donor</button><button id="partsBuild" class="se-action">Build opportunities</button></div>
       <div id="partsLots"></div><div id="partList" class="space-y-2.5"></div>
     </div>
@@ -575,29 +665,57 @@
 
     <!-- TAB 4: FINANCES -->
     <section id="tab-finances" class="hidden space-y-3.5">
-      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">BUSINESS HEALTH</div><h2>Finances</h2><p>Track expenses, revenue and your profit goal.</p></div></div>
-      <div class="se-card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold">Finances &amp; Goal</h2>
-          <button type="button" id="finExpenseBtn" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-semibold">+ Log Expense</button>
+      <div class="desktop-pagehead"><div><div class="desktop-eyebrow">BUSINESS HEALTH</div><h2>Finances</h2><p>Profit, cash and capital at a glance.</p></div></div>
+      <!-- Dashboard hero: profit / available / outstanding / expenses -->
+      <div id="financeMetrics" class="se-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <p id="finProfitLabel" class="stat-label">Net business profit · This month</p>
+          <button type="button" id="finExpenseBtn" class="px-3 py-1.5 rounded-xl bg-slate-700 text-white text-xs font-semibold shrink-0">+ Log Expense</button>
         </div>
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <div class="se-subcard p-3 rounded-xl">
-            <div class="se-muted">Recorded Found Balance</div>
-            <div id="finBank" class="text-lg font-bold text-emerald-400 mt-0.5">$0.00</div>
-          </div>
-          <div class="se-subcard p-3 rounded-xl">
-            <div class="se-muted">Total Expenses</div>
-            <div id="finExp" class="text-lg font-bold text-rose-400 mt-0.5">$0.00</div>
-          </div>
+        <div id="finPeriodBar"></div>
+        <div>
+          <p id="finProfitHero" class="stat-value profit-neutral">$0.00</p>
+          <p id="finProfitSub" class="stat-sub"></p>
         </div>
-        <div class="flex items-center gap-2 pt-1">
-          <label class="text-xs se-muted shrink-0">Profit Goal ($):</label>
-          <input id="finGoalInput" type="number" min="50" step="50" class="se-input flex-1 px-3 py-1.5 rounded-xl text-xs" />
-          <button type="button" id="finGoalSaveBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">Set</button>
+        <div class="fin-hero-split">
+          <div class="min-w-0">
+            <p id="finBankLabel" class="stat-label">Available</p>
+            <div id="finBank" class="stat-value text-emerald-400">$0.00</div>
+          </div>
+          <div class="min-w-0">
+            <p class="stat-label">Outstanding</p>
+            <div id="finPending" class="stat-value text-amber-400">$0.00</div>
+          </div>
+          <div class="min-w-0">
+            <p class="stat-label">Expenses</p>
+            <div id="finExp" class="stat-value text-rose-400">$0.00</div>
+          </div>
         </div>
       </div>
-      <div id="ledgerList" class="space-y-2"></div>
+      <!-- Compact capital (filled by renderFinance2) -->
+      <div id="finCapital" class="se-card p-4 space-y-2.5"></div>
+      <!-- Performance (filled by renderFinance2) -->
+      <div id="finChart" class="se-card p-4 space-y-2.5"></div>
+      <!-- Reconciliation + ledger + settings: folded closed -->
+      <details class="finance-fold" id="fold-finBankFeed">
+        <summary>Found reconciliation</summary>
+        <div class="fold-body"><div id="finBankFeed"></div></div>
+      </details>
+      <details class="finance-fold" id="fold-ledgerList">
+        <summary>Transaction ledger</summary>
+        <div class="fold-body"><div id="ledgerList"></div></div>
+      </details>
+      <details class="finance-fold" id="fold-settings">
+        <summary>Goal &amp; cash settings</summary>
+        <div class="fold-body space-y-3">
+          <div class="flex items-center gap-2">
+            <label class="text-xs se-muted shrink-0" for="finGoalInput">Monthly profit goal ($):</label>
+            <input id="finGoalInput" type="number" min="50" step="50" class="se-input flex-1 px-3 py-1.5 rounded-xl text-xs" />
+            <button type="button" id="finGoalSaveBtn" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">Set</button>
+          </div>
+          <div id="finActions"></div>
+        </div>
+      </details>
     </section>
 
     <!-- TAB 5: SETTINGS (internal id tab-accounts preserved) -->
@@ -1601,26 +1719,67 @@
         ? state.ledger.slice(0, 4).map(l => `<div class="flex justify-between se-subcard p-2.5 rounded-xl"><span>${esc(l.label)}</span><b class="${l.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${l.amount >= 0 ? '+' : '-'}$${Math.abs(l.amount).toFixed(2)}</b></div>`).join('')
         : '<div class="se-muted">No sales or expenses logged yet.</div>';
 
-      // Inventory
+      // Inventory: Sold watches live only in the Sold pane. The Watches
+      // pane and its count cover unsold watches (capital/potential already
+      // exclude Sold via activeWatches in beta2.js).
+      if (invFilter === 'Sold') invFilter = 'All';
       const q = document.getElementById('invSearch').value.trim().toLowerCase();
-      const filtered = state.watches.filter(w => (invFilter === 'All' || stageDisplay(w) === invFilter || w.stage === invFilter) && (!q || (typeof SecondEraTrace!=='undefined'?SecondEraTrace.watchMatches(w,q):(w.model + w.code + w.caliber).toLowerCase().includes(q))));
+      const unsoldWatches = state.watches.filter(w => w.stage !== 'Sold');
+      const filtered = unsoldWatches.filter(w => (invFilter === 'All' || stageDisplay(w) === invFilter || w.stage === invFilter) && (!q || (typeof SecondEraTrace!=='undefined'?SecondEraTrace.watchMatches(w,q):(w.model + w.code + w.caliber).toLowerCase().includes(q))));
       const qcChip=document.getElementById('invReadyQc');if(qcChip)qcChip.hidden=!traceEnabled();
-      const invCountEl=document.getElementById('inventoryCount');invCountEl.dataset.watches=filtered.length+' of '+state.watches.length+' watches';if(inventoryView!=='parts')invCountEl.textContent=invCountEl.dataset.watches;
+      const invCountEl=document.getElementById('inventoryCount');invCountEl.dataset.watches=filtered.length+' of '+unsoldWatches.length+' watches';
       document.getElementById('invList').innerHTML = filtered.length ? filtered.map(w => {
         const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
         return `
-          <div data-id="${esc(w.id)}" tabindex="0" role="button" aria-label="Open ${esc(watchDisplayName(w))}" class="inv-card se-card rounded-2xl p-3 flex items-center gap-3 cursor-pointer">
-            ${thumb ? `<img src="${esc(thumb)}" alt="${esc(watchDisplayName(w))}" class="inv-photo w-12 h-12 rounded-xl object-cover shrink-0" />` : `<div class="inv-photo inv-placeholder w-12 h-12 rounded-xl se-subcard flex items-center justify-center shrink-0"><i data-lucide="watch" class="w-5 h-5 se-muted"></i></div>`}
-            <div class="inv-info flex-1 min-w-0">
+          <div data-id="${esc(w.id)}" tabindex="0" role="button" aria-label="Open ${esc(watchDisplayName(w))}" class="inv-card se-card rounded-2xl cursor-pointer">
+            ${thumb ? `<img src="${esc(thumb)}" alt="${esc(watchDisplayName(w))}" loading="lazy" decoding="async" class="inv-photo" />` : `<div class="inv-photo inv-placeholder se-subcard"><i data-lucide="watch" class="w-8 h-8 se-muted"></i></div>`}
+            <div class="inv-info">
               <div class="inv-title-row flex justify-between items-center gap-2">
-                <h3 class="text-sm font-bold truncate">${esc(watchDisplayName(w))}</h3>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400">${esc(stageDisplay(w))}</span>
+                <h3 class="text-sm font-bold">${esc(watchDisplayName(w))}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 shrink-0">${esc(stageDisplay(w))}</span>
               </div>
-              <p class="text-[11px] se-muted font-mono">${w.watchNumber?esc(w.watchNumber)+' · ':''}${esc(w.caliber)} · ${w.functionalApproved ? 'Functional check ✓' : w.timingApproved ? `Timing ${w.avgRate >= 0 ? '+' : ''}${w.avgRate}s/d ✓` : 'Needs testing'}</p>
-              <div class="desktop-card-cost"><div><small>INVESTED</small><strong>${money(Number(w.buyCost||0)+Number(w.partsCost||0))}</strong></div><div><small>ASKING</small><strong>${w.targetPrice?money(w.targetPrice):'—'}</strong></div></div>
+              <p class="text-[11px] se-muted font-mono">${[w.watchNumber,w.caliber].filter(Boolean).map(v=>esc(v)).join(' · ')||'SE id pending'}</p>
+              <p class="text-[11px] se-muted">${w.functionalApproved ? 'Functional check ✓' : w.timingApproved ? `Timing ${w.avgRate >= 0 ? '+' : ''}${w.avgRate}s/d ✓` : 'Needs testing'}</p>
+              <div class="inv-card-meta"><div><small>Cost</small><strong>${money(Number(w.buyCost||0)+Number(w.partsCost||0))}</strong></div><div><small>Asking</small><strong>${w.targetPrice?money(w.targetPrice):'—'}</strong></div></div>
             </div>
           </div>`;
-      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(state.watches.length?'No watches match this filter.':'Your inventory is empty. Select + Add watch to enter your first watch.')+'</div>';
+      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(unsoldWatches.length?'No watches match this filter.':state.watches.length?'No unsold watches. Sold watches are under Sold.':'Your inventory is empty. Select + Add watch to enter your first watch.')+'</div>';
+
+      // Sold pane: sale summary comes from the linked (non-reversed) order.
+      const saleByWatchId = new Map();
+      for (const o of state.orders) { if (!o.watchId || o.reversed) continue; const prev = saleByWatchId.get(o.watchId); if (!prev || String(o.saleDate||'') >= String(prev.saleDate||'')) saleByWatchId.set(o.watchId, o); }
+      const soldWatches = state.watches.filter(w => w.stage === 'Sold');
+      const sq = document.getElementById('soldSearch')?.value.trim().toLowerCase() || '';
+      const soldFiltered = soldWatches.filter(w => { if (!sq) return true; const o = saleByWatchId.get(w.id); return [watchDisplayName(w),w.watchNumber,w.caliber,w.code,w.dialCode,o?.platform,o?.orderRef].filter(Boolean).join(' ').toLowerCase().includes(sq); })
+        .sort((a,b) => String(saleByWatchId.get(b.id)?.saleDate||'').localeCompare(String(saleByWatchId.get(a.id)?.saleDate||'')));
+      invCountEl.dataset.sold = soldFiltered.length+' of '+soldWatches.length+' sold';
+      if (inventoryView === 'sold') invCountEl.textContent = invCountEl.dataset.sold;
+      else if (inventoryView !== 'parts') invCountEl.textContent = invCountEl.dataset.watches;
+      const soldSales = soldFiltered.map(w => saleByWatchId.get(w.id)).filter(Boolean);
+      const soldTotals = soldSales.reduce((a,o) => ({gross:a.gross+(Number(o.gross)||0),net:a.net+(Number(o.net)||0),profit:a.profit+(Number(o.profit)||0)}), {gross:0,net:0,profit:0});
+      const soldCell = (label,value) => `<div class="sale-value"><small>${label}</small><strong>${money(value)}</strong></div>`;
+      const soldSummaryEl = document.getElementById('soldSummary');
+      if (soldSummaryEl) soldSummaryEl.innerHTML = `<div class="sale-summary-head"><h3>Sale summary</h3><span class="se-muted">${soldFiltered.length} sold watch${soldFiltered.length===1?'':'es'}${sq?' matching search':''}</span></div><div class="sale-values" style="grid-template-columns:repeat(3,minmax(0,1fr))">${soldCell('Gross',soldTotals.gross)}${soldCell('Net',soldTotals.net)}${soldCell('Profit',soldTotals.profit)}</div>${soldSales.length<soldFiltered.length?`<p class="text-[11px] se-muted">${soldFiltered.length-soldSales.length} without a linked sale order — excluded from totals.</p>`:''}`;
+      const soldListEl = document.getElementById('soldList');
+      if (soldListEl) soldListEl.innerHTML = soldFiltered.length ? soldFiltered.map(w => {
+        const o = saleByWatchId.get(w.id);
+        const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
+        return `
+          <div data-id="${esc(w.id)}" tabindex="0" role="button" aria-label="Open ${esc(watchDisplayName(w))} sale history" class="inv-card se-card rounded-2xl cursor-pointer">
+            ${thumb ? `<img src="${esc(thumb)}" alt="${esc(watchDisplayName(w))}" loading="lazy" decoding="async" class="inv-photo" />` : `<div class="inv-photo inv-placeholder se-subcard"><i data-lucide="watch" class="w-8 h-8 se-muted"></i></div>`}
+            <div class="inv-info">
+              <div class="inv-title-row flex justify-between items-center gap-2">
+                <h3 class="text-sm font-bold">${esc(watchDisplayName(w))}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 shrink-0">Sold</span>
+              </div>
+              <p class="text-[11px] se-muted font-mono">${[w.watchNumber,w.caliber].filter(Boolean).map(v=>esc(v)).join(' · ')||'SE id pending'}</p>
+              ${o ? `<p class="text-[11px] se-muted">${esc(o.platform||'Platform not recorded')}${o.saleDate?' · '+esc(o.saleDate):''}</p>
+              <div class="inv-card-meta sold-meta"><div><small>Gross</small><strong>${money(o.gross)}</strong></div><div><small>Net</small><strong>${money(o.net)}</strong></div><div><small>Profit</small><strong>${money(o.profit)}</strong></div></div>`
+                  : `<p class="text-[11px] se-muted">No linked sale order recorded.</p>
+              <div class="inv-card-meta"><div><small>Cost</small><strong>${money(Number(w.buyCost||0)+Number(w.partsCost||0))}</strong></div><div><small>Asking</small><strong>${w.targetPrice?money(w.targetPrice):'—'}</strong></div></div>`}
+            </div>
+          </div>`;
+      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(soldWatches.length?'No sold watches match this search.':'No sold watches yet.')+'</div>';
 
       // Orders
       document.getElementById('ordersList').innerHTML = state.orders.length
@@ -1659,17 +1818,19 @@
 
     let inventoryView = 'watches';
     function setInventoryView(view) {
-      inventoryView = view === 'parts' ? 'parts' : 'watches';
+      inventoryView = view === 'parts' || view === 'sold' ? view : 'watches';
       document.getElementById('invWatchesPane')?.classList.toggle('hidden', inventoryView !== 'watches');
       document.getElementById('tab-parts')?.classList.toggle('hidden', inventoryView !== 'parts');
+      document.getElementById('invSoldPane')?.classList.toggle('hidden', inventoryView !== 'sold');
       document.querySelectorAll('[data-inv-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.invView === inventoryView)));
       const count = document.getElementById('inventoryCount');
-      if (count) count.textContent = inventoryView === 'parts' ? (document.getElementById('partsCount')?.textContent || '') : count.dataset.watches || count.textContent;
+      if (count) count.textContent = inventoryView === 'parts' ? (document.getElementById('partsCount')?.textContent || '') : inventoryView === 'sold' ? count.dataset.sold || count.textContent : count.dataset.watches || count.textContent;
     }
     function switchTab(tab) {
       // Shims: Parts lives inside Inventory; Settings keeps the internal
       // 'accounts' id so connections, deep links and wrappers keep working.
       if (tab === 'parts') { switchTab('inventory'); setInventoryView('parts'); return; }
+      if (tab === 'sold') { switchTab('inventory'); setInventoryView('sold'); return; }
       if (tab === 'settings') tab = 'accounts';
       activeTab = tab;
       ['overview', 'inventory', 'orders', 'finances', 'accounts'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
@@ -2320,7 +2481,7 @@
     function refreshLive(){const l=$('flowLive');if(l)l.innerHTML=flow.kind==='sale'?salesSummary():costSummary();}
     function bindFlows(){
       const bind=(id,kind)=>$(id).addEventListener('click',()=>openFlow(kind));
-      [['openWizardBtn','hub'],['ovIntakeBtn','intake'],['invNew','intake'],['ovRestorationBtn','restoration'],['ovTimegraphBtn','timing'],['ovListingBtn','listing'],['ovSaleBtn','sale'],['ordNewSaleBtn','sale'],['finExpenseBtn','expense']].forEach(([id,k])=>bind(id,k));
+      [['openWizardBtn','hub'],['ovIntakeBtn','intake'],['invNew','intake'],['ordNewSaleBtn','sale'],['finExpenseBtn','expense']].forEach(([id,k])=>bind(id,k));
       [['wmRestore','restoration'],['wmTiming','timing'],['wmList','listing']].forEach(([id,k])=>$(id).addEventListener('click',()=>{
         const w=state.watches.find(x=>x.id===$('wmId').value);if(!w||w.stage==='Sold'||w.disassembled){toast('Choose an unsold watch');return;}
         // Preserve edits through the normal detail save mechanism before entering another wizard.
@@ -2434,7 +2595,7 @@
       renderAll();
 
       document.querySelectorAll('.b-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      document.querySelectorAll('[data-inv-view]').forEach(b => b.addEventListener('click', () => { setInventoryView(b.dataset.invView); if (inventoryView === 'parts' && typeof renderParts === 'function') renderParts(); }));
+      document.querySelectorAll('[data-inv-view]').forEach(b => b.addEventListener('click', () => { setInventoryView(b.dataset.invView); if (inventoryView === 'parts' && typeof renderParts === 'function') renderParts(); else if (inventoryView === 'sold') renderAll(); }));
       const applyTheme = light => { document.body.classList.toggle('light-mode', !!light); const l = document.getElementById('themeToggleLabel'); if (l) l.textContent = light ? 'Dark' : 'Light'; };
       try { applyTheme(localStorage.getItem('se_theme') === 'light'); } catch {}
       document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
@@ -2445,7 +2606,6 @@
 
       // Guided quick actions
       bindFlows();
-      document.getElementById('ovAccountsBtn').addEventListener('click', () => switchTab('accounts'));
 
       // Inventory
       document.getElementById('invSearch').addEventListener('input', renderAll);
@@ -2456,6 +2616,12 @@
       }));
       document.getElementById('invList').addEventListener('keydown', e => {const card=e.target.closest('.inv-card');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWatchDetail(card.dataset.id);}});
       document.getElementById('invList').addEventListener('click', e => {
+        const card = e.target.closest('.inv-card');
+        if (card) openWatchDetail(card.dataset.id);
+      });
+      document.getElementById('soldSearch')?.addEventListener('input', renderAll);
+      document.getElementById('soldList')?.addEventListener('keydown', e => {const card=e.target.closest('.inv-card');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWatchDetail(card.dataset.id);}});
+      document.getElementById('soldList')?.addEventListener('click', e => {
         const card = e.target.closest('.inv-card');
         if (card) openWatchDetail(card.dataset.id);
       });

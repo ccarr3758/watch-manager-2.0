@@ -59,17 +59,27 @@ function hasProjection(){const all=eligibleForProjection();return !all.length||a
 function projectionMoney(value){return hasProjection()?money(value):'—'}
 function profitTone(value){const n=Number(value);return Number(Math.abs(n).toFixed(2))===0?'profit-neutral':n<0?'profit-negative':'profit-positive'}
 function showOverview(){
- const m=stats(),pending=pendingNet(),bank=bankCash(),goal=state.goal;$('ovActive').textContent=activeWatches().length;
- $('ovGoalText').textContent=money(m.business)+' / '+money(goal);const pct=goal?Math.round(m.business/goal*100):0;$('ovGoalPct').textContent=pct+'%';$('ovGoalBar').style.width=Math.max(0,Math.min(100,pct))+'%';
- $('ovGoalText').previousElementSibling.textContent='Monthly net business profit goal';
- $('ovBank').textContent=money(bank);$('ovBank').previousElementSibling.textContent=cashLabel();
- $('ovPending').textContent=money(pending);$('ovProfit').textContent=money(m.business);$('ovProfit').classList.remove('text-emerald-400','profit-positive','profit-negative','profit-neutral');$('ovProfit').classList.add(profitTone(m.business));$('ovProfit').previousElementSibling.textContent='Net profit this month';
- let el=$('ovCapital');if(!el){el=document.createElement('div');el.id='ovCapital';el.className='b2-metrics b2-wide';document.querySelector('#tab-overview .overview-goal').after(el);}
- el.innerHTML=metric('Total expected funds',money(bank+pending),bankView().source!=='manual'?'Cash + payouts · excludes taxes':'Cash + unsettled payouts')+metric('Capital invested',money(inventoryValue()),'Unsold watches & parts')+metric('Potential watch sales',projectionMoney(potentialSales()),projectionCoverage()+' · Est. profit '+projectionMoney(projectedProfit()));
+ const m=stats(),pending=pendingNet(),bank=bankCash(),goal=state.goal;
+ // Hero: profit vs goal, available, outstanding (ids preserved from the old KPI cards).
+ $('ovProfit').textContent=money(m.business);
+ $('ovProfit').classList.remove('text-emerald-400','profit-positive','profit-negative','profit-neutral');
+ $('ovProfit').classList.add(profitTone(m.business));
+ $('ovGoalText').textContent='of '+money(goal)+' monthly goal';
+ const pct=goal?Math.round(m.business/goal*100):0;
+ $('ovGoalPct').textContent=pct+'%';$('ovGoalBar').style.width=Math.max(0,Math.min(100,pct))+'%';
+ $('ovBank').textContent=money(bank);$('ovBankLabel').textContent=cashLabel();
+ $('ovPending').textContent=money(pending);
+ // Secondary: capital / potential / active. No total-expected repeat of the hero.
+ $('ovActive').textContent=activeWatches().length;
+ $('ovCapitalValue').textContent=money(inventoryValue());
+ $('ovPotentialValue').textContent=projectionMoney(potentialSales());
+ $('ovPotentialSub').textContent='Est. profit '+projectionMoney(projectedProfit());
  $('ovDirectFound')?.remove();
- const pipe=panel2('ovPipeline' ,'Workshop pipeline','<div class="pipeline">'+['Sourced','Bench','Waiting for parts','Ready for timegraph','Ready for functional check','Ready to list','Listed','Donor'].map(v=>'<button class="se-subcard" data-pipeline="'+esc(v)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===v).length+'</b><small>'+esc(v)+'</small></button>').join('')+'</div>',true);if(!pipe.isConnected)el.after(pipe);
- $('ovAccountsBtn').innerHTML='<div><div class="text-xs font-bold">Parts &amp; donors</div><div class="text-[10px] se-muted">Manage component stock</div></div>';
- const rows=state.ledger.filter(l=>!l.reversed&&l.kind!=='reversal').slice(0,5);$('ovActivity').innerHTML=rows.map(l=>'<div class="b2-row"><span>'+esc(l.label)+'</span><b>'+money(l.amount)+'</b></div>').join('')||'<p class="se-muted">No activity yet.</p>';
+ // Compact pipeline strip; data-pipeline values stay the stageDisplay names.
+ const stages=[['Sourced','Sourced'],['Bench','Bench'],['Waiting for parts','Waiting parts'],['Ready for timegraph','Timegraph'],['Ready for functional check','Functional'],['Ready to list','Ready to list'],['Listed','Listed'],['Donor','Donor']];
+ $('ovPipelineStrip').innerHTML=stages.map(([stage,label])=>'<button type="button" class="se-subcard" data-pipeline="'+esc(stage)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===stage).length+'</b><small>'+esc(label)+'</small></button>').join('');
+ const rows=state.ledger.filter(l=>!l.reversed&&l.kind!=='reversal').slice(0,5);
+ $('ovActivity').innerHTML=rows.map(l=>'<div class="b2-row"><span>'+esc(l.label)+(l.date?' <small class="se-muted">'+esc(l.date)+'</small>':'')+'</span><b class="'+(l.amount>=0?'profit-positive':'profit-negative')+'">'+money(l.amount)+'</b></div>').join('')||'<p class="se-muted">No activity yet.</p>';
 }
 function saleMargin(o){return Number(o.gross)>0&&Number.isFinite(Number(o.profit))?Number(o.profit)/Number(o.gross)*100:null}
 function marginText(o){const m=saleMargin(o);return m===null?'—':m.toFixed(1)+'%'}
@@ -77,29 +87,54 @@ function renderOrders2(){
  const list=$('ordersList'),open=new Set([...list.querySelectorAll('details[open][data-sale-details]')].map(x=>x.dataset.saleDetails)),rows=state.orders.filter(o=>showReversed||!o.reversed).slice().sort((a,b)=>String(b.saleDate||'').localeCompare(String(a.saleDate||''))),active=rows.filter(o=>!o.reversed);
  const gross=sum(active,o=>o.gross),net=sum(active,o=>o.net),profit=sum(active,o=>o.profit);
  const cell=(label,value,tone='')=>'<div class="sale-value"><small>'+esc(label)+'</small><strong class="'+tone+'">'+esc(value)+'</strong></div>';
- list.innerHTML='<div class="se-card sale-overview"><div class="sale-values">'+cell('Recorded gross',money(gross))+cell('Net proceeds',money(net))+cell('Watch profit',money(profit),profitTone(profit))+cell('Profit margin',marginText({gross,profit}),profitTone(profit))+'</div><div class="sale-toolbar"><span class="se-muted">'+active.length+' active sale(s) · All recorded dates</span>'+btn(showReversed?'Hide reversed':'Show reversed ('+state.orders.filter(o=>o.reversed).length+')','id="toggleReversed"')+'</div></div>'+rows.map(o=>{
+ list.innerHTML='<div class="se-card sale-overview"><div class="sale-summary-head"><h3>Sales summary</h3><span class="se-muted">All recorded dates</span></div><div class="sale-values">'+cell('Recorded gross',money(gross))+cell('Net proceeds',money(net))+cell('Watch profit',money(profit),profitTone(profit))+cell('Profit margin',marginText({gross,profit}),profitTone(profit))+'</div><div class="sale-toolbar"><span class="se-muted">'+active.length+' active sale(s)</span>'+btn(showReversed?'Hide reversed':'Show reversed ('+state.orders.filter(o=>o.reversed).length+')','id="toggleReversed"')+'</div></div>'+rows.map(o=>{
+ const watch=state.watches.find(w=>w.id===o.watchId),thumb=watch?.photos?.finished||watch?.photos?.found||watch?.photos?.movement||'',name=o.model||(watch?watchDisplayName(watch):'Watch');
  const status=o.reversed?'Reversed':o.paidOut?'Received':o.inTransit?'In transit':'Awaiting transfer';
- return '<article class="se-card sale-record"><div class="sale-head"><div><b>'+esc(o.model)+'</b><small class="se-muted">'+esc(o.platform||'')+' · '+esc(o.saleDate||'')+'</small></div><span class="sale-status '+(o.paidOut&&!o.reversed?'profit-positive':'')+'">'+esc(status)+'</span></div><div class="sale-values">'+cell('Gross',money(o.gross))+cell('Net',money(o.net))+cell('Profit',money(o.profit),profitTone(o.profit))+cell('Margin',marginText(o),profitTone(o.profit))+'</div><details data-sale-details="'+esc(o.id)+'" '+(open.has(o.id)?'open':'')+'><summary>Sale details &amp; actions</summary><div class="sale-values">'+cell('Deductions',money(Number(o.gross)-Number(o.net)))+cell('Watch cost',money(Number(o.net)-Number(o.profit)))+'</div>'+(o.orderRef?'<p class="se-muted">Order '+esc(o.orderRef)+'</p>':'')+(o.fulfillment?'<p class="se-muted">'+esc(o.fulfillment)+'</p>':'')+(o.marketplacePayoutNotice?'<p class="se-muted">Payout email '+esc(o.marketplacePayoutNotice)+(o.paidOut?' · reconciled':' · awaiting actual bank reconciliation')+'</p>':'')+(o.reversed?'<p>'+esc(o.reversed.reason||'Reversed sale')+'</p>':'<div class="b2-pills">'+(!o.paidOut?(!o.inTransit?btn('Mark in transit','data-transit="'+esc(o.id)+'"'):'')+btn('Record received','data-receive="'+esc(o.id)+'"'):'')+btn('Reverse sale','data-reverse="'+esc(o.id)+'"')+'</div>')+'</details></article>';
+ const payout=o.reversed?'Reversed':o.paidOut?'Received'+(o.receivedDate?' · '+o.receivedDate:''):o.inTransit?'In transit':'Awaiting transfer';
+ const identity=(thumb?'<img src="'+esc(thumb)+'" alt="'+esc(name)+'" loading="lazy" decoding="async" class="order-photo" />':'<div class="order-photo order-placeholder se-subcard" aria-hidden="true"><i data-lucide="watch" class="w-5 h-5 se-muted"></i></div>')+'<div class="min-w-0"><b>'+esc(name)+'</b><small class="se-muted">'+esc([watch?.watchNumber,o.platform,o.saleDate].filter(Boolean).join(' · '))+'</small></div>';
+ return '<article class="se-card sale-record"><div class="sale-head"><div class="order-identity">'+identity+'</div><span class="sale-status '+(o.paidOut&&!o.reversed?'profit-positive':'')+'">'+esc(status)+'</span></div><div class="sale-values">'+cell('Gross',money(o.gross))+cell('Net',money(o.net))+cell('Profit',money(o.profit),profitTone(o.profit))+cell('Margin',marginText(o),profitTone(o.profit))+'</div><p class="sale-status-line se-muted"><span><b>Fulfillment:</b> '+esc(o.fulfillment||'Not recorded')+'</span><span><b>Payout:</b> '+esc(payout)+'</span></p><details data-sale-details="'+esc(o.id)+'" '+(open.has(o.id)?'open':'')+'><summary>Sale details &amp; actions</summary><div class="sale-values">'+cell('Deductions',money(Number(o.gross)-Number(o.net)))+cell('Watch cost',money(Number(o.net)-Number(o.profit)))+'</div>'+(o.orderRef?'<p class="se-muted">Order '+esc(o.orderRef)+'</p>':'')+(o.marketplacePayoutNotice?'<p class="se-muted">Payout email '+esc(o.marketplacePayoutNotice)+(o.paidOut?' · reconciled':' · awaiting actual bank reconciliation')+'</p>':'')+(o.reversed?'<p>'+esc(o.reversed.reason||'Reversed sale')+'</p>':'<div class="b2-pills">'+(!o.paidOut?(!o.inTransit?btn('Mark in transit','data-transit="'+esc(o.id)+'"'):'')+btn('Record received','data-receive="'+esc(o.id)+'"'):'')+btn('Reverse sale','data-reverse="'+esc(o.id)+'"')+'</div>')+'</details></article>';
  }).join('')+(!rows.length?'<p class="se-card sale-record se-muted">No sales recorded yet.</p>':'');
+ if(window.lucide)lucide.createIcons();
 }
 function chartHtml(){const now=new Date(localDate()+'T12:00:00');now.setDate(1);const series=Array.from({length:6},(_,i)=>{const d=new Date(now);d.setMonth(d.getMonth()-5+i);const key=d.toISOString().slice(0,7);return {label:d.toLocaleDateString(undefined,{month:'short'}),gross:sum(activeOrders().filter(o=>SecondEraBank.afterBaseline(state,'orders',o,o.saleDate)&&(o.saleDate||'').startsWith(key)),o=>o.gross),profit:sum(activeOrders().filter(o=>SecondEraBank.afterBaseline(state,'orders',o,o.saleDate)&&(o.saleDate||'').startsWith(key)),o=>o.profit)};});const max=Math.max(1,...series.map(x=>x.gross));return '<div class="b2-bars">'+series.map(x=>'<div class="b2-bar"><small>'+money(x.gross)+'</small><div style="height:'+Math.round(x.gross/max*100)+'%" title="Gross '+money(x.gross)+'"></div><small>'+esc(x.label)+'</small><small class="se-muted">P '+money(x.profit)+'</small></div>').join('')+'</div><p class="se-muted text-xs">Gross sales bars · P = watch profit before operating expenses</p>'}
 function renderFinance2(){
  const m=stats(financePeriod),pending=pendingNet(),cash=bankCash();
- let el=$('financeMetrics');if(!el){el=document.createElement('div');el.id='financeMetrics';el.className='b2-metrics';document.querySelector('#tab-finances .desktop-pagehead').after(el)}
- el.innerHTML=metric('Gross sales',money(m.gross))+metric('Net sales proceeds',money(m.net))+metric('Cost of watches sold',money(m.cogs))+metric('Net business profit',money(m.business),m.margin.toFixed(1)+'% of revenue',profitTone(m.business))+metric('Operating expenses',money(m.overhead))+metric(cashLabel(),money(cash))+metric('Outstanding payouts',money(pending))+metric('Total expected funds',money(cash+pending));
- const parent=$('finBank').closest('.se-card');$('finBank').textContent=money(cash);$('finExp').textContent=money(m.overhead);$('finBank').previousElementSibling.textContent=cashLabel();$('finExp').previousElementSibling.textContent='Operating expenses';
- let action=$('finActions');if(!action){action=document.createElement('div');action.id='finActions';parent.append(action)}
- action.innerHTML='<div class="b2-pills">'+['month','last','year','all','custom'].map((p,i)=>'<button class="se-action '+(financePeriod===p?'active':'')+'" data-period="'+p+'">'+['This month','Last month','YTD','All time','Custom'][i]+'</button>').join('')+'</div>'+(financePeriod==='custom'?'<div class="b2-row"><label>From <input type="date" class="se-input" id="customStart" value="'+esc(customStart)+'"></label><label>To <input type="date" class="se-input" id="customEnd" value="'+esc(customEnd)+'"></label></div>':'')+'<div class="b2-pills">'+btn('Deposit','data-cash="deposit"')+btn('Owner draw','data-cash="withdrawal"')+btn('Reconcile cash','data-cash="balance"')+'</div><div class="se-muted text-xs">Manual cash entries never change your Found account. Bank-connected balances override the manual display.</div>';
- action.innerHTML+=state.financialBaseline?'<p class="se-muted">Financial tracking since '+esc(state.financialBaseline.date)+' · Opening balance '+money(state.financialBaseline.openingBalance)+'</p>':btn('Start fresh financially','data-financial-reset');
- const capital=panel2('finCapital','Capital & payouts','<div class="b2-row"><span>Watch inventory</span><b>'+money(sum(activeWatches(),actualCost))+'</b></div><div class="b2-row"><span>Parts inventory</span><b>'+money(sum(state.parts,p=>p.quantity*p.unitCost))+'</b></div><div class="b2-row"><span>Potential watch sales <small class="se-muted">'+projectionCoverage()+'</small></span><b>'+projectionMoney(potentialSales())+'</b></div><div class="b2-row"><span>Estimated profit (serviced)</span><b>'+projectionMoney(projectedProfit())+'</b></div>'+platforms.map(p=>[p,sum(activeOrders().filter(o=>o.platform===p&&!o.paidOut),o=>o.net)]).filter(a=>a[1]).map(([p,v])=>'<div class="b2-row"><span>'+esc(p)+' outstanding</span><b>'+money(v)+'</b></div>').join(''));
- if(!capital.isConnected)parent.after(capital);
- const platformProfit=platforms.map(name=>[name,activeOrders().filter(o=>SecondEraBank.afterBaseline(state,'orders',o,o.saleDate)&&dateIn(o.saleDate,financePeriod)&&o.platform===name)]).filter(([,orders])=>orders.length);const chart=panel2('finChart','Performance',chartHtml()+'<div class="b2-row"><span>Average watch profit in period</span><b>'+money(m.count?m.profit/m.count:0)+'</b></div>'+platformProfit.map(([name,orders])=>'<div class="b2-row"><span>'+esc(name)+' · '+orders.length+' sales</span><b>'+money(sum(orders,o=>o.profit))+'</b></div>').join(''),true);if(!chart.isConnected)capital.after(chart);
+ const periodLabel={month:'This month',last:'Last month',year:'Year to date',all:'All time',custom:'Custom range'}[financePeriod]||'This month';
+ // Dashboard hero: profit, available, outstanding, expenses — each shown once.
+ $('finProfitLabel').textContent='Net business profit · '+periodLabel;
+ const hero=$('finProfitHero');hero.textContent=money(m.business);
+ hero.classList.remove('profit-positive','profit-negative','profit-neutral');hero.classList.add(profitTone(m.business));
+ $('finProfitSub').textContent=m.margin.toFixed(1)+'% of revenue · '+m.count+' sale'+(m.count===1?'':'s')+' in period';
+ $('finBank').textContent=money(cash);$('finBankLabel').textContent=cashLabel();
+ $('finPending').textContent=money(pending);
+ $('finExp').textContent=money(m.overhead);
+ $('finPeriodBar').innerHTML='<div class="b2-pills" style="margin:0">'+['month','last','year','all','custom'].map((p,i)=>'<button type="button" class="se-action '+(financePeriod===p?'active':'')+'" data-period="'+p+'">'+['This month','Last month','YTD','All time','Custom'][i]+'</button>').join('')+'</div>'+(financePeriod==='custom'?'<div class="b2-row"><label>From <input type="date" class="se-input" id="customStart" value="'+esc(customStart)+'"></label><label>To <input type="date" class="se-input" id="customEnd" value="'+esc(customEnd)+'"></label></div>':'');
+ const goalInput=$('finGoalInput');if(document.activeElement!==goalInput)goalInput.value=state.goal;
+ // Cash actions + baseline live in the folded Goal & cash settings.
+ $('finActions').innerHTML='<div class="b2-pills">'+btn('Deposit','data-cash="deposit"')+btn('Owner draw','data-cash="withdrawal"')+btn('Reconcile cash','data-cash="balance"')+'</div><div class="se-muted text-xs">Manual cash entries never change your Found account. Bank-connected balances override the manual display.</div>'+(state.financialBaseline?'<p class="se-muted text-xs" style="margin-top:8px">Financial tracking since '+esc(state.financialBaseline.date)+' · Opening balance '+money(state.financialBaseline.openingBalance)+'</p>':btn('Start fresh financially','data-financial-reset'));
+ // Compact capital: inventory, parts, potential, estimated profit.
+ const capStat=(label,value,sub='')=>'<div class="se-subcard"><span class="stat-label">'+esc(label)+'</span><strong class="stat-value">'+esc(value)+'</strong>'+(sub?'<div class="stat-sub">'+esc(sub)+'</div>':'')+'</div>';
+ $('finCapital').innerHTML='<p class="stat-label">Capital</p><div class="fin-capital-grid">'
+  +capStat('Watch inventory',money(sum(activeWatches(),actualCost)))
+  +capStat('Parts inventory',money(sum(state.parts,p=>p.quantity*p.unitCost)))
+  +capStat('Potential watch sales',projectionMoney(potentialSales()),projectionCoverage())
+  +capStat('Estimated profit (serviced)',projectionMoney(projectedProfit()))
+  +'</div>';
+ // Performance: sales breakdown for the period, then the 6-month chart.
+ const platformProfit=platforms.map(name=>[name,activeOrders().filter(o=>SecondEraBank.afterBaseline(state,'orders',o,o.saleDate)&&dateIn(o.saleDate,financePeriod)&&o.platform===name)]).filter(([,orders])=>orders.length);
+ $('finChart').innerHTML='<p class="stat-label">Performance · '+esc(periodLabel)+'</p>'
+  +'<div class="b2-row"><span>Gross sales</span><b>'+money(m.gross)+'</b></div>'
+  +'<div class="b2-row"><span>Net sales proceeds</span><b>'+money(m.net)+'</b></div>'
+  +'<div class="b2-row"><span>Cost of watches sold</span><b>'+money(m.cogs)+'</b></div>'
+  +'<div class="b2-row"><span>Average watch profit</span><b>'+money(m.count?m.profit/m.count:0)+'</b></div>'
+  +platformProfit.map(([name,orders])=>'<div class="b2-row"><span>'+esc(name)+' · '+orders.length+' sales</span><b>'+money(sum(orders,o=>o.profit))+'</b></div>').join('')
+  +chartHtml();
  $('finDirectFound')?.remove();
- const bank=panel2('finBankFeed','Found Bank',bankFeedHtml(),true);if(!bank.isConnected)chart.after(bank);
- const ledger=$('ledgerList');ledger.className='se-card b2-section';
+ // Reconciliation and ledger stay in their folded-closed <details> in the markup;
+ // only their bodies re-render, so an opened fold stays open while searching.
+ $('finBankFeed').innerHTML=bankFeedHtml();
  const entries=state.ledger.filter(l=>(showReversed||(!l.reversed&&l.kind!=='reversal'))&&dateIn(l.date,financePeriod)&&(!ledgerQuery||[l.label,l.category,l.date].join(' ').toLowerCase().includes(ledgerQuery)));
- ledger.innerHTML='<h3>Transaction ledger</h3><div class="b2-row"><input id="ledgerSearch2" name="ledger_search" autocomplete="off" class="se-input rounded-lg p-2" placeholder="Search ledger" value="'+esc(ledgerQuery)+'">'+btn('Export CSV','id="ledgerExport2"')+'</div><div class="b2-table-wrap"><table class="b2-table"><thead><tr><th>Date</th><th>Description</th><th>Type / category</th><th>Amount</th><th></th></tr></thead><tbody>'+entries.map(l=>'<tr><td>'+esc(l.date||'—')+'</td><td>'+esc(l.label)+'</td><td>'+esc(l.reversed?'Reversed':l.category||l.kind||'Legacy')+'</td><td>'+money(l.amount)+'</td><td>'+(!l.reversed&&isExpense(l)?btn('Reverse','data-ledger-reverse="'+esc(l.id)+'"'):'')+'</td></tr>').join('')+'</tbody></table></div>'+(entries.length?'':'<p class="se-muted">No transactions in this period.</p>');
- for(const [node,title] of [[parent,'Business settings & cash'],[capital,'Capital & payouts'],[chart,'Performance'],[ledger,'Transaction ledger']]){if(!node.parentElement.classList.contains('finance-fold')){const fold=document.createElement('details');fold.className='finance-fold';fold.id='fold-'+(node.id||'settings');fold.innerHTML='<summary>'+title+'</summary>';node.before(fold);fold.append(node);}}
+ $('ledgerList').innerHTML='<div class="b2-row"><input id="ledgerSearch2" name="ledger_search" autocomplete="off" class="se-input rounded-lg p-2" placeholder="Search ledger" value="'+esc(ledgerQuery)+'">'+btn('Export CSV','id="ledgerExport2"')+'</div><div class="b2-table-wrap"><table class="b2-table"><thead><tr><th>Date</th><th>Description</th><th>Type / category</th><th>Amount</th><th></th></tr></thead><tbody>'+entries.map(l=>'<tr><td>'+esc(l.date||'—')+'</td><td>'+esc(l.label)+'</td><td>'+esc(l.reversed?'Reversed':l.category||l.kind||'Legacy')+'</td><td>'+money(l.amount)+'</td><td>'+(!l.reversed&&isExpense(l)?btn('Reverse','data-ledger-reverse="'+esc(l.id)+'"'):'')+'</td></tr>').join('')+'</tbody></table></div>'+(entries.length?'':'<p class="se-muted">No transactions in this period.</p>');
 }
 function bankLinked(t){return !!(t.matchedOrderId||t.matchedLedgerId||t.matchedWatchId||t.matchedPartId)}
 function bankReview(t){return !!t.reviewReason||t.pending||!t.classification||t.classification==='unreviewed'}
@@ -307,7 +342,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  for(const stage of ['Waiting for parts','Ready for timegraph','Ready for functional check','Ready to list','Donor']){const b=document.createElement('button');b.type='button';b.className='se-action inv-filter';b.dataset.stage=stage;b.textContent=stage;b.onclick=()=>{invFilter=stage;renderAll()};$('invFilters').append(b);}
  $('clearSearch').onclick=()=>{$('invSearch').value='';invFilter='All';renderAll()};
  if($('partsOpen'))$('partsOpen').onclick=partsDialog;
- $('ovAccountsBtn').addEventListener('click',e=>{e.stopImmediatePropagation();partsDialog()},true);
+ $('ovAccountsBtn')?.addEventListener('click',e=>{e.stopImmediatePropagation();partsDialog()},true);
  $('foundConnect').onclick=connectFound;$('foundSync').onclick=()=>syncFound(false);setInterval(()=>autoFoundCheck(),5*60000);setInterval(()=>nativeAutoCheck(),60000);
  $('nativeFoundPanel')?.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.nativeAction)nativeRun(b.dataset.nativeAction);if(b.dataset.nativeBusiness)nativeRun('select',b.dataset.nativeBusiness)});
  try{const u=new URL(location.href),result=u.searchParams.get('found_native');if(result){u.searchParams.delete('found_native');history.replaceState({},'',u.pathname+u.search);if(result==='failed')setTimeout(()=>toast('Found authorization did not complete. Reconnect in Settings.'),1000);else setTimeout(()=>{switchTab('accounts');toast('Found authorized. Choose your business.');},1000);}}catch{}
