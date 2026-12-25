@@ -55,9 +55,46 @@ function projectedAt(w,price){return price*(1-(w.estimatedFeePct??15)/100)-(w.es
 function potentialSales(){const average=averageSalePrice();return sum(eligibleForProjection(),w=>projectionPrice(w,average))}
 function projectedProfit(){const average=averageSalePrice();return sum(eligibleForProjection().filter(w=>projectionPrice(w,average)!==null),w=>projectedAt(w,projectionPrice(w,average)))}
 function projectionCoverage(){const all=eligibleForProjection(),valued=all.filter(w=>servicedPrice(w)!==null).length,remaining=all.length-valued,average=averageSalePrice();return valued+' individually valued'+(remaining?(average===null?' · '+remaining+' awaiting sale history':' · '+remaining+' at avg '+money(average)):'')}
+function projectionWarning(){const all=eligibleForProjection(),remaining=all.filter(w=>servicedPrice(w)===null).length;if(!remaining)return '';const noun=remaining===1?'watch':'watches';return averageSalePrice()===null?remaining+' '+noun+' excluded from potential — no valuation or sale history yet.':remaining+' '+noun+' estimated from your average sale price.'}
 function hasProjection(){const all=eligibleForProjection();return !all.length||all.some(w=>projectionPrice(w)!==null)}
 function projectionMoney(value){return hasProjection()?money(value):'—'}
 function profitTone(value){const n=Number(value);return Number(Math.abs(n).toFixed(2))===0?'profit-neutral':n<0?'profit-negative':'profit-positive'}
+
+// Marketplace seller metrics arrive via /api/agent-ingest into
+// state.sellerMetrics {fetchedAt,windowDays,totals,listings,provenance}.
+// Until then the section shows em dashes, never fictional zeros.
+function sellerStaleLabel(fetchedAt){
+ const t=Date.parse(fetchedAt||'');if(!Number.isFinite(t))return {text:'',stale:false};
+ const mins=Math.max(0,Math.round((Date.now()-t)/60000));
+ const age=mins<60?mins+'m ago':mins<2880?Math.round(mins/60)+'h ago':Math.round(mins/1440)+'d ago';
+ return {text:'Updated '+age+(mins>=2880?' · may be stale':''),stale:mins>=2880};
+}
+function showMarketplace(){
+ const sm=state.sellerMetrics,totals=sm&&typeof sm==='object'?sm.totals:null;
+ const num=v=>Number.isFinite(Number(v))&&v!==null&&v!==''?Number(v).toLocaleString('en-US'):'—';
+ const has=!!totals&&['activeListings','clicks','saves','inquiries'].some(k=>Number.isFinite(Number(totals[k]))&&totals[k]!==null&&totals[k]!=='');
+ $('ovMarketTitle').textContent='Marketplace · last '+(Number(sm?.windowDays)>0?Number(sm.windowDays):7)+' days';
+ $('ovMktActive').textContent=has?num(totals.activeListings):'—';
+ $('ovMktClicks').textContent=has?num(totals.clicks):'—';
+ $('ovMktSaves').textContent=has?num(totals.saves):'—';
+ $('ovMktInquiries').textContent=has?num(totals.inquiries):'—';
+ const stale=sellerStaleLabel(sm?.fetchedAt),staleEl=$('ovMarketStale');
+ staleEl.textContent=has?stale.text:'';staleEl.classList.toggle('is-stale',has&&stale.stale);
+ $('ovMktUnavailable').hidden=has;
+ const listings=has&&Array.isArray(sm.listings)?sm.listings.filter(l=>l&&typeof l.title==='string'&&l.title):[];
+ const top=listings.slice().sort((a,b)=>(Number(b.clicks)||0)-(Number(a.clicks)||0)||(Number(b.saves)||0)-(Number(a.saves)||0))[0];
+ const topEl=$('ovMktTop');
+ if(top){topEl.hidden=false;topEl.innerHTML='<span class="se-muted">Top listing · </span><b>'+esc(top.title)+'</b> <span class="se-muted">'+num(top.clicks)+' clicks · '+num(top.saves)+' saves · '+num(top.inquiries)+' inquiries'+(Number.isFinite(Number(top.price))&&top.price!==null?' · '+money(top.price):'')+'</span>';}
+ else{topEl.hidden=true;topEl.innerHTML='';}
+}
+function showSalesOverview(m){
+ $('ovSalesCount').textContent=m.count;
+ $('ovSalesGross').textContent=money(m.gross);
+ $('ovSalesAvg').textContent=m.count?money(m.profit/m.count):'—';
+ $('ovAwaitShip').textContent=activeOrders().filter(o=>o.fulfillment==='Awaiting shipment').length;
+ const awaiting=activeOrders().filter(o=>!o.paidOut);
+ $('ovAwaitPayout').textContent=awaiting.length+(awaiting.length?' · '+money(sum(awaiting,o=>o.net)):'');
+}
 function showOverview(){
  const m=stats('month'),pending=pendingNet(),bank=bankCash(),goal=state.goal;
  $('ovProfitLabel').textContent='Net business profit · This month';
@@ -74,13 +111,16 @@ function showOverview(){
  $('ovActive').textContent=activeWatches().length;
  $('ovCapitalValue').textContent=money(inventoryValue());
  $('ovPotentialValue').textContent=projectionMoney(potentialSales());
- $('ovPotentialSub').textContent='Est. profit '+projectionMoney(projectedProfit());
+ $('ovPotentialProfit').textContent='Estimated profit '+projectionMoney(projectedProfit());
+ const potentialWarning=projectionWarning(),warningEl=$('ovPotentialWarning');
+ warningEl.textContent=potentialWarning;warningEl.hidden=!potentialWarning;
  $('ovDirectFound')?.remove();
+ showMarketplace();showSalesOverview(m);
  // Compact pipeline strip; data-pipeline values stay the stageDisplay names.
  const stages=[['Sourced','Sourced'],['Bench','Bench'],['Waiting for parts','Waiting parts'],['Ready for timegraph','Timegraph'],['Ready for functional check','Functional'],['Ready to list','Ready to list'],['Listed','Listed'],['Donor','Donor']];
  $('ovPipelineStrip').innerHTML=stages.map(([stage,label])=>'<button type="button" class="se-subcard" data-pipeline="'+esc(stage)+'"><b>'+activeWatches().filter(w=>stageDisplay(w)===stage).length+'</b><small>'+esc(label)+'</small></button>').join('');
- const rows=state.ledger.filter(l=>!l.reversed&&l.kind!=='reversal').slice(0,5);
- $('ovActivity').innerHTML=rows.map(l=>'<div class="b2-row"><span>'+esc(l.label)+(l.date?' <small class="se-muted">'+esc(l.date)+'</small>':'')+'</span><b class="'+(l.amount>=0?'profit-positive':'profit-negative')+'">'+money(l.amount)+'</b></div>').join('')||'<p class="se-muted">No activity yet. Receive a watch or record a sale and it will appear here.</p>';
+ const rows=state.ledger.filter(l=>!l.reversed&&l.kind!=='reversal').slice(0,3);
+ $('ovActivity').innerHTML=rows.map(l=>'<div class="b2-row"><span>'+esc(l.label)+(l.date?' <small class="se-muted">'+esc(l.date)+'</small>':'')+'</span><b class="'+(l.amount>=0?'profit-positive':'profit-negative')+'">'+money(l.amount)+'</b></div>').join('')||'<p class="se-muted">No activity yet.</p>';
 }
 function saleMargin(o){return Number(o.gross)>0&&Number.isFinite(Number(o.profit))?Number(o.profit)/Number(o.gross)*100:null}
 function marginText(o){const m=saleMargin(o);return m===null?'—':m.toFixed(1)+'%'}

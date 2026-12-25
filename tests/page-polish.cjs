@@ -5,10 +5,10 @@ let n=0;const ok=(c,m)=>{assert(c,m);n++;console.log('PASS',m)};
 ok(html.includes('id="ovProfit"')&&html.includes('id="ovGoalBar"'),'overview profit hero + goal');
 ok(html.includes('id="ovBank"')&&html.includes('id="ovPending"'),'overview available + outstanding');
 ok(html.includes('id="ovCapitalValue"')&&html.includes('id="ovPotentialValue"')&&html.includes('id="ovActive"'),'overview secondary capital/potential/active');
-ok(html.includes('id="ovIntakeBtn"')&&!html.includes('id="ovTimegraphBtn"')&&!html.includes('id="ovSaleBtn"'),'overview only Receive shortcut');
-// Compact Overview dimensions (GPT spec): no tagline, small date beside heading,
+ok(!html.includes('ovIntakeBtn')&&!html.includes('ov-receive'),'overview no Receive button (Workflows hub only)');
+// Compact Overview dimensions: no tagline, small date beside heading,
 // 32px profit in 14px hero, inline goal + 4px bar, 19px split values,
-// 46px Receive, 11px/20px three-column stat strip, 10px gaps.
+// shared three-column stat strip, marketplace + sales sections, no Receive.
 ok(!html.includes('From sourcing to restoration, sales and payouts.'),'overview tagline removed');
 ok(html.includes('class="ov-heading"')&&html.includes('id="desktopToday"'),'overview date beside heading');
 ok(html.includes('#tab-overview .desktop-date{font-size:11px'),'overview date small');
@@ -18,12 +18,22 @@ ok(html.includes('.ov-hero-value{font-size:32px'),'overview profit 32px');
 ok(html.includes('class="ov-profit-row"')&&html.indexOf('id="ovProfit"')<html.indexOf('id="ovGoalText"')&&html.indexOf('id="ovGoalText"')<html.indexOf('class="ov-goal-track"'),'overview goal inline with profit');
 ok(html.includes('.ov-goal-track{width:100%;height:4px'),'overview goal bar 4px');
 ok(html.includes('.ov-hero-split .stat-value{font-size:19px'),'overview bank/outstanding 19px');
-ok(html.includes('#ovIntakeBtn{width:100%;height:46px'),'overview Receive full-width 46px');
-ok(html.includes('.ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'),'overview stat strip 3 columns, 10px gaps');
-ok(html.includes('.ov-secondary .se-card{padding:11px'),'overview stat strip padding 11');
-ok(html.includes('.ov-secondary .stat-value{font-size:20px'),'overview stat strip values 20px');
+ok(html.indexOf('id="ovPending"')<html.indexOf('id="ovCapital"')&&html.indexOf('id="ovCapital"')<html.indexOf('id="ovMarket"')&&html.indexOf('id="ovMarket"')<html.indexOf('id="ovSales"')&&html.indexOf('id="ovSales"')<html.indexOf('id="ovPipeline"'),'overview order hero, strip, marketplace, sales, pipeline');
+const statStrip=html.slice(html.indexOf('id="ovCapital"'),html.indexOf('id="ovMarket"'));
+ok(statStrip.includes('class="ov-secondary se-card"')&&[...statStrip.matchAll(/class="ov-stat"/g)].length===3,'overview stats one shared container, 3 columns');
+ok(!statStrip.includes('class="se-card"')&&!statStrip.includes('stat-sub'),'overview stats no individual cards or routine subtext');
+ok(html.includes('.ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0}'),'overview stat strip shared 3-column layout');
+ok(html.includes('.ov-stat+.ov-stat{border-left:1px solid'),'overview stat strip dividers');
+ok(statStrip.includes('>Capital<span class="ov-sr-only"> invested in unsold watches and parts</span>'),'overview Capital single-line label, full accessible label');
+ok(statStrip.includes('>Potential<span class="ov-sr-only"> sales</span>'),'overview Potential single-line label, full accessible label');
+ok(statStrip.includes('>Active<span class="ov-sr-only"> watches in unsold inventory</span>'),'overview Active single-line label, full accessible label');
+ok(html.includes('.ov-secondary .stat-label{display:block;font-size:10px')&&html.includes('white-space:nowrap}'),'overview stat labels single line');
+ok(html.includes('.ov-secondary .stat-value{font-size:16px')&&html.includes('white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums'),'overview stat values 16px nowrap tabular');
+ok(statStrip.includes('id="ovPotentialProfit" class="ov-sr-only"')&&beta.includes("$('ovPotentialProfit').textContent='Estimated profit '"),'overview estimated profit preserved accessibly, not as subtext');
+ok(statStrip.includes('id="ovPotentialWarning" class="ov-stat-warning" hidden')&&beta.includes('function projectionWarning()')&&beta.includes('warningEl.hidden=!potentialWarning'),'overview potential warning only when coverage is incomplete');
+ok(!html.includes('ovPotentialSub')&&!beta.includes('ovPotentialSub'),'overview routine potential subtext removed');
 ok(html.includes('id="ovPipelineStrip"')&&beta.includes('data-pipeline'),'pipeline compact strip');
-ok(beta.includes('slice(0,5)'),'activity 5');
+ok(beta.includes('slice(0,3)'),'activity 3');
 // Inventory segmented + sold
 for(const v of ['watches','parts','sold'])ok(html.includes(`data-inv-view="${v}"`),'segment '+v);
 ok(!html.includes('data-stage="Sold"'),'no Sold chip in watches');

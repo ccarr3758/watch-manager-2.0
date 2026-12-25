@@ -401,12 +401,26 @@
     .ov-hero-split{display:grid;grid-template-columns:1fr 1fr;gap:10px;border-top:1px solid #64748b33;padding-top:9px}
     .ov-hero-split .stat-value{font-size:19px;line-height:1.1;font-weight:750;margin-top:2px}
     #ovBankLabel{font-size:9px;letter-spacing:.02em}
-    #ovIntakeBtn{width:100%;height:46px;padding:0}
-    .ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-    .ov-secondary .se-card{padding:11px;min-width:0}
-    .ov-secondary .stat-label{font-size:9.5px;line-height:1.25;letter-spacing:.04em}
-    .ov-secondary .stat-value{font-size:20px;line-height:1.1;font-weight:750;margin-top:3px;display:block}
-    .ov-secondary .stat-sub{font-size:9.5px;line-height:1.25;margin-top:2px}
+    .ov-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 0 4px}
+    .ov-market-grid .ov-stat{padding:0 8px}
+    .ov-market-grid .stat-label{display:block;font-size:9px;line-height:1.2;letter-spacing:.05em;white-space:nowrap}
+    .ov-market-grid .stat-value{font-size:17px;line-height:1.15;font-weight:750;margin-top:3px;display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .ov-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+    .ov-stale{font-size:10px;color:#94a3b8;white-space:nowrap}
+    .ov-stale.is-stale{color:#fbbf24;font-weight:700}
+    body.light-mode .ov-stale{color:#57534e}
+    .ov-top-listing{font-size:12px;line-height:1.4;border-top:1px solid #64748b33;padding-top:8px;margin-top:6px;overflow-wrap:anywhere}
+    .ov-unavailable{font-size:12px;color:#94a3b8;padding:2px 0 4px}
+    body.light-mode .ov-unavailable{color:#57534e}
+    .ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0}
+    .ov-stat{position:relative;min-width:0;padding:0 10px}
+    .ov-stat+.ov-stat{border-left:1px solid #64748b33}
+    body.light-mode .ov-stat+.ov-stat{border-left-color:#d6d3cd}
+    .ov-secondary .stat-label{display:block;font-size:10px;line-height:1.2;letter-spacing:.06em;white-space:nowrap}
+    .ov-secondary .stat-value{font-size:16px;line-height:1.15;font-weight:750;margin-top:3px;display:block;white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+    .ov-stat-warning{grid-column:1/-1;margin:8px 10px 0;padding-top:8px;border-top:1px solid #64748b33;font-size:11px;line-height:1.35;color:#fbbf24}
+    body.light-mode .ov-stat-warning{border-top-color:#d6d3cd;color:#92400e}
+    .ov-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .ov-pipe-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;overflow:visible}
     .ov-pipe-strip button{min-width:0;border-radius:12px;padding:9px 6px;text-align:center;color:inherit;cursor:pointer;overflow-wrap:anywhere}
     #invFilters{flex-wrap:wrap;overflow:visible}
@@ -464,10 +478,14 @@
     #tab-finances .bank-item-text small{font-size:11px;color:#94a3b8}
     #tab-finances .bank-in{color:#34d399}
     @media(min-width:960px){
-      #tab-overview>.overview-goal,#tab-overview>.ov-secondary{grid-column:1/-1;margin:0!important}
+      #tab-overview>.overview-goal,#tab-overview>.ov-secondary,#tab-overview>.ov-market,#tab-overview>.ov-sales{grid-column:1/-1;margin:0!important}
       #tab-overview>.overview-pipeline,#tab-overview>.overview-activity{margin:0!important;padding:20px}
       #tab-finances>#financeMetrics,#tab-finances>.finance-fold{grid-column:1/-1}
       #tab-finances .fin-capital-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(min-width:1151px){
+      #tab-overview>.overview-pipeline{order:1}
+      #tab-overview>.overview-activity{order:2}
     }
     @media(max-width:480px){
       #finProfitHero{font-size:29px}
@@ -583,7 +601,7 @@
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview">
       <div class="desktop-pagehead"><div class="ov-heading"><div class="desktop-eyebrow">YOUR WATCH BUSINESS</div><h2>Workshop overview</h2></div><span class="desktop-date" id="desktopToday"></span></div>
-      <!-- Hero: profit vs goal, available, outstanding. Receive is the only shortcut. -->
+      <!-- Hero: profit vs goal, available, outstanding. -->
       <div class="overview-goal se-card shadow-sm">
         <div class="ov-profit-head">
           <p id="ovProfitLabel" class="stat-label">Net business profit · This month</p>
@@ -606,26 +624,47 @@
             <p id="ovPending" class="stat-value text-amber-400">$0.00</p>
           </div>
         </div>
-        <button type="button" id="ovIntakeBtn" class="rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold transition">+ Receive watch</button>
       </div>
 
-      <!-- Secondary: capital / potential / active (filled by showOverview) -->
-      <div id="ovCapital" class="ov-secondary">
-        <div class="se-card">
-          <span class="stat-label">Capital invested</span>
+      <!-- Secondary: one shared capital / potential / active strip (filled by showOverview) -->
+      <div id="ovCapital" class="ov-secondary se-card" role="group" aria-label="Inventory summary">
+        <div class="ov-stat">
+          <span class="stat-label">Capital<span class="ov-sr-only"> invested in unsold watches and parts</span></span>
           <strong id="ovCapitalValue" class="stat-value">$0.00</strong>
-          <div class="stat-sub">Unsold watches &amp; parts</div>
         </div>
-        <div class="se-card">
-          <span class="stat-label">Potential sales</span>
+        <div class="ov-stat">
+          <span class="stat-label">Potential<span class="ov-sr-only"> sales</span></span>
           <strong id="ovPotentialValue" class="stat-value">$0.00</strong>
-          <div id="ovPotentialSub" class="stat-sub">Est. profit —</div>
+          <span id="ovPotentialProfit" class="ov-sr-only"></span>
         </div>
-        <div class="se-card">
-          <span class="stat-label">Active watches</span>
+        <div class="ov-stat">
+          <span class="stat-label">Active<span class="ov-sr-only"> watches in unsold inventory</span></span>
           <strong id="ovActive" class="stat-value">0</strong>
-          <div class="stat-sub">Unsold inventory</div>
         </div>
+        <p id="ovPotentialWarning" class="ov-stat-warning" hidden></p>
+      </div>
+
+      <!-- Marketplace performance (agent-ingested seller metrics; em dash until data arrives) -->
+      <div id="ovMarket" class="ov-market se-card p-4">
+        <div class="ov-section-head"><p class="stat-label" id="ovMarketTitle">Marketplace · last 7 days</p><span id="ovMarketStale" class="ov-stale"></span></div>
+        <div class="ov-market-grid" role="group" aria-label="Marketplace performance">
+          <div class="ov-stat"><span class="stat-label">Active listings</span><strong id="ovMktActive" class="stat-value">—</strong></div>
+          <div class="ov-stat"><span class="stat-label">Clicks</span><strong id="ovMktClicks" class="stat-value">—</strong></div>
+          <div class="ov-stat"><span class="stat-label">Saves</span><strong id="ovMktSaves" class="stat-value">—</strong></div>
+          <div class="ov-stat"><span class="stat-label">Inquiries</span><strong id="ovMktInquiries" class="stat-value">—</strong></div>
+        </div>
+        <p id="ovMktTop" class="ov-top-listing" hidden></p>
+        <p id="ovMktUnavailable" class="ov-unavailable">Marketplace data not yet available</p>
+      </div>
+
+      <!-- Sales this month + fulfillment/payout queues (from recorded orders) -->
+      <div id="ovSales" class="ov-sales se-card p-4">
+        <p class="stat-label">Sales · this month</p>
+        <div class="b2-row"><span>Sales</span><b id="ovSalesCount">0</b></div>
+        <div class="b2-row"><span>Gross</span><b id="ovSalesGross">$0.00</b></div>
+        <div class="b2-row"><span>Avg profit / sale</span><b id="ovSalesAvg">—</b></div>
+        <div class="b2-row"><span>Awaiting shipment</span><b id="ovAwaitShip">0</b></div>
+        <div class="b2-row"><span>Awaiting payout</span><b id="ovAwaitPayout">0</b></div>
       </div>
 
       <!-- Compact pipeline strip (filled by showOverview) -->
@@ -2512,7 +2551,7 @@
     function refreshLive(){const l=$('flowLive');if(l)l.innerHTML=flow.kind==='sale'?salesSummary():costSummary();}
     function bindFlows(){
       const bind=(id,kind)=>$(id).addEventListener('click',()=>openFlow(kind));
-      [['openWizardBtn','hub'],['ovIntakeBtn','intake'],['invNew','intake'],['ordNewSaleBtn','sale'],['finExpenseBtn','expense']].forEach(([id,k])=>bind(id,k));
+      [['openWizardBtn','hub'],['invNew','intake'],['ordNewSaleBtn','sale'],['finExpenseBtn','expense']].forEach(([id,k])=>bind(id,k));
       [['wmRestore','restoration'],['wmTiming','timing'],['wmList','listing']].forEach(([id,k])=>$(id).addEventListener('click',()=>{
         const w=state.watches.find(x=>x.id===$('wmId').value);if(!w||w.stage==='Sold'||w.disassembled){toast('Choose an unsold watch');return;}
         // Preserve edits through the normal detail save mechanism before entering another wizard.
