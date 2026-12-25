@@ -144,19 +144,31 @@ ok(beta.includes('data-match-confirm')&&beta.includes('data-match-dismiss')&&bet
 ok(beta.includes('SecondEraListingMatch.applyMatch(state,listing,watchId,localDate())'),'confirm writes via applyMatch');
 ok(beta.includes("commit2('Matched"),'confirm saves through commit2');
 ok(beta.includes('Ready to list · no live listing')||html.includes('Ready to list · no live listing'),'ready-to-list section labeled');
-ok(beta.includes('No model match in inventory'),'no-evidence state shown, never auto-matched');
-ok(beta.includes('data-match-add=')&&beta.includes('Add to inventory as Listed'),'per-listing add-as-Listed button');
+ok(beta.includes('No inventory match'),'short no-evidence status shown, never auto-matched');
+ok(beta.includes('data-match-add=')&&beta.includes('>Add as Listed</button>'),'per-listing Add as Listed primary');
 ok(beta.includes('SecondEraListingMatch.addListingAsWatch(state,listing,localDate(),uid)'),'add writes via addListingAsWatch');
-ok(html.includes('data-match-add-all')&&beta.includes('Add all unmatched as Listed')||beta.includes("unmatched as Listed"),'bulk add-all button labeled');
+ok(html.includes('data-match-add-all')&&beta.includes("'Add all '+pending.length+' as Listed'"),'bulk add-all button labeled');
 ok(beta.includes('SecondEraListingMatch.addAllUnmatched(state,localDate(),uid)')&&beta.includes("confirm('Add all "),'bulk add confirms before creating watches');
 // Collapsed by default behind tap-to-expand; static <details> keeps open
 // state across re-renders.
 ok(/<details id="ovMatchDetails"[^>]*>/.test(html)&&!/<details id="ovMatchDetails"[^>]*\bopen\b/.test(html),'match queue collapsed by default');
 ok(html.includes('<summary><span class="stat-label">Match listings to inventory</span>'),'tap-to-expand summary header');
-// No page widening: section capped, select full-width min-width 0,
-// controls wrap instead of forcing horizontal overflow.
+// Compact cards: two-line plain title with a small link icon, price chip,
+// one gold 44px primary, quiet text secondaries, picker hidden until asked.
+ok(beta.includes('<article class="ov-match-row">')&&beta.includes('class="ov-match-price"'),'match listings render as compact cards with price chip');
+ok(/\.ov-match-title\{[^}]*-webkit-line-clamp:2[^}]*overflow:hidden/.test(html),'match title clamps to two lines');
+ok(beta.includes('class="ov-match-link"')&&/\.ov-match-link\{[^}]*text-decoration:none/.test(html)&&!html.includes('.ov-match-title a{'),'small link icon, title not underlined');
+ok(/\.ov-match-primary\{[^}]*min-height:44px[^}]*background:#c8944b/.test(html),'gold primary action is 44px');
+ok(beta.includes('data-match-existing=')&&beta.includes('>Match existing</button>')&&beta.includes('>Skip</button>'),'Match existing and Skip are secondary text actions');
+ok(/\.ov-match-text\{[^}]*min-height:44px[^}]*border:0[^}]*background:transparent/.test(html),'secondary actions are quiet text buttons');
+ok(beta.includes('class="ov-match-chip">Suggested · ')&&beta.includes('class="ov-match-primary" data-match-confirm='),'suggestion chip with Confirm as primary');
+ok(beta.includes('data-match-picker=')&&beta.includes("pickerOpen?'':' hidden'")&&beta.includes('aria-expanded='),'existing-watch picker hidden until Match existing');
+ok(beta.includes('matchExistingOpen.has(id)?matchExistingOpen.delete(id):matchExistingOpen.add(id)'),'Match existing toggles picker and survives re-renders');
+ok(!beta.includes('No model match in inventory — add it as Listed, or pick a watch yourself.'),'repeated per-listing explanation removed');
+ok(/\.ov-match-bulk\{[^}]*display:inline-flex[^}]*min-height:36px/.test(html)&&!/\.ov-match-bulk\{[^}]*[^-]width:100%/.test(html),'bulk add-all is a smaller secondary button');
+// No page widening: section capped, picker select min-width 0, actions wrap.
 ok(html.includes('#ovMatchReview{max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}'),'match section cannot widen page');
-ok(/\.ov-match-controls\{[^}]*flex-wrap:wrap[^}]*max-width:100%;min-width:0\}/.test(html),'match controls wrap within card');
-ok(/\.ov-match-controls select\{[^}]*width:100%;max-width:100%;min-width:0/.test(html),'match select max-width 100% min-width 0');
-ok(/\.ov-match-row\{[^}]*max-width:100%;min-width:0/.test(html),'compact match rows width-capped');
+ok(/\.ov-match-actions\{[^}]*flex-wrap:wrap[^}]*max-width:100%;min-width:0\}/.test(html),'match actions wrap within card');
+ok(/\.ov-match-picker select\{[^}]*width:100%;max-width:100%;min-width:0/.test(html),'match select max-width 100% min-width 0');
+ok(/\.ov-match-row\{[^}]*max-width:100%;min-width:0/.test(html),'compact match cards width-capped');
 console.log(`ALL PASS (${n})`);

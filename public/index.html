@@ -441,18 +441,28 @@
     .ov-match-details>summary .stat-label{margin:0}
     .ov-match-details>summary::after{content:'▸';color:#94a3b8;font-size:13px;flex:0 0 auto}
     .ov-match-details[open]>summary::after{content:'▾'}
-    .ov-match-bulk{width:100%;max-width:100%;min-height:44px;margin:4px 0 2px;border-radius:11px;font-weight:700;cursor:pointer;background:transparent;border:1px solid #b45309;color:inherit;box-sizing:border-box}
-    .ov-match-row{border-top:1px solid #64748b33;padding:8px 0 6px;max-width:100%;min-width:0;box-sizing:border-box}
-    .ov-match-title{font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;margin:0}
-    .ov-match-title a{color:inherit;text-decoration:underline;text-underline-offset:2px}
-    .ov-match-suggest{font-size:11px;color:#94a3b8;margin:2px 0 6px;line-height:1.35;overflow-wrap:anywhere}
-    body.light-mode .ov-match-suggest{color:#57534e}
-    .ov-match-controls{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;max-width:100%;min-width:0}
-    .ov-match-controls select{flex:1 1 100%;width:100%;max-width:100%;min-width:0;min-height:40px;border-radius:10px;padding:6px 8px;box-sizing:border-box;text-overflow:ellipsis}
-    .ov-match-controls .se-action{flex:1 1 auto;min-width:0;min-height:40px;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;white-space:normal}
-    .ov-match-confirm{background:#b45309;color:#fff;border:0}
-    .ov-match-add{background:transparent;border:1px solid #b45309;color:inherit}
-    .ov-match-dismiss{background:transparent;border:1px solid #64748b55;color:inherit}
+    .ov-match-intro{font-size:11px;line-height:1.4;color:#94a3b8;margin:0 0 8px}
+    body.light-mode .ov-match-intro{color:#57534e}
+    .ov-match-bulk{display:inline-flex;align-items:center;max-width:100%;min-height:36px;margin:0 0 4px;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;background:transparent;border:1px solid #64748b55;color:inherit;box-sizing:border-box}
+    .ov-match-row{margin-top:8px;padding:12px;border:1px solid #64748b2e;border-radius:14px;background:#ffffff06;max-width:100%;min-width:0;box-sizing:border-box}
+    body.light-mode .ov-match-row{background:#00000004}
+    .ov-match-head{display:flex;align-items:flex-start;gap:10px;min-width:0}
+    .ov-match-title{flex:1 1 auto;min-width:0;font-size:13px;font-weight:650;line-height:1.35;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+    .ov-match-link{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:24px;height:24px;margin-left:-6px;border-radius:7px;color:#dca757;text-decoration:none;font-size:12px}
+    body.light-mode .ov-match-link{color:#92400e}
+    .ov-match-price{flex:0 0 auto;padding:3px 8px;border-radius:999px;background:#c8944b1f;color:#e5b372;font-size:12px;font-weight:750;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+    body.light-mode .ov-match-price{color:#92400e}
+    .ov-match-status{font-size:11px;color:#94a3b8;margin:7px 0 0;line-height:1.35;overflow-wrap:anywhere}
+    body.light-mode .ov-match-status{color:#57534e}
+    .ov-match-chip{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:999px;background:#c8944b17;border:1px solid #c8944b38;color:inherit;font-weight:650;overflow-wrap:anywhere}
+    .ov-match-actions{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:9px;max-width:100%;min-width:0}
+    .ov-match-primary{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:#c8944b;color:#201606;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+    .ov-match-text{min-height:44px;padding:0 4px;border:0;background:transparent;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+    body.light-mode .ov-match-text{color:#44403c}
+    .ov-match-picker{display:flex;gap:6px;align-items:stretch;margin-top:8px;max-width:100%;min-width:0}
+    .ov-match-picker[hidden]{display:none}
+    .ov-match-picker select{flex:1 1 auto;width:100%;max-width:100%;min-width:0;min-height:44px;border-radius:10px;padding:6px 8px;box-sizing:border-box;text-overflow:ellipsis}
+    .ov-match-picker-confirm{flex:0 0 auto;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid #c8944b;background:transparent;color:inherit;font-size:12px;font-weight:750;cursor:pointer}
     .ov-match-ready{border-top:1px solid #64748b33;padding-top:8px;margin-top:6px}
     .ov-unavailable{font-size:12px;color:#94a3b8;padding:2px 0 4px}
     body.light-mode .ov-unavailable{color:#57534e}
@@ -710,7 +720,7 @@
              static markup so open state survives re-renders. -->
         <details id="ovMatchDetails" class="ov-match-details">
           <summary><span class="stat-label">Match listings to inventory</span><span id="ovMatchCount" class="ov-stale"></span></summary>
-          <p id="ovMatchIntro" class="ov-unavailable"></p>
+          <p id="ovMatchIntro" class="ov-match-intro"></p>
           <button type="button" id="ovMatchAddAll" class="ov-match-bulk" data-match-add-all hidden>Add all unmatched as Listed</button>
           <div id="ovMatchRows"></div>
           <div id="ovMatchReady" class="ov-match-ready" hidden>
@@ -2885,7 +2895,7 @@
   </script>
 <script src="bank.js?v=20261225c"></script>
 <script src="listing-match.js?v=20261225e"></script>
-<script src="beta2.js?v=20261225e"></script>
+<script src="beta2.js?v=20261225f"></script>
 <script src="parts.js?v=20261225c"></script>
 <style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
 <dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js?v=20261225c"></script>
