@@ -24,7 +24,7 @@ function lotDraftStatus(){
   $('lotDraftClose').disabled=cloud.saving||lotDraft.closing||!!flow.loadingPhoto;
   $('lotDraftDiscard').disabled=cloud.saving||lotDraft.closing||!!flow.loadingPhoto;
 }
-function lotDraftLabel(){return !testMode&&!lotDraft.disabled&&lotDraft.meta?'Resume saved watch lot':'Add a lot of watches';}
+function lotDraftLabel(){return !testMode&&!lotDraft.disabled&&lotDraft.meta?'Resume saved watch lot · saved '+(typeof draftAgeText==='function'?draftAgeText(lotDraft.meta.savedAt):'age unknown'):'Add a lot of watches';}
 function lotDraftKey(){return {owner_id:cloud.user.id,device_id:deviceId()};}
 function lotDraftCount(meta){return Number(meta?.setup?.count);}
 function lotPresent(lot){
@@ -69,7 +69,8 @@ function persistLotDraft(immediate=false){
     if(!same(lotDraft.entries[i],entry)){lotDraft.entries[i]=entry;queueLotRow(i,{entry},lot.lotId);}
   }
   const meta={version:1,setup:clone(setup),mode,step:flow.step,index:mode==='watch'?flow.lotIndex:0};
-  if(!same(lotDraft.meta,meta)||!lotDraft.meta){lotDraft.meta=meta;queueLotRow(-1,meta,lot.lotId);}
+  const prevMeta=lotDraft.meta?{...lotDraft.meta}:null;if(prevMeta)delete prevMeta.savedAt;
+  if(!same(prevMeta,meta)||!lotDraft.meta){meta.savedAt=Date.now();lotDraft.meta=meta;queueLotRow(-1,meta,lot.lotId);}
   if(lotDraft.pending.size){
     clearTimeout(lotDraft.timer);
     if(immediate){lotDraft.timer=null;void flushLotDraft();}
@@ -128,7 +129,7 @@ async function resumeLotDraft(){
       return;
     }
     // Resume the memory copy after a failed draft save instead of reverting to older cloud data.
-    const meta=clone(lotDraft.meta),lot={...meta.setup,entries:[],resumedDraft:true},count=lotDraftCount(meta);
+    const meta=clone(lotDraft.meta),lot={...meta.setup,entries:[],resumedDraft:true,draftSavedAt:meta.savedAt||null},count=lotDraftCount(meta);
     if(lotDraft.pending.size){lot.entries=clone(lotDraft.entries);}
     else if(meta.mode!=='setup'||Number.isInteger(count)&&count>=1&&count<=100){
       const {owner_id,device_id}=lotDraftKey();
@@ -144,7 +145,7 @@ async function resumeLotDraft(){
     lotDraft.entries=clone(lot.entries);$('flowModal').hidden=false;document.body.style.overflow='hidden';
     if(meta.mode==='watch'){if(!Number.isInteger(meta.index)||meta.index<0||meta.index>=count)throw Error('Invalid draft cursor');openLotWatch(lot,meta.index,false,meta.step);}
     else if(meta.mode==='review')openLotReview(lot);
-    else{flow={kind:'watch-lot',step:Math.min(2,Math.max(0,Number(meta.step)||0)),d:lot,dirty:true,serial:++flowSerial};renderFlow();}
+    else{flow={kind:'watch-lot',step:Math.min(2,Math.max(0,Number(meta.step)||0)),d:lot,dirty:true,serial:++flowSerial,resumedDraft:true,draftSavedAt:meta.savedAt||null};renderFlow();}
     lotDraftStatus();
   }catch(e){if(epoch===lotDraft.epoch){toast('Unable to reopen the saved lot. No draft was deleted.');}}
   finally{if(epoch===lotDraft.epoch)lotDraft.loading=false;}

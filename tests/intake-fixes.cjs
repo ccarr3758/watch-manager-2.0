@@ -88,8 +88,8 @@ has('library input multiple no capture', html, /multiple data-photo="'\+key\+'" 
 has('photo append not replace', beta2, /Append, never replace/);
 has('draft coalesce skip unchanged', html, /same\(next,draftLastSent\)/);
 has('lot finish allocation confirm', html, /lotAllocationText/);
-has('draft resumed banner', html, /Draft resumed/);
-has('discard draft any step', html, /Discard draft \/ start over/);
+has('draft restored banner', html, /Draft restored/);
+has('start fresh any step', html, /Start fresh/);
 has('add another after save', html, /Add another watch/);
 has('timegrapher only if running', html, /running\?\{action:'next-workflow',label:'Test on timegrapher'/);
 has('non-destructive AI render', html, /updateAiFieldsInPlace/);

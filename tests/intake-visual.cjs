@@ -29,7 +29,7 @@ has('compact step renders no help paragraph', html, /step\.compact\|\|!step\.hel
 
 // Draft banner -> quiet header status.
 hasNot('no draft callout banner', html, /guide-callout">Draft resumed/);
-has('draft status in header sub', html, /' · Draft resumed'/);
+has('draft status in header sub', html, /Draft restored · saved/);
 has('intake header sub blank (no Guided workshop workflow)', html, /kind==='intake'\?'':'Guided workshop workflow'/);
 
 // Photo card: hero 112-144, thumbs 36-44, no dashed border, 48px pair.

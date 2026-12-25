@@ -387,9 +387,20 @@
     .ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
     .ov-secondary .se-card{padding:12px 14px;min-width:0}
     .ov-secondary .stat-value{font-size:17px;font-weight:750;margin-top:3px;display:block}
-    .ov-pipe-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-    .ov-pipe-strip::-webkit-scrollbar{display:none}
-    .ov-pipe-strip button{flex:1 0 76px;border-radius:12px;padding:9px 6px;text-align:center;color:inherit;cursor:pointer}
+    .ov-pipe-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;overflow:visible}
+    .ov-pipe-strip button{min-width:0;border-radius:12px;padding:9px 6px;text-align:center;color:inherit;cursor:pointer;overflow-wrap:anywhere}
+    #invFilters{flex-wrap:wrap;overflow:visible}
+    #invFilters .inv-filter{flex:0 1 auto;max-width:100%;white-space:normal;text-align:center;line-height:1.25}
+    .inventory-empty h3{font-size:15px;font-weight:750;color:inherit;margin-bottom:4px}
+    .inventory-empty p{margin-bottom:12px}
+    .inventory-empty .empty-cta{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:9px 16px;border-radius:12px;background:#b45309;color:#fff;font-size:13px;font-weight:700;cursor:pointer;border:0}
+    .draft-restored{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid #c8944b66;border-radius:14px;padding:12px;margin-bottom:14px;background:#c8944b14}
+    .draft-restored strong{flex:1 1 180px;font-size:13px}
+    .draft-restored small{display:block;font-weight:500;opacity:.75;margin-top:2px}
+    .settings-advanced{border:1px solid #64748b33;border-radius:12px;padding:10px 12px}
+    .settings-advanced>summary{cursor:pointer;font-size:12px;font-weight:700}
+    .settings-advanced .se-muted{margin-top:8px}
+    button:disabled{opacity:.45;cursor:not-allowed}
     .ov-pipe-strip button:hover{border-color:#c8944b}
     .ov-pipe-strip b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
     .ov-pipe-strip small{display:block;font-size:10px;color:#94a3b8;margin-top:1px;line-height:1.3}
@@ -557,7 +568,7 @@
       <div class="overview-goal se-card p-4 space-y-3 shadow-sm">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <p class="stat-label">Net profit this month</p>
+            <p id="ovProfitLabel" class="stat-label">Net business profit · This month</p>
             <p id="ovProfit" class="ov-hero-value stat-value profit-neutral">$0.00</p>
             <p id="ovGoalText" class="stat-sub">of $500 monthly goal</p>
           </div>
@@ -624,7 +635,7 @@
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
         <input id="invSearch" type="search" name="workshop_watch_search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search watch, dial code, caliber..." class="se-input w-full pl-10 pr-4 py-2.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
       </div>
-      <div id="invFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div id="invFilters" class="flex flex-wrap items-center gap-1.5 pb-0.5" aria-label="Inventory stage filters">
         <button type="button" data-stage="All" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white">All</button>
         <button type="button" data-stage="Sourced" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Sourced</button>
         <button type="button" data-stage="Bench" class="inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card">Bench</button>
@@ -722,6 +733,7 @@
     <section id="tab-accounts" class="hidden space-y-3.5">
       <div class="desktop-pagehead"><div><div class="desktop-eyebrow">CONFIGURATION</div><h2>Settings</h2></div></div>
       <h3 class="settings-section">Integrations</h3>
+      <p id="integrationAuthNote" class="se-card rounded-2xl p-4 text-sm" role="status" hidden></p>
       <div class="se-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
@@ -738,15 +750,14 @@
             <span id="accGeminiStatus" class="text-[10px] font-semibold text-amber-400">Not configured</span>
           </div>
           <div class="flex gap-1.5">
-            <p class="se-muted flex-1">API key is configured on the deployment server, never in your browser.</p>
+            <details class="settings-advanced flex-1"><summary>Advanced</summary><p class="se-muted">API key is configured on the deployment server, never in your browser.</p></details>
             <button type="button" id="accGeminiSave" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test connection</button>
           </div>
         </div>
 
         <div class="se-subcard p-3 rounded-xl space-y-2">
           <div class="text-xs font-bold">Google Lens Market Research</div>
-          <p class="se-muted">Uses SerpApi visual matches and Gemini image analysis without Google Search grounding. Set SERPAPI_API_KEY on Vercel.</p>
-          <p class="se-muted">Tests Gemini text and image recognition and checks your free SerpApi account quota. Keep Gemini billing disabled. Research sends a resized watch photo to SerpApi only when requested.</p>
+          <details class="settings-advanced"><summary>Advanced</summary><p class="se-muted">Uses SerpApi visual matches and Gemini image analysis without Google Search grounding. Set SERPAPI_API_KEY on Vercel.</p><p class="se-muted">Tests Gemini text and image recognition and checks your free SerpApi account quota. Keep Gemini billing disabled. Research sends a resized watch photo to SerpApi only when requested.</p></details>
           <label class="text-xs">Market model<select id="accMarketModel" class="se-input w-full"><option value="">Refresh available models first</option></select></label>
           <button type="button" id="accMarketRefresh" class="se-action">Refresh available models</button>
           <p id="accMarketSaved" class="text-xs se-muted"></p>
@@ -1203,7 +1214,8 @@
         finally{draftSending=false;}
       })();
     }
-    function writeDraft(payload){cloud.draft=payload;clearTimeout(cloud.draftTimer);cloud.draftTimer=setTimeout(()=>{cloud.draftTimer=null;queueDraft(payload);},650);}
+    function draftAgeText(savedAt){const t=Number(savedAt);if(!Number.isFinite(t)||t<=0)return 'age unknown';const mins=Math.max(0,Math.floor((Date.now()-t)/60000));if(mins<1)return 'just now';if(mins<60)return mins+'m ago';const hrs=Math.floor(mins/60);if(hrs<24)return hrs+'h ago';const days=Math.floor(hrs/24);if(days<30)return days+'d ago';return new Date(t).toLocaleDateString();}
+    function writeDraft(payload){if(payload&&typeof payload==='object'){const prev=cloud.draft;const strip=x=>{if(!x||typeof x!=='object')return x;const {savedAt,...rest}=x;return rest;};payload={...payload,savedAt:prev&&same(strip(prev),strip(payload))?(prev.savedAt||Date.now()):Date.now()};}cloud.draft=payload;clearTimeout(cloud.draftTimer);cloud.draftTimer=setTimeout(()=>{cloud.draftTimer=null;queueDraft(payload);},650);}
     function clearDraft(){clearTimeout(cloud.draftTimer);cloud.draftTimer=null;cloud.draft=null;queueDraft(null);}
     async function openWorkspace(session){
       if(!session){lockCloud();return;}
@@ -1713,7 +1725,6 @@
       document.getElementById('ovBank').textContent = `$${state.bankBalance.toFixed(2)}`;
       document.getElementById('ovPending').textContent = `$${pending.toFixed(2)}`;
       document.getElementById('ovActive').textContent = activeCount;
-      document.getElementById('ovProfit').textContent = `$${realizedProfit.toFixed(2)}`;
 
       document.getElementById('ovActivity').innerHTML = state.ledger.length
         ? state.ledger.slice(0, 4).map(l => `<div class="flex justify-between se-subcard p-2.5 rounded-xl"><span>${esc(l.label)}</span><b class="${l.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${l.amount >= 0 ? '+' : '-'}$${Math.abs(l.amount).toFixed(2)}</b></div>`).join('')
@@ -1743,7 +1754,7 @@
               <div class="inv-card-meta"><div><small>Cost</small><strong>${money(Number(w.buyCost||0)+Number(w.partsCost||0))}</strong></div><div><small>Asking</small><strong>${w.targetPrice?money(w.targetPrice):'—'}</strong></div></div>
             </div>
           </div>`;
-      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(unsoldWatches.length?'No watches match this filter.':state.watches.length?'No unsold watches. Sold watches are under Sold.':'Your inventory is empty. Select + Add watch to enter your first watch.')+'</div>';
+      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(unsoldWatches.length?'<h3>No watches match</h3><p>Nothing in active inventory matches this search or stage filter.</p><button type="button" class="empty-cta" data-empty-action="clear-filters">Clear filters</button>':state.watches.length?'<h3>No active watches</h3><p>Every recorded watch is sold. Sold history is under the Sold tab.</p><button type="button" class="empty-cta" data-empty-action="receive">Receive watch</button>':'<h3>No watches yet</h3><p>Receive your first watch and AI will help identify it from a photo.</p><button type="button" class="empty-cta" data-empty-action="receive">Receive watch</button>')+'</div>';
 
       // Sold pane: sale summary comes from the linked (non-reversed) order.
       const saleByWatchId = new Map();
@@ -1779,7 +1790,7 @@
               <div class="inv-card-meta"><div><small>Cost</small><strong>${money(Number(w.buyCost||0)+Number(w.partsCost||0))}</strong></div><div><small>Asking</small><strong>${w.targetPrice?money(w.targetPrice):'—'}</strong></div></div>`}
             </div>
           </div>`;
-      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(soldWatches.length?'No sold watches match this search.':'No sold watches yet.')+'</div>';
+      }).join('') : '<div class="se-card inventory-empty rounded-xl p-5 text-center se-muted">'+(soldWatches.length?'<h3>No sold watches match</h3><p>Try a different name, SE id, platform or order reference.</p><button type="button" class="empty-cta" data-empty-action="clear-sold-search">Clear filters</button>':'<h3>No sold watches yet</h3><p>Completed sales will move here automatically, with their full history.</p><button type="button" class="empty-cta" data-empty-action="receive">Receive watch</button>')+'</div>';
 
       // Orders
       document.getElementById('ordersList').innerHTML = state.orders.length
@@ -2007,7 +2018,7 @@
       if(kind==='expense') Object.assign(d,{label:'',amount:'',date:localDate(),category:'Parts / supplies'});
       flow={kind,step:0,d,dirty:false,serial:flowSerial};
       if(kind==='intake'){
-        try{const prev=cloud.draft;if(prev?.d){flow.d={...d,...prev.d};ensureNameFields(flow.d);if(!flow.d.pendingWatchId)flow.d.pendingWatchId=d.pendingWatchId;flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;flow.resumedDraft=true;}}catch(e){}
+        try{const prev=cloud.draft;if(prev?.d){flow.d={...d,...prev.d};ensureNameFields(flow.d);if(!flow.d.pendingWatchId)flow.d.pendingWatchId=d.pendingWatchId;flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;flow.resumedDraft=true;flow.draftSavedAt=prev.savedAt||null;}}catch(e){}
       }
       if(id && currentWatch()){initializeWatch();if(['restoration','timing','listing','sale'].includes(kind))flow.step=1;}
       $('flowModal').hidden=false; document.body.style.overflow='hidden';
@@ -2347,7 +2358,7 @@
       if(!flow)return;const {kind,d}=flow,w=currentWatch();
       const plan=questionPlan();const s=Math.min(flow.step,Math.max(0,plan.length-1));flow.step=s;
       const step=plan[s];$('flowTitle').textContent=kind==='done'?'Saved successfully':flow.receiving?'Receive watch':flowNames[kind][0];
-      $('flowSub').textContent=(kind==='intake'&&flow.lot?'Watch '+(flow.lotIndex+1)+' of '+flow.lot.count+' · '+money(n('buy')+n('shipping')+n('tax'))+' allocated':(w?watchDisplayName(w):'')||(kind==='hub'?'':kind==='intake'?'':'Guided workshop workflow'))+((flow.resumedDraft||flow.lot?.resumedDraft)?' · Draft resumed':'');
+      $('flowSub').textContent=(kind==='intake'&&flow.lot?'Watch '+(flow.lotIndex+1)+' of '+flow.lot.count+' · '+money(n('buy')+n('shipping')+n('tax'))+' allocated':(w?watchDisplayName(w):'')||(kind==='hub'?'':kind==='intake'?'':'Guided workshop workflow'))+((flow.resumedDraft||flow.lot?.resumedDraft)?' · Draft restored · saved '+draftAgeText(flow.draftSavedAt||flow.lot?.draftSavedAt||flow.d?.draftSavedAt):'');
       $('flowProgress').hidden=!step;
       $('flowBack').hidden=kind==='hub'||kind==='done';$('flowNext').hidden=!step||!!step.choice;
       $('flowBack').textContent=s===0&&!flow.lot?'Close':'← Back';
@@ -2365,9 +2376,10 @@
         h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+opts.map(o=>'<button class="guide-option" data-action="'+esc(o.action)+'"><span class="guide-dot">→</span><span><strong>'+esc(o.label)+'</strong><small>'+esc(o.detail||'')+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
       }else if(step){
         h='<div class="guide-question'+(step.compact?' compact':'')+'"><h3>'+esc(step.prompt)+'</h3>'+(step.compact||!step.help?'':'<p>'+esc(step.help)+'</p>')+'</div>';
+        if((flow.resumedDraft||flow.lot?.resumedDraft||flow.d?.resumedDraft)&&!flow.draftAcknowledged&&!flow.lot?.draftAcknowledged&&!flow.d?.draftAcknowledged)h+='<div class="draft-restored" role="status"><strong>Draft restored<small>Saved '+esc(draftAgeText(flow.draftSavedAt||flow.lot?.draftSavedAt))+' · Resume where you left off, or start fresh.</small></strong>'+button('resume-draft','Resume draft',true)+button('start-fresh-draft','Start fresh')+'</div>';
         h+='<div class="guide-content'+(step.compact?' compact':'')+'">'+step.body()+'</div>';
         if(kind==='intake'&&s===0&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions intake-foot-actions">'+button('watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add a lot of watches',true)+'</div>';
-        if(kind==='intake'&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions intake-foot-actions">'+button('reset-intake','Discard draft / start over')+'</div>';
+        if(kind==='intake'&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions intake-foot-actions">'+button('reset-intake','Start fresh')+'</div>';
       }
       $('flowBody').innerHTML=h;$('flowBody').scrollTop=0;if(typeof lotDraftStatus==='function')lotDraftStatus();
     }
@@ -2575,6 +2587,8 @@
         }
 
         if(flowNames[a]){if(a==='watch-lot'&&flow.kind==='intake')persistDraft();openFlow(a);return;}
+        if(a==='resume-draft'){flow.draftAcknowledged=true;if(flow.lot)flow.lot.draftAcknowledged=true;if(flow.d)flow.d.draftAcknowledged=true;renderFlow();return;}
+        if(a==='start-fresh-draft'){if(flow.lot||flow.kind==='watch-lot'){if(typeof discardLotDraft==='function')void discardLotDraft();}else if(confirm('Start fresh and discard this restored intake draft?')){clearDraft();openFlow('intake');}return;}
         if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){clearDraft();openFlow('intake');}return;}
         if(a.startsWith('make-primary-')){const parts=a.split('-');const key=parts[2],index=Number(parts[3]);const before=flow.d.photos[key];if(makePrimaryPhoto(flow.d.photos,key,index)){flow.dirty=true;if(key==='found'&&flow.d.photos.found!==before){flow.d.aiPhotoKey='';flow.d.aiFailedPhotoKey='';}persistDraft();renderFlow();if(key==='found'&&flow.kind==='intake'&&flow.d.photos.found&&flow.d.photos.found!==before)autoIdentifyPhoto();}return;}
         if(a.startsWith('remove-one-')){const [, ,key,index]=a.split('-');const before=flow.d.photos[key];if(confirm('Remove this photo from the watch?')&&removePhotoAt(flow.d.photos,key,Number(index))){flow.dirty=true;if(key==='found'&&flow.d.photos.found!==before){flow.d.aiPhotoKey='';flow.d.aiFailedPhotoKey='';}persistDraft();renderFlow();if(key==='found'&&flow.kind==='intake'&&flow.d.photos.found&&flow.d.photos.found!==before)autoIdentifyPhoto();}return;}
@@ -2616,12 +2630,18 @@
       }));
       document.getElementById('invList').addEventListener('keydown', e => {const card=e.target.closest('.inv-card');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWatchDetail(card.dataset.id);}});
       document.getElementById('invList').addEventListener('click', e => {
+        const emptyAction=e.target.closest('[data-empty-action]')?.dataset.emptyAction;
+        if(emptyAction==='receive'){openFlow('intake');return;}
+        if(emptyAction==='clear-filters'){document.getElementById('invSearch').value='';invFilter='All';document.querySelectorAll('.inv-filter').forEach(b=>b.className=b.dataset.stage==='All'?'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white':'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');renderAll();return;}
         const card = e.target.closest('.inv-card');
         if (card) openWatchDetail(card.dataset.id);
       });
       document.getElementById('soldSearch')?.addEventListener('input', renderAll);
       document.getElementById('soldList')?.addEventListener('keydown', e => {const card=e.target.closest('.inv-card');if(card&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openWatchDetail(card.dataset.id);}});
       document.getElementById('soldList')?.addEventListener('click', e => {
+        const emptyAction=e.target.closest('[data-empty-action]')?.dataset.emptyAction;
+        if(emptyAction==='receive'){openFlow('intake');return;}
+        if(emptyAction==='clear-sold-search'){document.getElementById('soldSearch').value='';renderAll();return;}
         const card = e.target.closest('.inv-card');
         if (card) openWatchDetail(card.dataset.id);
       });
