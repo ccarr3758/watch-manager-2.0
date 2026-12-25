@@ -402,9 +402,9 @@
     .ov-hero-split .stat-value{font-size:19px;line-height:1.1;font-weight:750;margin-top:2px}
     #ovBankLabel{font-size:9px;letter-spacing:.02em}
     .ov-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 0 4px}
-    .ov-market-grid .ov-stat{padding:0 8px}
-    .ov-market-grid .stat-label{display:block;font-size:9px;line-height:1.2;letter-spacing:.05em;white-space:nowrap}
-    .ov-market-grid .stat-value{font-size:17px;line-height:1.15;font-weight:750;margin-top:3px;display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .ov-market-grid .ov-stat{min-width:0;padding:0 6px;overflow:hidden}
+    .ov-market-grid .stat-label{display:block;font-size:8.5px;line-height:1.2;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ov-market-grid .stat-value{font-size:16px;line-height:1.15;font-weight:750;margin-top:3px;display:block;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
     .ov-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
     .ov-stale{font-size:10px;color:#94a3b8;white-space:nowrap}
     .ov-stale.is-stale{color:#fbbf24;font-weight:700}
@@ -648,7 +648,7 @@
       <div id="ovMarket" class="ov-market se-card p-4">
         <div class="ov-section-head"><p class="stat-label" id="ovMarketTitle">Marketplace · last 7 days</p><span id="ovMarketStale" class="ov-stale"></span></div>
         <div class="ov-market-grid" role="group" aria-label="Marketplace performance">
-          <div class="ov-stat"><span class="stat-label">Active listings</span><strong id="ovMktActive" class="stat-value">—</strong></div>
+          <div class="ov-stat"><span class="stat-label">Listings<span class="ov-sr-only"> active</span></span><strong id="ovMktActive" class="stat-value">—</strong></div>
           <div class="ov-stat"><span class="stat-label">Clicks</span><strong id="ovMktClicks" class="stat-value">—</strong></div>
           <div class="ov-stat"><span class="stat-label">Saves</span><strong id="ovMktSaves" class="stat-value">—</strong></div>
           <div class="ov-stat"><span class="stat-label">Inquiries</span><strong id="ovMktInquiries" class="stat-value">—</strong></div>

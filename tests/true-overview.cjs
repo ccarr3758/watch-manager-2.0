@@ -11,6 +11,11 @@ ok(html.includes('id="ovMktClicks" class="stat-value">—<'),'clicks default em 
 ok(beta.includes('state.sellerMetrics')&&beta.includes('function showMarketplace()'),'reads state.sellerMetrics');
 ok(beta.includes('may be stale')&&beta.includes('sellerStaleLabel'),'staleness label');
 ok(beta.includes('Top listing'),'top listing line');
+// Marketplace strip: short label, minmax(0) columns, nowrap clipped labels — no overlap.
+ok(html.includes('>Listings<span class="ov-sr-only"> active</span>')&&!html.includes('>Active listings<'),'label shortened to Listings, full name for screen readers');
+ok(html.includes('.ov-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))'),'market columns minmax(0,1fr)');
+ok(html.includes('.ov-market-grid .ov-stat{min-width:0;padding:0 6px;overflow:hidden}'),'market stats min-width 0 and clipped');
+ok(/\.ov-market-grid \.stat-label\{[^}]*font-size:8\.5px[^}]*white-space:nowrap[^}]*overflow:hidden/.test(html),'market labels smaller, nowrap, clipped');
 // Sales section from recorded orders.
 for(const id of ['ovSales','ovSalesCount','ovSalesGross','ovSalesAvg','ovAwaitShip','ovAwaitPayout'])ok(html.includes(`id="${id}"`),'sales id '+id);
 ok(beta.includes("o.fulfillment==='Awaiting shipment'"),'awaiting shipment from fulfillment');
