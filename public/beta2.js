@@ -133,7 +133,7 @@ renderAll=function(){originalRenderAll();showOverview();renderOrders2();renderFi
 const originalOpenDetail=openWatchDetail;
 openWatchDetail=function(id){originalOpenDetail(id);const w=state.watches.find(w=>w.id===id);if(!w)return;const stage=$('wmStage');stage.disabled=true;stage.title='Stage changes are driven by the workshop wizards';$('wmExtra').innerHTML='<div class="se-muted">Actual investment '+money(actualCost(w))+' · Estimated total '+money(estCost(w))+'</div>'+(w.stage==='Sold'?btn('Reverse sale','data-reverse="'+esc(activeOrders().find(o=>o.watchId===id)?.id||'')+'"'):btn('Record sale','data-watch-sale="'+esc(id)+'"'))+(w.listings?.length?'<details><summary>Marketplace listings ('+w.listings.length+')</summary>'+w.listings.map(l=>'<div class="b2-row"><span>'+esc(l.platform)+' · '+esc(l.status)+'</span><b>'+money(l.price)+'</b></div>').join('')+btn('Export listing CSV','data-export-listings="'+esc(w.id)+'"')+'</details>':'')+(w.category==='Parts / donor'&&!w.disassembled?btn('Break down donor','data-donor="'+esc(id)+'"'):'')+(w.timingHistory?.length?'<details><summary>Timing history ('+w.timingHistory.length+')</summary>'+w.timingHistory.map(t=>'<div class="b2-row"><span>'+esc((t.date||'').slice(0,10))+'</span><b>'+esc(t.mean===undefined?'Functional':signed(t.mean)+' s/day')+'</b></div>').join('')+'</details>':'');};
 const originalPhotoField=photoField;
-photoField=function(key,label){const pic=flow.d.photos?.[key];const capture=flow.kind==='intake'?' capture="environment"':'';return '<div class="flow-photo">'+(pic?'<img class="b2-photo-preview" src="'+esc(pic)+'" alt="'+esc(label)+'">':'')+'<label class="b2-drop" data-drop="'+key+'"><span style="font-size:26px">＋</span><span><strong>'+esc(label)+'</strong><small>'+(pic?'Tap to add another photo (appended, primary kept)':'Take a photo or tap to browse')+'</small></span><input aria-label="'+esc(label)+'" type="file" multiple accept="image/*"'+capture+' data-photo="'+key+'"></label>'+(pic?button('remove-one-'+key+'-0','Remove photo'):'')+'</div>'+((flow.d.photos?.['extra_'+key]||[]).length?'<div class="b2-pills">'+flow.d.photos['extra_'+key].map((x,i)=>'<div><img class="b2-photo-preview" src="'+esc(x)+'" alt="Additional '+esc(label)+' '+(i+1)+'">'+button('remove-one-'+key+'-'+(i+1),'Remove photo')+'</div>').join('')+'</div>':'')};
+photoField=function(key,label){return originalPhotoField(key,label)}; // shared camera/library field; see index.html photoField
 const originalCost=costSummary;
 costSummary=function(){const acquired=flow.receiving?Number(currentWatch()?.buyCost||0):n('buy')+n('shipping')+n('tax'),total=acquired+n('parts');if(!n('target'))return summary([['Actual acquisition',money(acquired)],['Estimated restoration',money(n('parts'))],['Estimated investment',money(total)],['Projection','Enter an asking price']]);const net=n('target')*(1-n('fee')/100)-n('shipOut'),profit=net-total,cap=flow.d.category==='Home run (diver / telephone dial)'?(state.settings.homeRunBuy??50):(state.settings.standardBuy??15);return summary([['Actual acquisition',money(acquired)],['Estimated investment',money(total)],['Estimated proceeds',money(net)],['Estimated profit',money(profit)],['Margin',(profit/n('target')*100).toFixed(1)+'%'],['Projected ROI',total?(profit/total*100).toFixed(1)+'%':'—'],['Break-even',money((total+n('shipOut'))/(1-n('fee')/100))],['Suggested buy ceiling',money(Math.min(cap,Math.max(0,net/2-n('shipping')-n('tax')-n('parts'))))]])};
 const originalSyncStatus=syncStatus;syncStatus=function(message){originalSyncStatus(message);if(testMode){$('cloudBadge').textContent='TEST MODE · NOT SAVING';$('accSupaStatus').textContent='Test mode · no cloud writes'}};
@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  document.addEventListener('change',async e=>{const t=e.target;if(t.id==='customStart'||t.id==='customEnd'){if(t.id==='customStart')customStart=t.value;else customEnd=t.value;renderFinance2();return}if(t.dataset.component&&flow){const ids=new Set(flow.d.partIds||[]);t.checked?ids.add(t.dataset.component):ids.delete(t.dataset.component);flow.d.partIds=[...ids];flow.dirty=true;persistDraft()}if(t.dataset.bankTx){const r=state.bankFeed.transactions.find(x=>x.id===t.dataset.bankTx);if(r){r.classification=t.value;r.manualClassification=true;await commit2('Transaction categorized',t.closest('.b2-overlay'))}}});
  document.addEventListener('input',e=>{if(e.target.id==='ledgerSearch2'){ledgerQuery=e.target.value;const start=e.target.selectionStart;renderFinance2();$('ledgerSearch2').focus();$('ledgerSearch2').setSelectionRange(start,start)}});
- for(const id of ['flowBody','wmPhotos']){const el=$(id);el.addEventListener('dragover',e=>{const label=e.target.closest('[data-drop],label');if(label){e.preventDefault();label.classList.add('drag')}});el.addEventListener('dragleave',e=>e.target.closest('[data-drop],label')?.classList.remove('drag'));el.addEventListener('drop',e=>{const label=e.target.closest('[data-drop],label'),input=label?.querySelector('input[type=file]'),file=e.dataTransfer?.files?.[0];if(!input||!file)return;e.preventDefault();label.classList.remove('drag');const dt=new DataTransfer();for(const f of [...e.dataTransfer.files].slice(0,input.multiple?6:1))dt.items.add(f);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))})}
+ for(const id of ['flowBody','wmPhotos']){const el=$(id);el.addEventListener('dragover',e=>{const label=e.target.closest('[data-drop],label');if(label){e.preventDefault();label.classList.add('drag')}});el.addEventListener('dragleave',e=>e.target.closest('[data-drop],label')?.classList.remove('drag'));el.addEventListener('drop',e=>{const label=e.target.closest('[data-drop],label'),input=label?.querySelector('input[data-photo-source="library"]')||label?.querySelector('input[type=file]'),file=e.dataTransfer?.files?.[0];if(!input||!file)return;e.preventDefault();label.classList.remove('drag');const dt=new DataTransfer();for(const f of [...e.dataTransfer.files].slice(0,input.multiple?6:1))dt.items.add(f);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))})}
 });
 
 const oldSwitch=switchTab;switchTab=function(tab){oldSwitch(tab);if(tab==='accounts'&&$('buyHome')){for(const [id,k,def] of [['buyHome','homeRunBuy',50],['buyStandard','standardBuy',15],['timingTolerance','tolerance',30],['timingSpread','spreadLimit',60]])$(id).value=state.settings[k]??def;}};
@@ -347,16 +347,41 @@ function expenseMatch(id){const t=state.bankFeed.transactions.find(x=>x.id===id)
 }
 
 async function loadFlowPhotos(key,files){
- const serial=flow.serial;flow.loadingPhoto=true;$('flowNext').disabled=true;
- try{const images=[];for(const f of files.slice(0,6)){if(!f.type.startsWith('image/'))continue;images.push(await new Promise((res,rej)=>compressImg(f,res,()=>rej(Error('Unable to read image')))));}if(flow?.serial!==serial)return;if(!images.length)throw Error('Choose JPEG or PNG photographs.');
- // Append, never replace: existing primary stays primary, new photos join extras.
- const before=flow.d.photos[key]||'';
- const existing=[before,...(flow.d.photos['extra_'+key]||[])].filter(Boolean);
- const merged=[...existing,...images.filter(img=>!existing.includes(img))].slice(0,6);
- flow.d.photos[key]=merged[0]||'';flow.d.photos['extra_'+key]=merged.slice(1);
- flow.dirty=true;flow.loadingPhoto=false;persistDraft();renderFlow();
- // Identify only when the primary as-found photo actually changed.
- if(key==='found'&&flow.kind==='intake'&&flow.d.photos.found!==before&&typeof autoIdentifyPhoto==='function')autoIdentifyPhoto()}catch(e){if(flow?.serial===serial){flow.loadingPhoto=false;$('flowNext').disabled=false;flowError(e.message)}}
+ const list=[...(files||[])];
+ if(!list.length)return; // picker cancelled: no change
+ const serial=flow.serial;flow.loadingPhoto=true;const nextBtn=$('flowNext');if(nextBtn)nextBtn.disabled=true;
+ try{
+  const images=[],invalid=[];
+  for(const f of list){
+   if(!f||!String(f.type||'').startsWith('image/')){invalid.push(f?.name||'file');continue}
+   try{images.push(await new Promise((res,rej)=>compressImg(f,res,()=>rej(Error('Unable to read image')))))}
+   catch{invalid.push(f.name||'image')}
+  }
+  if(flow?.serial!==serial)return;
+  // Append, never replace: existing primary stays primary, new photos join extras.
+  const before=flow.d.photos[key]||'';
+  const existing=[before,...(flow.d.photos['extra_'+key]||[])].filter(Boolean);
+  // Dedupe by content (compressed data URL), against existing and within batch.
+  const seen=new Set(existing),fresh=[];
+  for(const img of images){if(seen.has(img))continue;seen.add(img);fresh.push(img)}
+  const accepted=fresh.slice(0,Math.max(0,6-existing.length));
+  const overflow=fresh.length-accepted.length;
+  if(accepted.length){
+   const merged=[...existing,...accepted];
+   flow.d.photos[key]=merged[0]||'';flow.d.photos['extra_'+key]=merged.slice(1);
+   flow.dirty=true;persistDraft();renderFlow();
+  }
+  flow.loadingPhoto=false;const nb=$('flowNext');if(nb)nb.disabled=false;
+  // Invalid/overflow files are reported; valid photos are still attached.
+  const notes=[];
+  if(invalid.length)notes.push('Could not attach '+invalid.length+' file'+(invalid.length===1?'':'s')+' ('+invalid.join(', ')+'). Valid photos were kept.');
+  if(overflow)notes.push('Photo limit is 6 \u2014 '+overflow+' extra photo'+(overflow===1?' was':'s were')+' not attached.');
+  if(!accepted.length&&!invalid.length&&!overflow)notes.push('Those photos are already attached.');
+  if(notes.length)flowError(notes.join(' '));
+  // AI once per new primary, from either camera or library; secondary
+  // appends (primary unchanged) never trigger identification.
+  if(key==='found'&&flow.kind==='intake'&&flow.d.photos.found&&flow.d.photos.found!==before&&typeof autoIdentifyPhoto==='function')autoIdentifyPhoto();
+ }catch(e){if(flow?.serial===serial){flow.loadingPhoto=false;const nb=$('flowNext');if(nb)nb.disabled=false;flowError(e.message)}}
 }
 
 let oauthResumed=false;

@@ -83,7 +83,8 @@ has('AI saved-watch fallback by pending id', html, /pendingWatchId\)savedWatch=s
 has('AI draft fallback', html, /draftTarget=cloud\.draft\.d/);
 has('AI photo-key guard discards old', html, /aiPhotoKey\(target\.photos\?\.found\|\|''\)!==key/);
 has('AI failure clears dedupe for retry', html, /aiFailedPhotoKey=key/);
-has('capture environment intake', beta2, /capture="environment"/);
+has('capture environment camera input', html, /capture="environment" data-photo=/);
+has('library input multiple no capture', html, /multiple data-photo="'\+key\+'" data-photo-source="library"/);
 has('photo append not replace', beta2, /Append, never replace/);
 has('draft coalesce skip unchanged', html, /same\(next,draftLastSent\)/);
 has('lot finish allocation confirm', html, /lotAllocationText/);

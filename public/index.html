@@ -102,6 +102,10 @@
     .flow-photo{border:1px dashed #64748b88;border-radius:12px;padding:10px;display:flex;align-items:center;gap:12px}
     .flow-photo img{width:70px;height:70px;object-fit:cover;border-radius:8px}
     .flow-photo input{max-width:100%}
+    .flow-photo input[hidden]{display:none!important}
+    .flow-photo small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
+    body.light-mode .flow-photo small{color:#57534e}
+    .flow-photo .guide-actions{margin-top:8px}
     .flow-photo strong{font-size:12px}
     .flow-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .flow-choice{text-align:left;padding:15px;border:1px solid #64748b55;border-radius:13px;background:transparent;color:inherit;cursor:pointer}
@@ -1798,9 +1802,26 @@
       field('Case / plating','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),
       field('Dial / hands','dialCondition','select',{wide:true,options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}));
     }
+    // Separate camera/library inputs: iOS Safari forces camera-only when a
+    // single input carries capture (and ignores multiple), which removed
+    // library access. Camera = capture, no multiple. Library = multiple,
+    // no capture. Both hidden; custom buttons trigger them directly.
+    // Shared by single intake and lot intake (same flow/photoField path).
     function photoField(key,label){
       const pic=flow.d.photos?.[key];
-      return '<div class="flow-photo">'+(pic?'<img src="'+esc(pic)+'" alt="'+esc(label)+'">':'')+'<div style="min-width:0;flex:1"><strong>'+esc(label)+'</strong><input aria-label="'+esc(label)+'" type="file" accept="image/*" data-photo="'+key+'">'+(pic?button('remove-'+key,'Remove photo'):'')+'</div></div>';
+      const extras=flow.d.photos?.['extra_'+key]||[];
+      return '<div class="flow-photo" data-drop="'+key+'">'+(pic?'<img class="b2-photo-preview" src="'+esc(pic)+'" alt="'+esc(label)+'">':'')
+        +'<div style="min-width:0;flex:1"><strong>'+esc(label)+'</strong>'
+        +'<small>'+(pic?'Primary kept \u2014 add more from camera or library':'Take a photo or choose from your library')+'</small>'
+        +'<div class="guide-actions">'
+        +'<button type="button" class="flow-btn secondary" data-photo-pick="camera" data-photo-key="'+key+'">Take photo</button>'
+        +'<button type="button" class="flow-btn secondary" data-photo-pick="library" data-photo-key="'+key+'">Library</button>'
+        +(pic?button('remove-one-'+key+'-0','Remove photo'):'')
+        +'</div>'
+        +'<input hidden aria-label="Take '+esc(label)+' photo" type="file" accept="image/*" capture="environment" data-photo="'+key+'" data-photo-source="camera">'
+        +'<input hidden aria-label="Choose '+esc(label)+' from library" type="file" accept="image/*" multiple data-photo="'+key+'" data-photo-source="library">'
+        +'</div></div>'
+        +(extras.length?'<div class="b2-pills">'+extras.map((x,i)=>'<div><img class="b2-photo-preview" src="'+esc(x)+'" alt="Additional '+esc(label)+' '+(i+1)+'">'+button('make-primary-'+key+'-'+(i+1),'Make primary')+button('remove-one-'+key+'-'+(i+1),'Remove photo')+'</div>').join('')+'</div>':'');
     }
     function costSummary(){
       const total=n('buy')+n('shipping')+n('tax')+n('parts'),fee=n('target')*n('fee')/100,net=n('target')-fee-n('shipOut'),profit=net-total;
@@ -2205,10 +2226,13 @@
       $('flowBody').addEventListener('change',e=>{
         if(!flow||cloud.saving)return;const t=e.target;
         if(t.dataset.key==='watchId'){initializeWatch();renderFlow();}
-        if(t.dataset.photo&&t.files[0])loadFlowPhotos(t.dataset.photo,[...t.files]);
+        if(t.dataset.photo){const files=[...(t.files||[])];t.value='';if(files.length)loadFlowPhotos(t.dataset.photo,files);}
       });
+      $('flowBody').addEventListener('cancel',e=>{if(e.target.dataset?.photo)e.target.value='';});
       $('flowBody').addEventListener('click',async e=>{
         if(!flow||cloud.saving||flow.loadingPhoto)return;
+        const photoPick=e.target.closest('[data-photo-pick]');
+        if(photoPick){e.preventDefault();const input=photoPick.closest('.flow-photo')?.querySelector('input[data-photo-source="'+photoPick.dataset.photoPick+'"]');if(input){input.value='';input.click();}return;}
         const pick=e.target.closest('[data-watch]');
         if(pick){const id=pick.dataset.watch;if(id!==flow.d.watchId){flow.d.watchId=id;initializeWatch();flow.dirty=true;}await guideAdvance();return;}
         const task=e.target.closest('[data-task-answer]');
@@ -2270,6 +2294,7 @@
 
         if(flowNames[a]){if(a==='watch-lot'&&flow.kind==='intake')persistDraft();openFlow(a);return;}
         if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){clearDraft();openFlow('intake');}return;}
+        if(a.startsWith('make-primary-')){const parts=a.split('-');const key=parts[2],index=Number(parts[3]);const before=flow.d.photos[key];if(makePrimaryPhoto(flow.d.photos,key,index)){flow.dirty=true;if(key==='found'&&flow.d.photos.found!==before){flow.d.aiPhotoKey='';flow.d.aiFailedPhotoKey='';}persistDraft();renderFlow();if(key==='found'&&flow.kind==='intake'&&flow.d.photos.found&&flow.d.photos.found!==before)autoIdentifyPhoto();}return;}
         if(a.startsWith('remove-one-')){const [, ,key,index]=a.split('-');const before=flow.d.photos[key];if(confirm('Remove this photo from the watch?')&&removePhotoAt(flow.d.photos,key,Number(index))){flow.dirty=true;if(key==='found'&&flow.d.photos.found!==before){flow.d.aiPhotoKey='';flow.d.aiFailedPhotoKey='';}persistDraft();renderFlow();if(key==='found'&&flow.kind==='intake'&&flow.d.photos.found&&flow.d.photos.found!==before)autoIdentifyPhoto();}return;}
         if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.d.photos['extra_'+a.slice(7)]=[];if(a.slice(7)==='found'){flow.d.aiPhotoKey='';flow.d.aiFailedPhotoKey='';}flow.dirty=true;persistDraft();renderFlow();return;}
         if(a==='identify'){
