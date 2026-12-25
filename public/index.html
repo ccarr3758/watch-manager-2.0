@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="config.js"></script>
+  <script src="config.js?v=20261225c"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -759,7 +759,7 @@
         <div class="se-subcard p-3 rounded-xl space-y-2">
           <div class="text-xs font-bold">Google Lens Market Research</div>
           <details class="settings-advanced"><summary>Advanced</summary><p class="se-muted">Uses SerpApi visual matches and Gemini image analysis without Google Search grounding. Set SERPAPI_API_KEY on Vercel.</p><p class="se-muted">Tests Gemini text and image recognition and checks your free SerpApi account quota. Keep Gemini billing disabled. Research sends a resized watch photo to SerpApi only when requested.</p></details>
-          <label class="text-xs">Market model<select id="accMarketModel" class="se-input w-full"><option value="">Refresh available models first</option></select></label>
+          <label class="text-xs">Market model<select id="accMarketModel" disabled class="se-input w-full"><option value="">Refresh available models first</option></select></label>
           <button type="button" id="accMarketRefresh" disabled class="se-action">Refresh available models</button>
           <p id="accMarketSaved" class="text-xs se-muted"></p>
           <button type="button" id="accMarketTest" disabled class="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test Market Research Connection</button>
@@ -2763,21 +2763,21 @@
       bindCloud();
     });
   </script>
-<script src="bank.js"></script>
-<script src="beta2.js"></script>
-<script src="parts.js"></script>
+<script src="bank.js?v=20261225c"></script>
+<script src="beta2.js?v=20261225c"></script>
+<script src="parts.js?v=20261225c"></script>
 <style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
-<dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js"></script>
-<script src="marketplace-mail-model.js?v=658"></script>
-<script src="marketplace-mail.js?v=6513"></script>
+<dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js?v=20261225c"></script>
+<script src="marketplace-mail-model.js?v=20261225c"></script>
+<script src="marketplace-mail.js?v=20261225c"></script>
 <style>
 .se-photo-import{width:min(620px,94vw);max-height:90dvh;overflow:auto;padding:16px;color:inherit;background:var(--se-card,#20252a);border:1px solid #64748b;border-radius:16px}.se-photo-import::backdrop{background:#000a}.se-photo-import label{display:block;margin:8px 0}.se-photo-import input[type=url]{width:100%}.se-crop-image{position:relative;width:fit-content;max-width:100%;margin:auto;line-height:0}.se-crop-image img{display:block;max-width:100%;max-height:42dvh;object-fit:contain}.se-crop-image [data-box]{position:absolute;pointer-events:none;border:2px solid #fbbf24;box-shadow:0 0 0 9999px #0005}.se-crop-image{overflow:hidden}.se-crop-sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px}.se-crop-sliders input{width:100%}.se-photo-import [hidden]{display:none!important}
-</style><script src="photo-import.js?v=6515"></script>
+</style><script src="photo-import.js?v=20261225c"></script>
 <link rel="stylesheet" href="watch-trace.css?v=6520">
-<script src="watch-qr.js?v=6520"></script>
-<script src="watch-trace-model.js?v=6520"></script>
-<script src="watch-trace-pdf.js?v=6520"></script>
-<script src="lot-draft.js?v=6520"></script>
-<script src="watch-trace.js?v=6520"></script>
+<script src="watch-qr.js?v=20261225c"></script>
+<script src="watch-trace-model.js?v=20261225c"></script>
+<script src="watch-trace-pdf.js?v=20261225c"></script>
+<script src="lot-draft.js?v=20261225c"></script>
+<script src="watch-trace.js?v=20261225c"></script>
 </body>
 </html>

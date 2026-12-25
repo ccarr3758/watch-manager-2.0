@@ -59,6 +59,7 @@
   const inbox=document.createElement('div');inbox.id='marketplaceMailInbox';inbox.className='se-card b2-section';$('ordersList').before(inbox);
   document.addEventListener('click',async ev=>{
    const a=ev.target.closest('[data-mail-action]')?.dataset.mailAction;if(!a||ev.target.closest('.b2-overlay')||!safe())return;
+   if(['settings','gmail','outlook','disconnect','status','sync','copy-callback'].includes(a)&&(typeof integrationAuthState!=='function'||integrationAuthState()!=='verified'))return; // owner-only: never act while pending/blocked, even if a stale render left the button enabled
    if(a==='settings'){switchTab('accounts');$('marketplaceMailSettings')?.scrollIntoView({block:'start',behavior:'smooth'});return}
    if(a==='copy-callback'){try{await navigator.clipboard.writeText(location.origin+'/api/marketplace-mail');toast('Callback URL copied')}catch{toast('Select and copy the callback URL shown above.')}return}
    if(a==='history'){showProcessed=!showProcessed;render();return}

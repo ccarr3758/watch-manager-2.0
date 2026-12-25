@@ -6,7 +6,7 @@ ok(html.includes('details.settings-advanced:not([open])>*:not(summary)'),'advanc
 ok(html.includes('.settings-advanced>summary{display:list-item'),'advanced summary visible');
 ok(!/<details class="settings-advanced[^"]*" open/.test(html)&&!mail.includes('mail-setup settings-advanced se-subcard rounded-xl p-3" open'),'no advanced details rendered open');
 // Connect/test controls start disabled in markup (pending probe)
-for(const id of ['accGeminiSave','accMarketRefresh','accMarketTest','foundConnect','foundSync'])
+for(const id of ['accGeminiSave','accMarketRefresh','accMarketTest','accMarketModel','foundConnect','foundSync'])
   ok(html.includes(`id="${id}" disabled`),'initially disabled '+id);
 // Tri-state gate + injected-panel refresh on 403
 ok(beta.includes("return integrationAuthBlocked?'blocked':integrationAuthVerified?'verified':'pending'"),'tri-state auth');
@@ -21,6 +21,10 @@ ok(mail.includes("if(!connection?.connected&&authState==='verified')"),'email se
 ok(mail.includes("action(connection?.connected?'Email settings':'Set up email','settings',blocked)"),'Set up email disabled unauthorized');
 ok(mail.includes("document.addEventListener('se-integration-unauthorized',()=>render())"),'mail re-renders on unauthorized');
 ok(mail.includes('markIntegrationVerified()'),'mail success verifies owner');
+ok(mail.includes("['settings','gmail','outlook','disconnect','status','sync','copy-callback'].includes(a)&&(typeof integrationAuthState!=='function'||integrationAuthState()!=='verified')"),'mail click handler owner-gated (Set up email inert pending/blocked)');
+// Cache-busting: every local script versioned so stale JS cannot resurrect enabled buttons
+for(const f of ['bank.js','beta2.js','parts.js','marketplace-mail.js','lot-draft.js'])
+  ok(html.includes(`src="${f}?v=`),'cache-busted '+f);
 // Behavioral: extract auth state machine with stubs
 const src=beta.slice(beta.indexOf('let integrationAuthBlocked'),beta.indexOf('async function integrationRequest'));
 const cloud={epoch:1};let geminiStatus='Not configured';
