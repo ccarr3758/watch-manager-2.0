@@ -141,12 +141,12 @@ for(const id of ['ovMatchReview','ovMatchCount','ovMatchRows','ovMatchReady','ov
 ok(html.includes('src="listing-match.js?v=')&&html.indexOf('src="listing-match.js')<html.indexOf('src="beta2.js'),'listing-match loaded before beta2, cache-busted');
 ok(beta.includes('showMarketplace();showListingMatches();'),'match review renders with Overview');
 ok(beta.includes('data-match-confirm')&&beta.includes('data-match-dismiss')&&beta.includes('data-match-select'),'confirm/dismiss/change controls');
-ok(beta.includes('SecondEraListingMatch.applyMatch(state,listing,watchId,localDate())'),'confirm writes via applyMatch');
-ok(beta.includes("commit2('Matched"),'confirm saves through commit2');
+ok(beta.includes('LM.applyMatch(state,listing,watchId,localDate())'),'confirm writes via applyMatch');
+ok(beta.includes('commit2(msg,null,doConfirm)'),'confirm saves through commit2 with conflict-replay op');
 ok(beta.includes('Ready to list · no live listing')||html.includes('Ready to list · no live listing'),'ready-to-list section labeled');
 ok(beta.includes('No inventory match'),'short no-evidence status shown, never auto-matched');
 ok(beta.includes('data-match-add=')&&beta.includes('>Add as Listed</button>'),'per-listing Add as Listed primary');
-ok(beta.includes('SecondEraListingMatch.addListingAsWatch(state,listing,localDate(),uid)'),'add writes via addListingAsWatch');
+ok(beta.includes('LM.addListingAsWatch(state,listing,localDate(),uid)'),'add writes via addListingAsWatch');
 ok(html.includes('data-match-add-all')&&beta.includes("'Add all '+pending.length+' as Listed'"),'bulk add-all button labeled');
 ok(beta.includes('SecondEraListingMatch.addAllUnmatched(state,localDate(),uid)')&&beta.includes("confirm('Add all "),'bulk add confirms before creating watches');
 // Collapsed by default behind tap-to-expand; static <details> keeps open
@@ -161,7 +161,7 @@ ok(beta.includes('class="ov-match-link"')&&/\.ov-match-link\{[^}]*text-decoratio
 ok(/\.ov-match-primary\{[^}]*min-height:44px[^}]*background:#c8944b/.test(html),'gold primary action is 44px');
 ok(beta.includes('data-match-existing=')&&beta.includes('>Match existing</button>')&&beta.includes('>Skip</button>'),'Match existing and Skip are secondary text actions');
 ok(/\.ov-match-text\{[^}]*min-height:44px[^}]*border:0[^}]*background:transparent/.test(html),'secondary actions are quiet text buttons');
-ok(beta.includes('class="ov-match-chip">Suggested · ')&&beta.includes('class="ov-match-primary" data-match-confirm='),'suggestion chip with Confirm as primary');
+ok(beta.includes('class="ov-match-chip">Suggested · ')&&beta.includes('ov-match-primary')&&beta.includes('data-match-confirm="'),'suggestion chip with Confirm as primary');
 ok(beta.includes('data-match-picker=')&&beta.includes("pickerOpen?'':' hidden'")&&beta.includes('aria-expanded='),'existing-watch picker hidden until Match existing');
 ok(beta.includes('matchExistingOpen.has(id)?matchExistingOpen.delete(id):matchExistingOpen.add(id)'),'Match existing toggles picker and survives re-renders');
 ok(!beta.includes('No model match in inventory — add it as Listed, or pick a watch yourself.'),'repeated per-listing explanation removed');

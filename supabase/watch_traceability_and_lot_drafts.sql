@@ -12,7 +12,7 @@ alter table public.second_era_watch_id_registry enable row level security;
 revoke all on public.second_era_watch_id_registry from anon, authenticated;
 create or replace function public.second_era_assign_watch_ids()
 returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
-declare rec record; n bigint; idmap jsonb; oldw jsonb; work jsonb; approval jsonb; neww jsonb; new_listing boolean;
+declare rec record; n bigint; idmap jsonb; oldw jsonb; work jsonb; approval jsonb; neww jsonb; new_listing boolean; reconciled boolean;
 begin
   if tg_op='UPDATE' and new.owner_id is distinct from old.owner_id then
     raise exception 'Workspace owner cannot be changed';
@@ -63,9 +63,25 @@ begin
       select w into oldw from jsonb_array_elements(coalesce(old.payload->'watches','[]'::jsonb)) w
        where w->>'id'=neww->>'id';
     end if;
-    new_listing := (neww->>'stage'='Listed' and coalesce(oldw->>'stage','')<>'Listed')
+    -- Recording a listing that is ALREADY live externally (inventory <->
+    -- Marketplace reconciliation: matched to an existing watch, or imported
+    -- as a new watch from the listing) is not publishing a new listing, so
+    -- it is exempt from the QC gate; the watch stays QC-unverified until a
+    -- real QC run passes. App-created listings carry no external listingId
+    -- / matchSource and remain gated.
+    reconciled := exists (select 1 from jsonb_array_elements(coalesce(neww->'listings','[]'::jsonb)) l
+                  where l->>'status'='Listed'
+                    and nullif(l->>'listingId','') is not null
+                    and l->>'matchSource' in ('agent-review','marketplace-import')
+                    and not exists
+                    (select 1 from jsonb_array_elements(coalesce(oldw->'listings','[]'::jsonb)) prev
+                     where prev->>'status'='Listed' and prev->>'platform'=l->>'platform'));
+    new_listing := ((neww->>'stage'='Listed' and coalesce(oldw->>'stage','')<>'Listed') and not reconciled)
        or exists (select 1 from jsonb_array_elements(coalesce(neww->'listings','[]'::jsonb)) l
-                  where l->>'status'='Listed' and not exists
+                  where l->>'status'='Listed'
+                    and not (nullif(l->>'listingId','') is not null
+                             and l->>'matchSource' in ('agent-review','marketplace-import'))
+                    and not exists
                     (select 1 from jsonb_array_elements(coalesce(oldw->'listings','[]'::jsonb)) prev
                      where prev->>'status'='Listed' and prev->>'platform'=l->>'platform'));
     if new_listing then

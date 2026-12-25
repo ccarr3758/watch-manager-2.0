@@ -490,6 +490,12 @@
     details.settings-advanced:not([open])>*:not(summary),details.mail-setup:not([open])>*:not(summary){display:none!important}
     .settings-advanced .se-muted{margin-top:8px}
     button:disabled{opacity:.45;cursor:not-allowed}
+    /* Every tap must visibly register, especially on iPhone where hover
+       does not exist and a save can take a second. */
+    button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .06s ease,filter .06s ease,opacity .06s ease}
+    button:not(:disabled):active{transform:scale(.96);filter:brightness(1.18)}
+    summary:active,a:active{opacity:.65}
+    button.is-pending{opacity:.75;cursor:progress}
     .ov-pipe-strip button:hover{border-color:#c8944b}
     .ov-pipe-strip b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
     .ov-pipe-strip small{display:block;font-size:10px;color:#94a3b8;margin-top:1px;line-height:1.3}
@@ -1156,6 +1162,13 @@
       for(const key of new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)])){
         const b=base[key],l=local[key],r=remote[key];let v;
         if(same(l,b))v=r;else if(same(r,b)||same(l,r))v=l;
+        // Agent-owned keys (hourly seller-metrics / listing ingest) are only
+        // ever written by the ingest endpoint, never edited locally, so the
+        // remote copy always wins instead of failing the whole save as a
+        // conflict when an ingest lands while Cameron is working.
+        else if(['sellerMetrics','sellerMetricsHistory','listingMatches'].includes(key))v=r;
+        // Dismissals only ever accumulate: union both sides.
+        else if(key==='listingMatchDismissed'&&[b,l,r].every(Array.isArray))v=[...new Set([...l,...r].map(String))].slice(-200);
         else if(['watches','orders','ledger','parts'].includes(key)){v=mergeRecordArray(b,l,r);if(v===null)return null;}
         else return null;
         if(v!==undefined)result[key]=v;
@@ -1269,20 +1282,28 @@
     }
     async function saveStateOnce(){
       normalizeState();
+      // Outcome of the most recent save, so callers can tell a retryable
+      // revision conflict from a definitive rejection or an uncertain
+      // (possibly committed) save, and show Cameron the real reason.
+      cloud.lastSaveOutcome=null;cloud.lastSaveError='';
       if(!cloud.ready||cloud.conflict||cloud.uncertain||navigator.onLine===false){
         if(cloud.base)state=clone(cloud.base);
+        cloud.lastSaveOutcome=cloud.conflict?'conflict':cloud.uncertain?'uncertain':'unavailable';
+        cloud.lastSaveError=cloud.conflict?'a newer update landed first':cloud.uncertain?'the previous save is still being verified':navigator.onLine===false?'you are offline':'the workspace is not ready yet';
         syncStatus(cloud.conflict?'Conflict \u00b7 reopen editor':cloud.uncertain?'Verifying last save':navigator.onLine===false?'Offline \u00b7 not saved':'Not ready \u00b7 not saved');
         return false;
       }
-      if(!cloud.importing&&cloud.base&&same(snapshot(),cloud.base)){syncStatus(cloud.realtime?'Synced \u00b7 live':'Synced');return true;}
-      const epoch=cloud.epoch,base=clone(cloud.base),desired=snapshot();let candidate=desired,rev=cloud.revision;cloud.saving=true;syncStatus('Saving to cloud\u2026');if(flow&&flow.kind!=='hub'&&flow.kind!=='done')flowError('Saving securely to Supabase\u2026');
+      if(!cloud.importing&&cloud.base&&same(snapshot(),cloud.base)){cloud.lastSaveOutcome='saved';syncStatus(cloud.realtime?'Synced \u00b7 live':'Synced');return true;}
+      const epoch=cloud.epoch,base=clone(cloud.base),desired=snapshot();let candidate=desired,rev=cloud.revision,phase='update';cloud.saving=true;syncStatus('Saving to cloud\u2026');if(flow&&flow.kind!=='hub'&&flow.kind!=='done')flowError('Saving securely to Supabase\u2026');
       try{
         for(let attempt=0;attempt<3;attempt++){
           // Return the revision only: echoing the payload back doubled egress.
+          phase='update';
           const {data,error}=await cloud.client.from(WORKSPACE_TABLE).update({payload:candidate,revision:rev+1}).eq('owner_id',cloud.user.id).eq('revision',rev).select('revision').maybeSingle();
-          if(!currentEpoch(epoch))return false;
+          if(!currentEpoch(epoch)){cloud.lastSaveOutcome='interrupted';return false;}
           if(error)throw error;
           if(data){
+            cloud.lastSaveOutcome='saved';cloud.lastSaveError='';
             cloud.revision=Number(data.revision);cloud.base=clone(candidate);cloud.pending=null;cloud.conflict=false;
             if(same(snapshot(),desired)){state=clone(candidate);normalizeState();cloud.base=snapshot();}
             // Post-migration the DB trigger stamps Watch IDs into the payload.
@@ -1294,16 +1315,34 @@
             syncStatus(cloud.realtime?'Synced \u00b7 live':'Synced');
             return true;
           }
-          const latest=await readWorkspace();if(!currentEpoch(epoch)||!latest)return false;
+          phase='read';
+          const latest=await readWorkspace();if(!currentEpoch(epoch)||!latest){cloud.lastSaveOutcome='interrupted';return false;}
           const merged=cloud.importing?null:mergeWorkspace(base,desired,latest.payload);
-          if(!merged){cloud.pending=latest;cloud.conflict=true;state=clone(cloud.base);showPending();return false;}
+          if(!merged){cloud.pending=latest;cloud.conflict=true;state=clone(cloud.base);cloud.lastSaveOutcome='conflict';cloud.lastSaveError='a newer update landed first';showPending();return false;}
           candidate=merged;rev=Number(latest.revision);
         }
-        cloud.pending=await readWorkspace();cloud.conflict=true;state=clone(cloud.base);showPending();return false;
+        phase='read';
+        cloud.pending=await readWorkspace();cloud.conflict=true;state=clone(cloud.base);cloud.lastSaveOutcome='conflict';cloud.lastSaveError='a newer update landed first';showPending();return false;
       }catch(e){
         if(currentEpoch(epoch)){
-          state=clone(cloud.base);cloud.uncertain={payload:candidate,revision:rev,intake:flow?.kind==='intake'&&!flow.receiving&&!flow.lot};syncStatus('Checking last save \u00b7 not confirmed');
-          setTimeout(()=>refreshRemote(false),800);
+          state=clone(cloud.base);
+          if(phase==='update'&&e&&typeof e.code==='string'&&e.code){
+            // The database answered and refused (trigger/constraint/auth):
+            // nothing committed, so this is not uncertain — surface the
+            // real reason instead of 'reopen after sync'.
+            cloud.lastSaveOutcome='rejected';cloud.lastSaveError=String(e.message||e.code);
+            syncStatus('Save rejected \u00b7 not saved');
+          }else if(phase==='read'){
+            // The update matched no row (revision moved) and only the
+            // follow-up read failed: nothing committed, safe to reapply
+            // the change onto the latest workspace and retry once.
+            cloud.lastSaveOutcome='conflict';cloud.lastSaveError='a newer update landed first';
+            syncStatus('Conflict \u00b7 retrying');
+          }else{
+            cloud.lastSaveOutcome='uncertain';cloud.lastSaveError='the save could not be confirmed';
+            cloud.uncertain={payload:candidate,revision:rev,intake:flow?.kind==='intake'&&!flow.receiving&&!flow.lot};syncStatus('Checking last save \u00b7 not confirmed');
+            setTimeout(()=>refreshRemote(false),800);
+          }
         }
         return false;
       }finally{
@@ -2895,7 +2934,7 @@
   </script>
 <script src="bank.js?v=20261225c"></script>
 <script src="listing-match.js?v=20261225e"></script>
-<script src="beta2.js?v=20261225f"></script>
+<script src="beta2.js?v=20261225g"></script>
 <script src="parts.js?v=20261225c"></script>
 <style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
 <dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js?v=20261225c"></script>

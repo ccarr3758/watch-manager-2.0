@@ -155,6 +155,18 @@ function showMarketplace(){
 // here against the loaded inventory and nothing writes until Cameron taps
 // Confirm. Dismissals persist in state.listingMatchDismissed.
 const matchSelections={},matchExistingOpen=new Set();
+// In-flight match actions by listingId ('all' for bulk): the tapped button
+// shows its pending label immediately and stays disabled across re-renders
+// until the save confirms (card removed) or fails (card re-enabled).
+const matchPending=new Map();
+function setMatchPending(button,key,label){
+ matchPending.set(key,label);
+ const row=button?.closest?.('.ov-match-row');
+ const scope=row||document.getElementById('ovMatchReview');
+ scope?.querySelectorAll('button').forEach(el=>{el.disabled=true;});
+ if(button){button.textContent=label;button.classList.add('is-pending');button.setAttribute('aria-busy','true');}
+}
+function clearMatchPending(key){matchPending.delete(key);}
 function showListingMatches(){
  const el=$('ovMatchReview');if(!el||typeof SecondEraListingMatch==='undefined')return;
  const LM=SecondEraListingMatch,pending=LM.pendingListings(state),ready=LM.readyToList(state,stageDisplay);
@@ -165,7 +177,7 @@ function showListingMatches(){
  $('ovMatchIntro').textContent=pending.length
   ?'Add each listing, or match it to a watch you already have. Cost stays unknown on added watches.'
   :'All listings matched.';
- const addAll=$('ovMatchAddAll');if(addAll){addAll.hidden=!pending.length;addAll.textContent='Add all '+pending.length+' as Listed';}
+ const addAll=$('ovMatchAddAll');if(addAll){addAll.hidden=!pending.length;addAll.disabled=matchPending.size>0;addAll.classList.toggle('is-pending',matchPending.has('all'));addAll.textContent=matchPending.get('all')||('Add all '+pending.length+' as Listed');}
  const claimed=new Set();
  $('ovMatchRows').innerHTML=pending.map(listing=>{
   const {ranked,suggested,confidence}=LM.suggest(listing,state.watches,claimed);
@@ -175,23 +187,25 @@ function showListingMatches(){
     +esc([r.watch.watchNumber,LM.watchName(r.watch),stageDisplay(r.watch),r.watch.targetPrice?money(r.watch.targetPrice):''].filter(Boolean).join(' · '))
     +(r.score>0?' ('+r.score+')':'')+'</option>').join('');
   const id=esc(listing.listingId),pickerOpen=matchExistingOpen.has(String(listing.listingId));
+  const busyLabel=matchPending.get(String(listing.listingId))||(matchPending.has('all')?'Adding…':'');
+  const dis=busyLabel?' disabled':'';
   const status=suggested
    ?'<span class="ov-match-chip">Suggested · '+esc([suggested.watch.watchNumber,LM.watchName(suggested.watch)].filter(Boolean).join(' · '))+' · '+confidence+'</span>'
    :'No inventory match';
   const primary=suggested
-   ?'<button type="button" class="ov-match-primary" data-match-confirm="'+id+'">Confirm</button>'
-    +'<button type="button" class="ov-match-text" data-match-add="'+id+'">Add as Listed</button>'
-   :'<button type="button" class="ov-match-primary" data-match-add="'+id+'">Add as Listed</button>';
+   ?'<button type="button" class="ov-match-primary'+(busyLabel?' is-pending':'')+'" data-match-confirm="'+id+'"'+dis+'>'+(busyLabel||'Confirm')+'</button>'
+    +'<button type="button" class="ov-match-text" data-match-add="'+id+'"'+dis+'>Add as Listed</button>'
+   :'<button type="button" class="ov-match-primary'+(busyLabel?' is-pending':'')+'" data-match-add="'+id+'"'+dis+'>'+(busyLabel||'Add as Listed')+'</button>';
   return '<article class="ov-match-row"><div class="ov-match-head"><p class="ov-match-title" title="'+esc(listing.title)+'">'+esc(listing.title)+'</p>'
    +'<a class="ov-match-link" href="'+esc(listing.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open listing: '+esc(listing.title)+'">↗</a>'
    +(listing.price!=null?'<span class="ov-match-price">'+money(listing.price)+'</span>':'')+'</div>'
    +'<p class="ov-match-status">'+status+'</p>'
    +'<div class="ov-match-actions">'+primary
-   +'<button type="button" class="ov-match-text" data-match-existing="'+id+'" aria-expanded="'+pickerOpen+'">Match existing</button>'
-   +'<button type="button" class="ov-match-text" data-match-dismiss="'+id+'">Skip</button></div>'
-   +'<div class="ov-match-picker" data-match-picker="'+id+'"'+(pickerOpen?'':' hidden')+'><select class="se-input" data-match-select="'+id+'" aria-label="Watch for '+esc(listing.title)+'">'
+   +'<button type="button" class="ov-match-text" data-match-existing="'+id+'" aria-expanded="'+pickerOpen+'"'+dis+'>Match existing</button>'
+   +'<button type="button" class="ov-match-text" data-match-dismiss="'+id+'"'+dis+'>Skip</button></div>'
+   +'<div class="ov-match-picker" data-match-picker="'+id+'"'+(pickerOpen?'':' hidden')+'><select class="se-input" data-match-select="'+id+'" aria-label="Watch for '+esc(listing.title)+'"'+dis+'>'
    +'<option value="">Choose a watch…</option>'+options+'</select>'
-   +'<button type="button" class="ov-match-picker-confirm" data-match-confirm="'+id+'">Confirm</button></div></article>';
+   +'<button type="button" class="ov-match-picker-confirm" data-match-confirm="'+id+'"'+dis+'>Confirm</button></div></article>';
  }).join('');
  const readyEl=$('ovMatchReady');readyEl.hidden=!ready.length;
  $('ovMatchReadyRows').innerHTML=ready.map(w=>'<div class="ov-listing-row"><span class="ov-listing-name"><b>'+esc(LM.watchName(w))+'</b>'
@@ -333,7 +347,26 @@ writeDraft=function(p){if(!testMode)originalDraft(p)};clearDraft=function(){if(!
 const originalRefresh=refreshRemote;refreshRemote=async function(force=false){if(!testMode)return originalRefresh(force)};
 function dialog(title,body,handler){document.querySelector('.b2-overlay')?.remove();const overlay=document.createElement('div');overlay.className='b2-overlay';overlay.innerHTML='<section class="se-card b2-dialog" role="dialog" aria-modal="true"><div class="b2-row"><h2>'+esc(title)+'</h2><button class="se-action" data-close>Close</button></div>'+body+'</section>';document.body.append(overlay);overlay.addEventListener('click',async e=>{if(e.target.closest('[data-close]')){overlay.remove();return}if(handler)await handler(e,overlay)});return overlay}
 const val=(el,key)=>el.querySelector('[name="'+key+'"]')?.value??'';
-async function commit2(msg,overlay){if(!await saveState()){renderAll();toast('Save not confirmed. Reopen after sync.');return false}overlay?.remove();renderAll();toast(msg);return true}
+// reapply (optional) is an idempotent operation against current state,
+// returning its success message. It runs only after a revision conflict —
+// the change provably did not commit — once the latest workspace is loaded,
+// so an hourly ingest landing mid-tap can never silently eat Cameron's
+// change. It never runs after an uncertain save (which may have committed)
+// or a definitive database rejection (which would fail identically).
+async function commit2(msg,overlay,reapply){
+ if(await saveState()){overlay?.remove();renderAll();toast(msg);return true}
+ if(reapply&&!testMode&&cloud.lastSaveOutcome==='conflict'){
+  try{
+   if(cloud.pending||cloud.conflict){const row=await readWorkspace();if(row)applyRow(row,{render:false});}
+   const fresh=snapshot();let retryMsg;
+   try{retryMsg=reapply();}catch(err){state=clone(fresh);renderAll();toast('Not saved: '+err.message);return false}
+   if(await saveState()){overlay?.remove();renderAll();toast(typeof retryMsg==='string'&&retryMsg?retryMsg:msg);return true}
+  }catch(e){/* fall through to the clear error below */}
+ }
+ renderAll();
+ toast(cloud.lastSaveError?'Not saved: '+cloud.lastSaveError:'Save not confirmed. Reopen after sync.');
+ return false;
+}
 function reverseSale(id){
  const o=activeOrders().find(x=>x.id===id),w=state.watches.find(x=>x.id===o?.watchId);if(!o||!w)return;
  dialog('Reverse sale: '+w.model,'<p class="se-muted">Restores this watch and removes its sale from active totals. This does not move money at Found.</p><div class="b2-grid"><label>Reason<select class="se-input" name="reason"><option>Test sale / recording error</option><option>Sale canceled</option><option>Watch returned</option></select></label><label>Restore stage<select class="se-input" name="stage">'+['Sourced','Bench','Testing','Listed'].map(x=>'<option '+(x===(o.preSaleStage||'Testing')?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'+(o.paidOut?'<label>Actual cash refunded ($, zero if no cash moved)<input name="refund" class="se-input" type="number" min="0" step=".01" value="0"></label>':'')+'<label>Nonrefundable cost remaining ($)<input name="loss" class="se-input" type="number" min="0" step=".01" value="0"></label></div><div class="b2-row"><span>Remove revenue</span><b>'+money(o.gross)+'</b></div><div class="b2-row"><span>Remove net payout</span><b>'+money(o.net)+'</b></div><div class="b2-row"><span>Remove watch profit</span><b>'+money(o.profit)+'</b></div><p class="se-muted">For a legacy sale, confirm the prior stage manually. For a real return, record any actual refund and unrecovered costs. A pending test reversal does not affect bank cash.</p>'+btn('Confirm reversal','data-confirm-reverse'),async(e,el)=>{if(!e.target.closest('[data-confirm-reverse]')||cloud.saving)return;const current=activeOrders().find(x=>x.id===id);if(!current)return;const reason=val(el,'reason'),refund=Number(val(el,'refund')||0),loss=Number(val(el,'loss')||0);if(!Number.isFinite(refund)||refund<0||!Number.isFinite(loss)||loss<0){toast('Enter valid positive amounts');return}const fake=reason==='Test sale / recording error';if(fake&&(refund||loss)){toast('Test reversals cannot record real costs.');return}if(!confirm('Reverse this recorded sale and restore the watch?'))return;
@@ -537,10 +570,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(ds.matchExisting){const id=String(ds.matchExisting);matchExistingOpen.has(id)?matchExistingOpen.delete(id):matchExistingOpen.add(id);showListingMatches();return}
  if(!cloud.ready||cloud.saving)return;
  if(ds.benchIndex!==undefined){flow.d.tasks[Number(ds.benchIndex)]=ds.benchValue;flow.dirty=true;renderFlow();return}
- if(ds.matchConfirm){const listing=SecondEraListingMatch.pendingListings(state).find(l=>String(l.listingId)===ds.matchConfirm);const select=document.querySelector('[data-match-select="'+CSS.escape(ds.matchConfirm)+'"]');const watchId=select?.value||matchSelections[ds.matchConfirm]||'';if(!listing)return;if(!watchId){toast('Choose a watch first');return}try{const w=SecondEraListingMatch.applyMatch(state,listing,watchId,localDate());delete matchSelections[ds.matchConfirm];matchExistingOpen.delete(ds.matchConfirm);await commit2('Matched · '+SecondEraListingMatch.watchName(w)+' is Listed');}catch(err){toast(err.message)}return}
- if(ds.matchDismiss){SecondEraListingMatch.dismiss(state,ds.matchDismiss);delete matchSelections[ds.matchDismiss];matchExistingOpen.delete(ds.matchDismiss);await commit2('Listing skipped');return}
- if(ds.matchAdd){const listing=SecondEraListingMatch.pendingListings(state).find(l=>String(l.listingId)===ds.matchAdd);if(!listing)return;try{const w=SecondEraListingMatch.addListingAsWatch(state,listing,localDate(),uid);delete matchSelections[ds.matchAdd];matchExistingOpen.delete(ds.matchAdd);await commit2('Added · '+SecondEraListingMatch.watchName(w)+' is Listed');}catch(err){toast(err.message)}return}
- if(ds.matchAddAll!==undefined){const pending=SecondEraListingMatch.pendingListings(state);if(!pending.length)return;if(!confirm('Add all '+pending.length+' unmatched listings to inventory as Listed? Cost stays unknown; you can match or edit each watch later.'))return;try{const created=SecondEraListingMatch.addAllUnmatched(state,localDate(),uid);for(const l of pending){delete matchSelections[l.listingId];matchExistingOpen.delete(String(l.listingId));}await commit2('Added '+created.length+' listed watch'+(created.length===1?'':'es')+' to inventory');}catch(err){toast(err.message)}return}
+ if(ds.matchConfirm){const id=String(ds.matchConfirm);if(matchPending.has(id)||matchPending.has('all'))return;const select=document.querySelector('[data-match-select="'+CSS.escape(id)+'"]');const watchId=select?.value||matchSelections[id]||'';if(!watchId){toast('Choose a watch first');return}const LM=SecondEraListingMatch;const doConfirm=()=>{const already=state.watches.find(w=>w.id===watchId&&(w.listings||[]).some(l=>String(l.listingId)===id&&l.status==='Listed'));if(already)return 'Matched · '+LM.watchName(already)+' is Listed';const listing=LM.pendingListings(state).find(l=>String(l.listingId)===id);if(!listing)throw Error(LM.matchedListingIds(state).has(id)?'that listing is already matched to another watch':'that listing is no longer active');const w=LM.applyMatch(state,listing,watchId,localDate());return 'Matched · '+LM.watchName(w)+' is Listed';};setMatchPending(b,id,'Confirming…');try{const msg=doConfirm();delete matchSelections[id];matchExistingOpen.delete(id);await commit2(msg,null,doConfirm);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending(id);showListingMatches();}return}
+ if(ds.matchDismiss){const id=String(ds.matchDismiss);if(matchPending.has(id)||matchPending.has('all'))return;const doDismiss=()=>{SecondEraListingMatch.dismiss(state,id);return 'Listing skipped';};setMatchPending(b,id,'Skipping…');try{const msg=doDismiss();delete matchSelections[id];matchExistingOpen.delete(id);await commit2(msg,null,doDismiss);}finally{clearMatchPending(id);showListingMatches();}return}
+ if(ds.matchAdd){const id=String(ds.matchAdd);if(matchPending.has(id)||matchPending.has('all'))return;const LM=SecondEraListingMatch;const doAdd=()=>{if(LM.matchedListingIds(state).has(id))return 'Already in inventory · Listed';const listing=LM.pendingListings(state).find(l=>String(l.listingId)===id);if(!listing)throw Error('that listing is no longer active');const w=LM.addListingAsWatch(state,listing,localDate(),uid);return 'Added · '+LM.watchName(w)+' is Listed';};setMatchPending(b,id,'Adding…');try{const msg=doAdd();delete matchSelections[id];matchExistingOpen.delete(id);await commit2(msg,null,doAdd);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending(id);showListingMatches();}return}
+ if(ds.matchAddAll!==undefined){if(matchPending.size)return;const pending=SecondEraListingMatch.pendingListings(state);if(!pending.length)return;if(!confirm('Add all '+pending.length+' unmatched listings to inventory as Listed? Cost stays unknown; you can match or edit each watch later.'))return;const doAddAll=()=>{const created=SecondEraListingMatch.addAllUnmatched(state,localDate(),uid);return created.length?'Added '+created.length+' listed watch'+(created.length===1?'':'es')+' to inventory':'Already in inventory · Listed';};setMatchPending(b,'all','Adding all…');try{const msg=doAddAll();for(const l of pending){delete matchSelections[l.listingId];matchExistingOpen.delete(String(l.listingId));}await commit2(msg,null,doAddAll);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending('all');showListingMatches();}return}
  if(ds.pipeline){switchTab('inventory');invFilter=ds.pipeline;$('invSearch').value='';document.querySelectorAll('.inv-filter').forEach(b=>b.className=b.dataset.stage===invFilter?'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white':'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');renderAll();return}
  if(ds.financialReset!==undefined){if(testMode||!cloud.ready||cloud.saving||state.financialBaseline)return;if(!confirm('Start financial reporting at zero using the current Found balance? Historical records will remain.'))return;try{await refreshRemote(true);if(state.financialBaseline)return;const now=new Date();const baseline=SecondEraBank.financialBaseline(state,now.toISOString());baseline.date=localDate();state.financialBaseline=baseline;await commit2('Financial baseline saved');}catch(e){toast(e.message||'Unable to set baseline');}return;}if(ds.bankDetail){bankDetail(ds.bankDetail,ds.bankPeer);return}if(ds.bankRefresh!==undefined){if(nativeConnected&&nativeBusiness)nativeRun('refresh');else syncFound();return}if(ds.bankSettings!==undefined){switchTab('accounts');return}if(b.id==='toggleFiled'){showFiled=!showFiled;renderFinance2();return}if(b.id==='toggleReversed'){showReversed=!showReversed;renderOrders2();renderFinance2();return}if(ds.period){financePeriod=ds.period;renderFinance2();return}
  if(ds.reverse){reverseSale(ds.reverse);return}if(ds.watchSale){$('watchModal').classList.add('hidden');openFlow('sale',ds.watchSale);return}if(ds.exportListings){const w=state.watches.find(x=>x.id===ds.exportListings);if(w)csvDownload([['Title','Description','Price','Marketplace','Status'],...(w.listings||[]).map(l=>[l.title,l.description,l.price,l.platform,l.status])],'second_era_listings.csv');return}if(ds.donor){donorDialog(ds.donor);return}if(ds.cash){cashDialog(ds.cash);return}
