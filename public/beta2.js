@@ -163,8 +163,9 @@ function showListingMatches(){
  if(el.hidden)return;
  $('ovMatchCount').textContent=pending.length?pending.length+' to review':matched+' matched';
  $('ovMatchIntro').textContent=pending.length
-  ?'Suggested from title, year, model, caliber, price and stage. Confirm or pick a different watch — confirming marks it Listed.'
+  ?'Confirm a suggested watch, pick another, or add the listing to inventory as Listed (cost unknown).'
   :'All pushed listings are matched. Inventory below has no live listing yet.';
+ const addAll=$('ovMatchAddAll');if(addAll){addAll.hidden=!pending.length;addAll.textContent='Add all '+pending.length+' unmatched as Listed';}
  const claimed=new Set();
  $('ovMatchRows').innerHTML=pending.map(listing=>{
   const {ranked,suggested,confidence}=LM.suggest(listing,state.watches,claimed);
@@ -175,13 +176,14 @@ function showListingMatches(){
     +(r.score>0?' ('+r.score+')':'')+'</option>').join('');
   const suggestLine=suggested
    ?'Suggested: <b>'+esc(LM.watchName(suggested.watch))+'</b> · '+confidence+' confidence'+(suggested.reasons.length?' · '+esc(suggested.reasons.join(', ')):'')
-   :'No confident suggestion — pick the watch yourself.';
+   :'No model match in inventory — add it as Listed, or pick a watch yourself.';
   return '<div class="ov-match-row"><p class="ov-match-title"><a href="'+esc(listing.url)+'" target="_blank" rel="noopener noreferrer">'+esc(listing.title)+'</a>'
    +(listing.price!=null?' <span class="se-muted">'+money(listing.price)+'</span>':'')+'</p>'
    +'<p class="ov-match-suggest">'+suggestLine+'</p>'
    +'<div class="ov-match-controls"><select class="se-input" data-match-select="'+esc(listing.listingId)+'" aria-label="Watch for '+esc(listing.title)+'">'
    +'<option value="">Choose a watch…</option>'+options+'</select>'
-   +'<button type="button" class="se-action ov-match-confirm" data-match-confirm="'+esc(listing.listingId)+'">Confirm</button>'
+   +'<button type="button" class="se-action ov-match-confirm" data-match-confirm="'+esc(listing.listingId)+'">Confirm match</button>'
+   +'<button type="button" class="se-action ov-match-add" data-match-add="'+esc(listing.listingId)+'">Add to inventory as Listed</button>'
    +'<button type="button" class="se-action ov-match-dismiss" data-match-dismiss="'+esc(listing.listingId)+'">Not in inventory</button></div></div>';
  }).join('');
  const readyEl=$('ovMatchReady');readyEl.hidden=!ready.length;
@@ -528,6 +530,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(ds.benchIndex!==undefined){flow.d.tasks[Number(ds.benchIndex)]=ds.benchValue;flow.dirty=true;renderFlow();return}
  if(ds.matchConfirm){const listing=SecondEraListingMatch.pendingListings(state).find(l=>String(l.listingId)===ds.matchConfirm);const select=document.querySelector('[data-match-select="'+CSS.escape(ds.matchConfirm)+'"]');const watchId=select?.value||matchSelections[ds.matchConfirm]||'';if(!listing)return;if(!watchId){toast('Choose a watch first');return}try{const w=SecondEraListingMatch.applyMatch(state,listing,watchId,localDate());delete matchSelections[ds.matchConfirm];await commit2('Matched · '+SecondEraListingMatch.watchName(w)+' is Listed');}catch(err){toast(err.message)}return}
  if(ds.matchDismiss){SecondEraListingMatch.dismiss(state,ds.matchDismiss);delete matchSelections[ds.matchDismiss];await commit2('Listing dismissed');return}
+ if(ds.matchAdd){const listing=SecondEraListingMatch.pendingListings(state).find(l=>String(l.listingId)===ds.matchAdd);if(!listing)return;try{const w=SecondEraListingMatch.addListingAsWatch(state,listing,localDate(),uid);delete matchSelections[ds.matchAdd];await commit2('Added · '+SecondEraListingMatch.watchName(w)+' is Listed');}catch(err){toast(err.message)}return}
+ if(ds.matchAddAll!==undefined){const pending=SecondEraListingMatch.pendingListings(state);if(!pending.length)return;if(!confirm('Add all '+pending.length+' unmatched listings to inventory as Listed? Cost stays unknown; you can match or edit each watch later.'))return;try{const created=SecondEraListingMatch.addAllUnmatched(state,localDate(),uid);for(const l of pending)delete matchSelections[l.listingId];await commit2('Added '+created.length+' listed watch'+(created.length===1?'':'es')+' to inventory');}catch(err){toast(err.message)}return}
  if(ds.pipeline){switchTab('inventory');invFilter=ds.pipeline;$('invSearch').value='';document.querySelectorAll('.inv-filter').forEach(b=>b.className=b.dataset.stage===invFilter?'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white':'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');renderAll();return}
  if(ds.financialReset!==undefined){if(testMode||!cloud.ready||cloud.saving||state.financialBaseline)return;if(!confirm('Start financial reporting at zero using the current Found balance? Historical records will remain.'))return;try{await refreshRemote(true);if(state.financialBaseline)return;const now=new Date();const baseline=SecondEraBank.financialBaseline(state,now.toISOString());baseline.date=localDate();state.financialBaseline=baseline;await commit2('Financial baseline saved');}catch(e){toast(e.message||'Unable to set baseline');}return;}if(ds.bankDetail){bankDetail(ds.bankDetail,ds.bankPeer);return}if(ds.bankRefresh!==undefined){if(nativeConnected&&nativeBusiness)nativeRun('refresh');else syncFound();return}if(ds.bankSettings!==undefined){switchTab('accounts');return}if(b.id==='toggleFiled'){showFiled=!showFiled;renderFinance2();return}if(b.id==='toggleReversed'){showReversed=!showReversed;renderOrders2();renderFinance2();return}if(ds.period){financePeriod=ds.period;renderFinance2();return}
  if(ds.reverse){reverseSale(ds.reverse);return}if(ds.watchSale){$('watchModal').classList.add('hidden');openFlow('sale',ds.watchSale);return}if(ds.exportListings){const w=state.watches.find(x=>x.id===ds.exportListings);if(w)csvDownload([['Title','Description','Price','Marketplace','Status'],...(w.listings||[]).map(l=>[l.title,l.description,l.price,l.platform,l.status])],'second_era_listings.csv');return}if(ds.donor){donorDialog(ds.donor);return}if(ds.cash){cashDialog(ds.cash);return}

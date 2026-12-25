@@ -14,6 +14,11 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const STOP = new Set(['the','and','for','with','watch','watches','vintage','timex','mens','men','womens','women','serviced','regulated','running','like','new','dial','case','tone','gold','silver','black','white','champagne','date','day','mechanical','automatic','quartz','electric','self','wind']);
   const KEYWORDS = ['marlin','viscount','mercury','electric','diver','ufo','pulsar','telephone','cushion','crosshair','sunburst','field','dynabeat','sprite','camper','ironman','expedition','m69','m32','m105','m104','m31','m27','m25','m24','m79'];
+  // Model/family words that count as identity evidence for a suggestion.
+  // Descriptive dial/case traits (sunburst, cushion, crosshair, field) score
+  // points but never justify a suggestion on their own — neither do year or
+  // price. A 1972 Marlin must not suggest a 1972 Electric on year alone.
+  const MODEL_KEYWORDS = new Set(['marlin','viscount','mercury','electric','diver','ufo','pulsar','telephone','dynabeat','sprite','camper','ironman','expedition']);
   const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const tokens = v => norm(v).split(' ').filter(t => t && !STOP.has(t));
   const yearOf = v => { const m = String(v || '').match(/\b(19\d{2}|20\d{2})\b/); return m ? m[1] : ''; };
@@ -48,7 +53,7 @@
   function scoreWatch(listing, w, claimedWatchIds) {
     if (!eligible(w)) return null;
     const reasons = [];
-    let score = 0;
+    let score = 0, evidence = false;
     const title = norm(listing.title), hint = norm(typeof listing.watchHint === 'string' ? listing.watchHint : JSON.stringify(listing.watchHint || ''));
     const text = norm(watchText(w));
     const titleTokens = new Set(tokens(listing.title)), watchTokens = new Set(tokens(watchText(w)));
@@ -56,8 +61,15 @@
     for (const t of titleTokens) if (watchTokens.has(t)) overlap++;
     if (overlap) { score += overlap * 6; reasons.push(overlap + ' title word' + (overlap === 1 ? '' : 's')); }
     for (const k of KEYWORDS) {
-      if (title.includes(k) && text.includes(k)) { score += 18; reasons.push(k); }
-      else if (hint.includes(k) && text.includes(k)) { score += 10; reasons.push('hint: ' + k); }
+      if (title.includes(k) && text.includes(k)) { score += 18; reasons.push(k); if (MODEL_KEYWORDS.has(k) || /^m\d+$/.test(k)) evidence = true; }
+      else if (hint.includes(k) && text.includes(k)) { score += 10; reasons.push('hint: ' + k); if (MODEL_KEYWORDS.has(k) || /^m\d+$/.test(k)) evidence = true; }
+    }
+    // The watch's own recorded family/model appearing in the title is
+    // identity evidence even when it is not a known keyword.
+    for (const field of [w.family, w.factualModel]) {
+      for (const t of tokens(field)) {
+        if (t.length >= 3 && titleTokens.has(t)) evidence = true;
+      }
     }
     const listingYear = yearOf(listing.title) || yearOf(hint), watchYear = String(w.year || yearOf(watchName(w)) || '');
     if (listingYear && watchYear) {
@@ -65,7 +77,7 @@
       else { score -= 25; reasons.push('year differs (' + watchYear + ')'); }
     }
     const caliber = norm(w.caliber).replace(' ', '');
-    if (caliber && title.replace(/ /g, '').includes(caliber)) { score += 25; reasons.push(String(w.caliber).toUpperCase()); }
+    if (caliber && title.replace(/ /g, '').includes(caliber)) { score += 25; reasons.push(String(w.caliber).toUpperCase()); evidence = true; }
     const price = Number(listing.price), target = Number(w.targetPrice);
     if (Number.isFinite(price) && price > 0 && Number.isFinite(target) && target > 0) {
       if (price === target) { score += 20; reasons.push('price matches target'); }
@@ -77,7 +89,14 @@
     else if (w.stage === 'Sourced' || w.stage === 'Bench') score -= 5;
     if (claimedWatchIds && claimedWatchIds.has(w.id)) score -= 40;
     if ((w.listings || []).some(l => l.status === 'Listed' && listingIdOf(l) && listingIdOf(l) !== listingIdOf(listing))) { score -= 25; reasons.push('listed elsewhere'); }
-    return { watch: w, score, reasons };
+    // Conflicting model/family identity cancels evidence: a Diver listing
+    // must not suggest an Electric watch just because both share an M32.
+    const titleModels = [...MODEL_KEYWORDS].filter(k => title.includes(k));
+    const watchModels = [...MODEL_KEYWORDS].filter(k => text.includes(k));
+    if (titleModels.length && watchModels.length && !titleModels.some(k => watchModels.includes(k))) {
+      evidence = false; score -= 25; reasons.push('model differs (' + watchModels.join('/') + ')');
+    }
+    return { watch: w, score, reasons, evidence };
   }
   // Ranked suggestions for one listing. claimedWatchIds = watches already
   // suggested/confirmed for other listings in this review batch, so two
@@ -85,10 +104,14 @@
   function suggest(listing, watches, claimedWatchIds) {
     const ranked = (watches || []).map(w => scoreWatch(listing, w, claimedWatchIds)).filter(Boolean)
       .sort((a, b) => b.score - a.score || watchName(a.watch).localeCompare(watchName(b.watch)));
-    const top = ranked[0], second = ranked[1];
-    const confidence = !top || top.score < 18 ? 'low'
+    // A suggestion requires model/family/caliber evidence. Year, price,
+    // stage, or descriptive traits alone never suggest — the listing is
+    // probably not in inventory yet, and Cameron can add it as Listed.
+    const candidates = ranked.filter(r => r.evidence && r.score >= 18 && !(claimedWatchIds && claimedWatchIds.has(r.watch.id)));
+    const top = candidates[0], second = candidates[1];
+    const confidence = !top ? 'low'
       : top.score >= 55 && (!second || top.score - second.score >= 15) ? 'high' : 'medium';
-    return { ranked, suggested: confidence === 'low' ? null : top, confidence };
+    return { ranked, suggested: top || null, confidence };
   }
   // Confirm a match: writes the channel entry + Listed stage. One entry per
   // platform (same convention as the listing wizard); other platforms kept.
@@ -123,6 +146,89 @@
     if (!current.includes(id)) current.push(id);
     state.listingMatchDismissed = current.slice(-200);
   }
+  // --- Import a listing that is not in inventory yet ---------------------
+  // Most listed watches were never entered, so matching alone dead-ends.
+  // Parse identity from Cameron's own listing title; anything the title
+  // does not state stays unknown (cost included — never invented).
+  const BRANDS = ['Timex','Pulsar','Lorus','Armitron','Caravelle','Bulova','Seiko','Citizen','Casio','Waltham','Elgin','Hamilton','Gruen','Benrus'];
+  const FAMILIES = [['telephone dial','Telephone Dial'],['marlin','Marlin'],['viscount','Viscount'],['mercury','Mercury'],['dynabeat','Dynabeat'],['sprite','Sprite'],['camper','Camper'],['ironman','Ironman'],['expedition','Expedition'],['ufo','UFO'],['diver','Diver'],['electric','Electric']];
+  function parseListingTitle(title) {
+    const raw = String(title || ''), t = ' ' + norm(raw) + ' ';
+    const year = yearOf(raw);
+    const brand = BRANDS.find(b => t.includes(' ' + b.toLowerCase() + ' ')) || '';
+    const family = (FAMILIES.find(([k]) => t.includes(' ' + k + ' ') || t.includes(' ' + k + 's ')) || [])[1] || '';
+    const caliberMatch = raw.match(/\bM(\d{2,3})\b/i);
+    const caliber = caliberMatch ? 'M' + caliberMatch[1] : '';
+    const calendar = /\bday[ -]?date\b/i.test(raw) ? 'day-date' : /\bdate\b/i.test(raw) ? 'date' : '';
+    let movementType = 'Unconfirmed', movementWord = '';
+    if (t.includes(' dynabeat ')) { movementType = 'Dynabeat'; movementWord = 'Dynabeat'; }
+    else if (t.includes(' electric ')) { movementType = 'Electric'; movementWord = 'Electric'; }
+    else if (t.includes(' quartz ')) { movementType = 'Quartz'; movementWord = 'Quartz'; }
+    else if (/\b(automatic|self[ -]?wind)\b/i.test(raw)) { movementWord = 'Automatic'; movementType = brand === 'Timex' ? 'Automatic · pin-lever' : 'Unconfirmed'; }
+    else if (/\bmechanical\b/i.test(raw)) { movementWord = 'Mechanical'; movementType = brand === 'Timex' ? 'Mechanical · pin-lever' : 'Unconfirmed'; }
+    // Caliber refines movement when the title names one (M32/M105/M69...).
+    const calNum = caliber.replace('M', '');
+    if (['31','32','33','79'].includes(calNum)) { movementType = 'Automatic · pin-lever'; movementWord = movementWord || 'Automatic'; }
+    else if (['24','25','27','40','104','105'].includes(calNum)) { movementType = 'Mechanical · pin-lever'; movementWord = movementWord || 'Mechanical'; }
+    else if (calNum === '69') { movementType = 'Electric'; movementWord = movementWord || 'Electric'; }
+    const trait = ['self wind','crosshair','sunburst','cushion'].find(k => t.includes(' ' + k + ' ')) || '';
+    const traitLabel = trait === 'self wind' ? 'Self-Wind' : trait ? trait[0].toUpperCase() + trait.slice(1) : '';
+    const womens = /\bwomen'?s\b/i.test(raw) ? "Women's" : '';
+    const parts = [year, brand, family, womens, traitLabel, movementWord,
+      calendar === 'day-date' ? 'Day-Date' : calendar === 'date' ? 'Date' : ''].filter(Boolean);
+    const displayName = [...new Set(parts)].join(' ') || raw.trim() || 'Watch';
+    return { year, brand, family, caliber, calendar, movementType, displayName };
+  }
+  let importSeq = 0;
+  const defaultId = () => (globalThis.crypto?.randomUUID?.()) || ('id_' + Date.now() + '_' + (++importSeq) + '_' + Math.random().toString(36).slice(2));
+  // Create the watch record for a listing Cameron confirms is his but was
+  // never entered: stage Listed, asking = listing price, cost unknown.
+  function addListingAsWatch(state, listing, today, idGen) {
+    const listingId = listingIdOf(listing);
+    if (!listingId) throw new Error('Listing has no id.');
+    if (matchedListingIds(state).has(listingId)) throw new Error('That listing is already in inventory.');
+    const p = parseListingTitle(listing.title);
+    const platform = listing.platform || 'Facebook Marketplace';
+    const price = Number.isFinite(Number(listing.price)) ? Number(listing.price) : null;
+    const watch = {
+      id: (idGen || defaultId)(),
+      model: p.displayName, displayName: p.displayName, nameOrigin: 'system',
+      brand: p.brand, factualModel: '', family: p.family, dialText: '',
+      calendar: p.calendar, code: '', modelRef: '', caliber: p.caliber,
+      year: p.year ? Number(p.year) : '', movementType: p.movementType,
+      category: /diver|telephone/i.test(p.family) ? 'Home run (diver / telephone dial)'
+        : (p.brand || p.family) ? 'Standard vintage' : 'Unclassified',
+      condition: 'Unassessed', running: 'Unknown',
+      crystalCondition: 'Unassessed', caseCondition: 'Unassessed', dialCondition: 'Unassessed',
+      source: 'Marketplace import', purchaseDate: '',
+      stage: 'Listed',
+      buyCost: null, purchasePrice: null, inboundShipping: null, purchaseTax: null,
+      partsCost: null, estimatedPartsCost: null, costUnknown: true,
+      targetPrice: price, targetOrigin: 'marketplace-import',
+      estimatedFeePct: 15, estimatedOutboundShipping: 0,
+      platform, lugWidth: '', crystalSize: '', sizing: '',
+      timingApproved: false, avgRate: null, checklist: Array(8).fill(false),
+      photos: { found: '', movement: '', finished: '' },
+      fieldOrigins: { brand: 'listing-title', family: 'listing-title', caliber: 'listing-title', year: 'listing-title', calendar: 'listing-title', movementType: 'listing-title' },
+      importedFromListingId: listingId, importedAt: today,
+      notes: 'Imported from ' + platform + ' listing ' + listingId + ' on ' + today + '; cost unknown.',
+      listings: [{
+        platform, listingId,
+        url: listing.url || ('https://www.facebook.com/marketplace/item/' + listingId),
+        price, title: listing.title || '', status: 'Listed', updated: today,
+        matchedAt: today, matchSource: 'marketplace-import',
+      }],
+    };
+    if (!Array.isArray(state.watches)) state.watches = [];
+    state.watches.push(watch);
+    if (Array.isArray(state.listingMatchDismissed)) state.listingMatchDismissed = state.listingMatchDismissed.filter(id => String(id) !== listingId);
+    return watch;
+  }
+  // Bulk import every still-pending listing. Already-matched listings are
+  // skipped by pendingListings, so re-running cannot duplicate watches.
+  function addAllUnmatched(state, today, idGen) {
+    return pendingListings(state).map(listing => addListingAsWatch(state, listing, today, idGen));
+  }
   // Inventory with no live listing that looks sellable now. displayStage is
   // beta2's stageDisplay (QC-aware); fall back to raw stage.
   function readyToList(state, displayStage) {
@@ -131,5 +237,5 @@
       && !(w.listings || []).some(l => l.status === 'Listed')
       && (show(w) === 'Ready to list' || (w.stage === 'Testing' && (w.timingApproved || w.functionalApproved))));
   }
-  return { pendingListings, matchedListingIds, suggest, scoreWatch, applyMatch, dismiss, readyToList, eligible, watchName };
+  return { pendingListings, matchedListingIds, suggest, scoreWatch, applyMatch, dismiss, readyToList, eligible, watchName, parseListingTitle, addListingAsWatch, addAllUnmatched };
 });

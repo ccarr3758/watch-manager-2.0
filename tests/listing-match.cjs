@@ -34,15 +34,31 @@ const watches=[
  {id:'w-sold',displayName:'1972 Timex Marlin Sold',family:'Marlin',year:'1972',targetPrice:110,stage:'Sold'},
  {id:'w-donor',displayName:'Timex Mercury donor',family:'Mercury',category:'Parts / donor',stage:'Sourced'},
 ];
-const expected=['w-marlin','w-crosshair','w-silver','w-viscount','w-electric','w-mercury','w-diver','w-ufo','w-quartz','w-m69','w-pulsar'];
+// Suggestions require model/family/caliber evidence: crosshair, silver
+// sunburst and women's quartz have only descriptive traits in inventory,
+// so they get no suggestion (Cameron adds them as Listed instead).
+const expected=['w-marlin',null,null,'w-viscount','w-electric','w-mercury','w-diver','w-ufo',null,'w-m69','w-pulsar'];
 const claimed=new Set();
 listings.forEach((l,i)=>{
   const {suggested,confidence}=LM.suggest(l,watches,claimed);
-  ok(suggested&&suggested.watch.id===expected[i],`suggests ${expected[i]} for ${l.listingId} (${confidence}, ${suggested?suggested.score:0})`);
+  ok((suggested?suggested.watch.id:null)===expected[i],`suggests ${expected[i]} for ${l.listingId} (${confidence}, ${suggested?suggested.score:0})`);
   if(suggested)claimed.add(suggested.watch.id);
 });
 ok(LM.suggest(listings[0],watches).ranked.every(r=>r.watch.id!=='w-sold'&&r.watch.id!=='w-donor'),'sold/donor never suggested');
 ok(LM.suggest({listingId:'x',title:'Random unrelated thing',price:999},watches).suggested===null,'no confident suggestion for unrelated listing');
+// Cameron screenshot regression: 1972 Marlin must not suggest the 1972
+// Timex Electric (SE-000001) on year alone; women's quartz must not
+// suggest a generic ladies watch on one word + price.
+const screenshotInv=[
+ {id:'se1',watchNumber:'SE-000001',displayName:'Timex Electric',family:'Electric',caliber:'M69',year:'1972',targetPrice:50,stage:'Testing'},
+ {id:'se2',watchNumber:'SE-000002',displayName:"Mid 2000's Ladies",targetPrice:25,stage:'Sourced'},
+ {id:'se15',watchNumber:'SE-000015',displayName:'Vintage Timex watch head 1 of 6',targetPrice:75,stage:'Testing'},
+];
+ok(LM.suggest(listings[0],screenshotInv).suggested===null,'Marlin does not suggest Timex Electric on year alone');
+ok(LM.suggest(listings[8],screenshotInv).suggested===null,"women's quartz does not suggest generic ladies watch on word+price");
+ok(LM.suggest(listings[2],[{id:'g',displayName:'1970 Timex Mechanical',year:'1970',targetPrice:65,stage:'Listed'}]).suggested===null,'year+price+stage alone never suggest');
+ok(LM.suggest(listings[2],[{id:'g',displayName:'Timex Sunburst Dial',targetPrice:65,stage:'Listed'}]).suggested===null,'descriptive sunburst trait alone never suggests');
+ok(LM.suggest(listings[6],[{id:'g',displayName:'Timex Electric',family:'Electric',caliber:'M32',year:'1974',targetPrice:145,stage:'Listed'}]).suggested===null,'conflicting model cancels caliber evidence (Diver vs Electric M32)');
 
 // Pending / dismiss / apply lifecycle.
 const state={watches:JSON.parse(JSON.stringify(watches)),listingMatches:{items:listings}};
@@ -68,6 +84,38 @@ const ready=LM.readyToList(state,x=>x.stage==='Testing'&&(x.timingApproved||x.fu
 ok(ready.some(x=>x.id==='w-ready'),'ready watch with no listing surfaced');
 ok(!ready.some(x=>x.id==='w-marlin'||x.id==='w-sold'||x.id==='w-donor'),'listed/sold/donor not in ready list');
 
+// Title parsing for import-as-Listed.
+const parsed=listings.map(l=>LM.parseListingTitle(l.title));
+ok(parsed[0].year==='1972'&&parsed[0].brand==='Timex'&&parsed[0].family==='Marlin'&&parsed[0].calendar==='day-date'&&parsed[0].movementType==='Mechanical · pin-lever','parse Marlin year/brand/family/calendar/movement');
+ok(parsed[0].displayName==='1972 Timex Marlin Mechanical Day-Date','parse Marlin display name: '+parsed[0].displayName);
+ok(parsed[1].brand==='Timex'&&parsed[1].movementType==='Automatic · pin-lever'&&parsed[1].calendar===''&&parsed[1].displayName.includes('Self-Wind'),'parse Self-Wind automatic, calendar unknown not invented');
+ok(parsed[3].family==='Viscount'&&parsed[3].caliber==='M32'&&parsed[3].movementType==='Automatic · pin-lever','parse Viscount caliber M32');
+ok(parsed[4].family==='Electric'&&parsed[4].movementType==='Electric'&&parsed[4].calendar==='date','parse Electric cushion date');
+ok(parsed[5].family==='Mercury'&&parsed[5].caliber==='M105'&&parsed[5].movementType==='Mechanical · pin-lever'&&parsed[5].year==='1978','parse Mercury M105');
+ok(parsed[6].family==='Diver'&&parsed[6].movementType==='Automatic · pin-lever','parse Diver automatic');
+ok(parsed[7].family==='UFO'&&parsed[7].year===''&&parsed[7].movementType==='Mechanical · pin-lever','parse UFO, 1970s decade is not a year');
+ok(parsed[8].movementType==='Quartz'&&parsed[8].displayName.includes("Women's"),"parse women's quartz");
+ok(parsed[9].caliber==='M69'&&parsed[9].movementType==='Electric'&&parsed[9].year==='1972','parse Electric M69');
+ok(parsed[10].brand==='Pulsar'&&parsed[10].movementType==='Quartz','parse Pulsar quartz');
+ok(LM.parseListingTitle('Mystery watch').brand===''&&LM.parseListingTitle('Mystery watch').movementType==='Unconfirmed','unknown title stays unknown');
+
+// Add to inventory as Listed (single + bulk).
+const importState={watches:[],listingMatches:{items:listings},listingMatchDismissed:['1197268942636404']};
+let seq=0;const idGen=()=>'imported-'+(++seq);
+const added=LM.addListingAsWatch(importState,listings[0],'2026-12-25',idGen);
+ok(added.stage==='Listed'&&added.targetPrice===110&&added.source==='Marketplace import','imported watch Listed, asking=listing price, source Marketplace import');
+ok(added.costUnknown===true&&added.buyCost===null&&added.partsCost===null&&added.purchaseDate==='','imported cost unknown, never invented');
+ok(added.listings.length===1&&added.listings[0].listingId==='1197268942636404'&&added.listings[0].url.endsWith('/1197268942636404')&&added.listings[0].status==='Listed'&&added.listings[0].matchSource==='marketplace-import','imported listing entry id/url/status');
+ok(added.family==='Marlin'&&added.year===1972&&added.calendar==='day-date','imported identity fields parsed');
+ok(LM.pendingListings(importState).length===10&&importState.listingMatchDismissed.length===0,'imported listing leaves pending, dismissal cleared');
+threw=false;try{LM.addListingAsWatch(importState,listings[0],'2026-12-25',idGen)}catch{threw=true}
+ok(threw,'same listing cannot be imported twice');
+const bulk=LM.addAllUnmatched(importState,'2026-12-25',idGen);
+ok(bulk.length===10&&importState.watches.length===11&&LM.pendingListings(importState).length===0,'bulk add all unmatched creates the rest');
+ok(bulk.every(w=>w.stage==='Listed'&&w.costUnknown&&w.listings[0].status==='Listed'),'bulk watches all Listed with unknown cost');
+ok(LM.addAllUnmatched(importState,'2026-12-25',idGen).length===0,'bulk re-run creates no duplicates');
+ok(new Set(importState.watches.map(w=>w.id)).size===11,'imported watch ids unique');
+
 // Ingest: listingMatches validation + either/or payloads.
 process.env.AGENT_INGEST_TOKEN='test-token-123';
 const ingest=require('../api/agent-ingest.js');
@@ -89,12 +137,26 @@ ok(api.includes('hasMetrics')&&api.includes('hasMatches')&&api.includes('sellerM
 ok(!api.includes('payload.watches'),'ingest still cannot touch watches');
 
 // UI wiring.
-for(const id of ['ovMatchReview','ovMatchCount','ovMatchRows','ovMatchReady','ovMatchReadyRows'])ok(html.includes(`id="${id}"`),'match UI id '+id);
+for(const id of ['ovMatchReview','ovMatchCount','ovMatchRows','ovMatchReady','ovMatchReadyRows','ovMatchDetails','ovMatchAddAll'])ok(html.includes(`id="${id}"`),'match UI id '+id);
 ok(html.includes('src="listing-match.js?v=')&&html.indexOf('src="listing-match.js')<html.indexOf('src="beta2.js'),'listing-match loaded before beta2, cache-busted');
 ok(beta.includes('showMarketplace();showListingMatches();'),'match review renders with Overview');
 ok(beta.includes('data-match-confirm')&&beta.includes('data-match-dismiss')&&beta.includes('data-match-select'),'confirm/dismiss/change controls');
 ok(beta.includes('SecondEraListingMatch.applyMatch(state,listing,watchId,localDate())'),'confirm writes via applyMatch');
 ok(beta.includes("commit2('Matched"),'confirm saves through commit2');
 ok(beta.includes('Ready to list · no live listing')||html.includes('Ready to list · no live listing'),'ready-to-list section labeled');
-ok(beta.includes('No confident suggestion'),'low-confidence state shown, never auto-matched');
+ok(beta.includes('No model match in inventory'),'no-evidence state shown, never auto-matched');
+ok(beta.includes('data-match-add=')&&beta.includes('Add to inventory as Listed'),'per-listing add-as-Listed button');
+ok(beta.includes('SecondEraListingMatch.addListingAsWatch(state,listing,localDate(),uid)'),'add writes via addListingAsWatch');
+ok(html.includes('data-match-add-all')&&beta.includes('Add all unmatched as Listed')||beta.includes("unmatched as Listed"),'bulk add-all button labeled');
+ok(beta.includes('SecondEraListingMatch.addAllUnmatched(state,localDate(),uid)')&&beta.includes("confirm('Add all "),'bulk add confirms before creating watches');
+// Collapsed by default behind tap-to-expand; static <details> keeps open
+// state across re-renders.
+ok(/<details id="ovMatchDetails"[^>]*>/.test(html)&&!/<details id="ovMatchDetails"[^>]*\bopen\b/.test(html),'match queue collapsed by default');
+ok(html.includes('<summary><span class="stat-label">Match listings to inventory</span>'),'tap-to-expand summary header');
+// No page widening: section capped, select full-width min-width 0,
+// controls wrap instead of forcing horizontal overflow.
+ok(html.includes('#ovMatchReview{max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}'),'match section cannot widen page');
+ok(/\.ov-match-controls\{[^}]*flex-wrap:wrap[^}]*max-width:100%;min-width:0\}/.test(html),'match controls wrap within card');
+ok(/\.ov-match-controls select\{[^}]*width:100%;max-width:100%;min-width:0/.test(html),'match select max-width 100% min-width 0');
+ok(/\.ov-match-row\{[^}]*max-width:100%;min-width:0/.test(html),'compact match rows width-capped');
 console.log(`ALL PASS (${n})`);
