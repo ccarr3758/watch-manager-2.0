@@ -207,4 +207,69 @@ ok(beta.includes('matchSelections[id]=String(ds.matchCandidateWatch||\'\');match
 ok(beta.includes('chosenWatch?\'<button type="button" class="ov-match-primary')&&beta.includes("'Confirm match'"),'Confirm match primary only when slot filled');
 ok(beta.includes("busyLabel==='Confirming…'")&&beta.includes("busyLabel==='Adding…'")&&beta.includes("busyLabel==='Skipping…'"),'each action shows its own pending label');
 ok(/\.ov-match-toggle\{[^}]*min-height:64px/.test(html)&&/\.ov-match-slot\{[^}]*min-height:44px/.test(html),'card toggle and slot are 44px+ targets');
+
+// Listing photo carried into the watch record (Cameron: Add as Listed did
+// not use the listing photo as the watch photo).
+const IMG='https://scontent-iad3-1.xx.fbcdn.net/v/t45.5328-4/marlin_n.jpg?oh=abc&oe=def';
+const IMG2='https://scontent-iad3-1.xx.fbcdn.net/v/t45.5328-4/marlin_n.jpg?oh=xyz&oe=uvw';
+const photoListing={...listings[0],imageUrl:IMG};
+// Add as Listed: finished photo = listing photo, marked marketplace-import.
+const photoImport={watches:[],listingMatches:{items:[photoListing]}};
+const importedPhoto=LM.addListingAsWatch(photoImport,photoListing,'2026-12-25',()=>'w-photo');
+ok(importedPhoto.photos.finished===IMG,'Add as Listed uses listing photo as finished watch photo');
+ok(importedPhoto.photoSources.finished==='marketplace-import'&&importedPhoto.fieldOrigins.finishedPhoto==='marketplace-import','imported photo marked source marketplace-import');
+ok(importedPhoto.listings[0].imageUrl===IMG,'imported listing entry keeps imageUrl for refresh/backfill');
+ok(LM.watchPhoto(importedPhoto)===IMG,'inventory thumbnail resolves to listing photo');
+// No imageUrl: still imports, photo empty (placeholder), no fake source mark.
+const noPhotoImport={watches:[],listingMatches:{items:[listings[0]]}};
+const importedNoPhoto=LM.addListingAsWatch(noPhotoImport,listings[0],'2026-12-25',()=>'w-nophoto');
+ok(importedNoPhoto.photos.finished===''&&!importedNoPhoto.photoSources.finished,'import without imageUrl leaves photo empty, unmarked');
+// Confirm match: photoless watch gains listing photo; own photo never displaced.
+const matchPhoto={watches:[{id:'w1',displayName:'1972 Timex Marlin',family:'Marlin',stage:'Testing',photos:{found:'',movement:'',finished:''}}],listingMatches:{items:[photoListing]}};
+const matchedPhoto=LM.applyMatch(matchPhoto,photoListing,'w1','2026-12-25');
+ok(matchedPhoto.photos.finished===IMG&&matchedPhoto.photoSources.finished==='marketplace-import','Confirm match carries listing photo into photoless watch');
+ok(matchedPhoto.listings[0].imageUrl===IMG,'matched listing entry keeps imageUrl');
+const ownPhoto={watches:[{id:'w2',displayName:'1972 Timex Marlin',family:'Marlin',stage:'Testing',photos:{found:'data:image/jpeg;base64,OWN',movement:'',finished:''}}],listingMatches:{items:[photoListing]}};
+const matchedOwn=LM.applyMatch(ownPhoto,photoListing,'w2','2026-12-25');
+ok(matchedOwn.photos.finished===''&&matchedOwn.photos.found.startsWith('data:')&&!matchedOwn.photoSources,'Confirm match never displaces Cameron own photo');
+const ownFinished={watches:[{id:'w3',displayName:'Marlin',stage:'Testing',photos:{finished:'data:image/jpeg;base64,MINE'}}],listingMatches:{items:[photoListing]}};
+ok(LM.applyMatch(ownFinished,photoListing,'w3','2026-12-25').photos.finished.startsWith('data:'),'own finished photo kept over listing photo');
+// Bulk add carries photos too.
+const bulkPhoto={watches:[],listingMatches:{items:[photoListing,{...listings[5],imageUrl:IMG2}]}};
+ok(LM.addAllUnmatched(bulkPhoto,'2026-12-25',idGen).every(w=>w.photos.finished.startsWith('https://scontent-')),'bulk Add all carries listing photos');
+// Backfill: already matched/imported photoless watches gain photo from
+// listingMatches on next render; idempotent; own photos untouched.
+const backfillState={watches:[
+ {id:'b1',displayName:'Imported Marlin',stage:'Listed',photos:{found:'',movement:'',finished:''},listings:[{platform:'Facebook Marketplace',listingId:photoListing.listingId,status:'Listed',matchSource:'marketplace-import'}]},
+ {id:'b2',displayName:'Matched Mercury',stage:'Listed',photos:{found:'data:image/jpeg;base64,OWN',movement:'',finished:''},listings:[{platform:'Facebook Marketplace',listingId:listings[5].listingId,status:'Listed',matchSource:'agent-review'}]},
+ {id:'b3',displayName:'Unlisted',stage:'Testing',photos:{found:'',movement:'',finished:''},listings:[]},
+],listingMatches:{items:[photoListing,{...listings[5],imageUrl:IMG2}]}};
+ok(LM.backfillListingPhotos(backfillState)>=1,'backfill reports changes');
+ok(backfillState.watches[0].photos.finished===IMG&&backfillState.watches[0].photoSources.finished==='marketplace-import','backfill gives imported photoless watch the listing photo');
+ok(backfillState.watches[0].listings[0].imageUrl===IMG,'backfill stamps imageUrl on listing entry');
+ok(backfillState.watches[1].photos.finished===''&&backfillState.watches[1].photos.found.startsWith('data:'),'backfill leaves watch with own photo alone');
+ok(backfillState.watches[2].photos.finished==='','backfill ignores watches with no live listing');
+ok(LM.backfillListingPhotos(backfillState)===0,'backfill idempotent on re-render');
+// Signed URL rotation: marketplace-import photo refreshes from fresh push;
+// Cameron own finished photo does not.
+backfillState.listingMatches.items=[{...photoListing,imageUrl:IMG2}];
+LM.backfillListingPhotos(backfillState);
+ok(backfillState.watches[0].photos.finished===IMG2,'expired/rotated signed URL refreshed from listingMatches');
+const ownRefresh={watches:[{id:'o1',stage:'Listed',photos:{finished:'data:image/jpeg;base64,MINE'},listings:[{platform:'Facebook Marketplace',listingId:photoListing.listingId,status:'Listed',imageUrl:IMG}]}],listingMatches:{items:[{...photoListing,imageUrl:IMG2}]}};
+LM.backfillListingPhotos(ownRefresh);
+ok(ownRefresh.watches[0].photos.finished.startsWith('data:'),'refresh never overwrites own finished photo');
+// Backfill from listing entry alone when listingMatches no longer carries it.
+const entryOnly={watches:[{id:'e1',stage:'Listed',photos:{},listings:[{platform:'Facebook Marketplace',listingId:'9',status:'Listed',imageUrl:IMG}]}],listingMatches:{items:[]}};
+LM.backfillListingPhotos(entryOnly);
+ok(entryOnly.watches[0].photos.finished===IMG,'backfill works from stored listing entry imageUrl');
+ok(beta.includes('backfillListingPhotos?.(state)')&&beta.indexOf('backfillListingPhotos')<beta.indexOf('originalRenderAll();showOverview()'),'backfill runs on render before inventory/overview paint');
+// Ingest merge: hourly push without imageUrl preserves stored photo;
+// fresh imageUrl wins; dropped listings stay dropped.
+const mergedNoImg=ingest.mergeListingMatches([{listingId:'1',title:'a',imageUrl:IMG},{listingId:'2',title:'b',imageUrl:IMG2}],[{listingId:'1',title:'a2',imageUrl:''}]);
+ok(mergedNoImg.length===1&&mergedNoImg[0].imageUrl===IMG&&mergedNoImg[0].title==='a2','ingest merge preserves imageUrl when push omits it, drops absent listings');
+ok(ingest.mergeListingMatches([{listingId:'1',imageUrl:IMG}],[{listingId:'1',imageUrl:IMG2}])[0].imageUrl===IMG2,'ingest merge fresh imageUrl wins over stored');
+ok(ingest.mergeListingMatches(undefined,[{listingId:'1',imageUrl:''}])[0].imageUrl==='','ingest merge with no previous stays empty');
+ok(ingest.mergeListingMatches([{listingId:'1',imageUrl:IMG}],[{listingId:'3',imageUrl:''}])[0].imageUrl==='','ingest merge does not leak photo to a different listing');
+ok(api.includes('mergeListingMatches(current.payload?.listingMatches?.items, listingMatches)'),'writeIngest merges against stored listingMatches');
+
 console.log(`ALL PASS (${n})`);

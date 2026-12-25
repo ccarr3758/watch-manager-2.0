@@ -4,7 +4,9 @@
  * show real listing clicks/saves/inquiries without manual entry. This endpoint
  * can ONLY replace state.sellerMetrics, append a compact totals snapshot to
  * state.sellerMetricsHistory, and replace state.listingMatches (active
- * listings awaiting inventory match review) — it cannot read or touch
+ * listings awaiting inventory match review; merged by listingId so a
+ * previously captured listing photo survives a payload that omits it) —
+ * it cannot read or touch
  * watches, orders, money, or settings. Matching itself happens in the app,
  * in Cameron's session, where state.watches is already loaded; he confirms
  * each match before anything is written to a watch.
@@ -103,6 +105,12 @@ function validateSellerMetrics(input) {
 
 
 const MAX_MATCHES = 100;
+function isFacebookImageUrl(value) {
+  if (typeof value !== 'string' || !value || value.length > 2000) return false;
+  let host = '';
+  try { const u = new URL(value); if (u.protocol === 'https:') host = u.hostname.toLowerCase(); } catch { return false; }
+  return /(^|\.)(fbcdn\.net|facebook\.com|fbsbx\.com)$/.test(host);
+}
 function validateListingMatches(input) {
   if (!Array.isArray(input) || input.length > MAX_MATCHES) throw fail(400, 'listingMatches must be an array of at most ' + MAX_MATCHES + '.');
   const seen = new Set();
@@ -128,12 +136,8 @@ function validateListingMatches(input) {
     // Optional listing thumbnail for visual matching. Signed CDN URLs are
     // long, so cap generously; anything not https on a Facebook CDN host
     // is rejected rather than stored (no arbitrary hotlinking into the app).
-    let imageUrl = textField(l.imageUrl ?? l.image_url, 2000);
-    if (imageUrl) {
-      let host = '';
-      try { const u = new URL(imageUrl); if (u.protocol === 'https:') host = u.hostname.toLowerCase(); } catch {}
-      if (!/(^|\.)(fbcdn\.net|facebook\.com|fbsbx\.com)$/.test(host)) throw fail(400, 'listingMatches imageUrl must be an https Facebook CDN URL.');
-    }
+    const imageUrl = textField(l.imageUrl ?? l.image_url, 2000);
+    if (imageUrl && !isFacebookImageUrl(imageUrl)) throw fail(400, 'listingMatches imageUrl must be an https Facebook CDN URL.');
     return { listingId, title, price, url, platform: textField(l.platform, 64) || 'Facebook Marketplace', watchHint, imageUrl };
   });
 }
@@ -208,6 +212,23 @@ async function ownerId() {
   throw fail(409, 'Owner account not found in this Supabase project.');
 }
 
+// Merge a fresh listingMatches push over the stored one. The hourly
+// metrics run often cannot read thumbnail URLs (facebook-cli withholds
+// signed URLs), so a push without imageUrl must not wipe the photo a
+// previous Seller read captured — preserve it per listingId. A push WITH
+// a fresh imageUrl wins (signed URLs rotate/expire). Listings absent from
+// the new push are dropped: it is the current active set.
+function mergeListingMatches(previousItems, nextItems) {
+  const prevById = new Map((Array.isArray(previousItems) ? previousItems : [])
+    .filter(l => l && l.listingId)
+    .map(l => [String(l.listingId), l]));
+  return (nextItems || []).map(l => {
+    if (l.imageUrl) return l;
+    const prev = prevById.get(String(l.listingId));
+    return prev && prev.imageUrl ? { ...l, imageUrl: prev.imageUrl } : l;
+  });
+}
+
 async function writeIngest({ metrics, listingMatches }, agent) {
   const id = await ownerId();
   const path = '/rest/v1/second_era_workspaces?owner_id=eq.' + encodeURIComponent(id);
@@ -224,7 +245,7 @@ async function writeIngest({ metrics, listingMatches }, agent) {
       // Replace the pending-review list only. Confirmed matches live on the
       // watches themselves and dismissals in listingMatchDismissed, neither
       // of which this endpoint touches, so a re-push cannot resurrect them.
-      payload.listingMatches = { items: listingMatches, provenance: { via: 'agent-ingest', agent, source: 'facebook-marketplace', ingestedAt: new Date().toISOString() } };
+      payload.listingMatches = { items: mergeListingMatches(current.payload?.listingMatches?.items, listingMatches), provenance: { via: 'agent-ingest', agent, source: 'facebook-marketplace', ingestedAt: new Date().toISOString() } };
     }
     const rev = Number(current.revision);
     const written = await db(path + '&revision=eq.' + rev + '&select=revision', {
@@ -259,6 +280,7 @@ module.exports = async function (req, res) {
 };
 module.exports.validateSellerMetrics = validateSellerMetrics;
 module.exports.validateListingMatches = validateListingMatches;
+module.exports.mergeListingMatches = mergeListingMatches;
 module.exports.authorized = authorized;
 module.exports.appendSellerMetricsHistory = appendSellerMetricsHistory;
 module.exports.MAX_HISTORY = MAX_HISTORY;
