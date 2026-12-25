@@ -145,7 +145,7 @@ ok(beta.includes('LM.applyMatch(state,listing,watchId,localDate())'),'confirm wr
 ok(beta.includes('commit2(msg,null,doConfirm)'),'confirm saves through commit2 with conflict-replay op');
 ok(beta.includes('Ready to list · no live listing')||html.includes('Ready to list · no live listing'),'ready-to-list section labeled');
 ok(beta.includes('No inventory match'),'short no-evidence status shown, never auto-matched');
-ok(beta.includes('data-match-add=')&&beta.includes('>Add as Listed</button>'),'per-listing Add as Listed primary');
+ok(beta.includes('data-match-add=')&&beta.includes('ov-match-text')&&beta.includes("'Add as Listed'"),'per-listing Add as Listed secondary');
 ok(beta.includes('LM.addListingAsWatch(state,listing,localDate(),uid)'),'add writes via addListingAsWatch');
 ok(html.includes('data-match-add-all')&&beta.includes("'Add all '+pending.length+' as Listed'"),'bulk add-all button labeled');
 ok(beta.includes('SecondEraListingMatch.addAllUnmatched(state,localDate(),uid)')&&beta.includes("confirm('Add all "),'bulk add confirms before creating watches');
@@ -155,15 +155,15 @@ ok(/<details id="ovMatchDetails"[^>]*>/.test(html)&&!/<details id="ovMatchDetail
 ok(html.includes('<summary><span class="stat-label">Match listings to inventory</span>'),'tap-to-expand summary header');
 // Compact cards: two-line plain title with a small link icon, price chip,
 // one gold 44px primary, quiet text secondaries, picker hidden until asked.
-ok(beta.includes('<article class="ov-match-row">')&&beta.includes('class="ov-match-price"'),'match listings render as compact cards with price chip');
+ok(beta.includes('<article class="ov-match-row">')&&beta.includes('class="ov-match-price"'),'collapsed match cards compact with price chip');
 ok(/\.ov-match-title\{[^}]*-webkit-line-clamp:2[^}]*overflow:hidden/.test(html),'match title clamps to two lines');
 ok(beta.includes('class="ov-match-link"')&&/\.ov-match-link\{[^}]*text-decoration:none/.test(html)&&!html.includes('.ov-match-title a{'),'small link icon, title not underlined');
 ok(/\.ov-match-primary\{[^}]*min-height:44px[^}]*background:#c8944b/.test(html),'gold primary action is 44px');
-ok(beta.includes('data-match-existing=')&&beta.includes('>Match existing</button>')&&beta.includes('>Skip</button>'),'Match existing and Skip are secondary text actions');
+ok(beta.includes('data-match-existing=')&&!beta.includes('>Match existing</button>')&&beta.includes("'Skip'"),'slot replaces Match existing text; Skip secondary');
 ok(/\.ov-match-text\{[^}]*min-height:44px[^}]*border:0[^}]*background:transparent/.test(html),'secondary actions are quiet text buttons');
-ok(beta.includes('class="ov-match-chip">Suggested · ')&&beta.includes('ov-match-primary')&&beta.includes('data-match-confirm="'),'suggestion chip with Confirm as primary');
-ok(beta.includes('data-match-picker=')&&beta.includes("pickerOpen?'':' hidden'")&&beta.includes('aria-expanded='),'existing-watch picker hidden until Match existing');
-ok(beta.includes('matchExistingOpen.has(id)?matchExistingOpen.delete(id):matchExistingOpen.add(id)'),'Match existing toggles picker and survives re-renders');
+ok(beta.includes("'Suggested · '+LM.watchName(suggested.watch)")&&beta.includes('ov-match-primary')&&beta.includes('data-match-confirm="'),'suggestion shown and fills slot, Confirm primary');
+ok(beta.includes('data-match-picker=')&&beta.includes('const picker=pickerOpen?')&&beta.includes('aria-expanded='),'inventory picker hidden until slot tapped');
+ok(beta.includes('matchExistingOpen.has(id)?matchExistingOpen.delete(id):matchExistingOpen.add(id)'),'slot toggles picker and survives re-renders');
 ok(!beta.includes('No model match in inventory — add it as Listed, or pick a watch yourself.'),'repeated per-listing explanation removed');
 ok(/\.ov-match-bulk\{[^}]*display:inline-flex[^}]*min-height:36px/.test(html)&&!/\.ov-match-bulk\{[^}]*[^-]width:100%/.test(html),'bulk add-all is a smaller secondary button');
 // No page widening: section capped, picker select min-width 0, actions wrap.
@@ -189,7 +189,22 @@ ok(beta.includes('ov-match-thumbwrap')&&beta.includes('listing.imageUrl')&&beta.
 ok(/\.ov-match-thumb\{[^}]*width:64px;height:64px;object-fit:cover/.test(html),'listing thumb 64px object-fit cover');
 ok(beta.includes('loading="lazy"'),'match photos lazy-loaded');
 ok(beta.includes('ov-match-cand')&&beta.includes('LM.watchPhoto(w)')&&beta.includes('is-selected'),'candidate photo grid with selected highlight');
-ok(beta.includes('data-match-candidate-watch')&&beta.includes('matchSelections[String(ds.matchCandidate)]'),'tap candidate selects watch');
+ok(beta.includes('data-match-candidate-watch')&&beta.includes('matchSelections[id]=String(ds.matchCandidateWatch'),'tap candidate selects watch');
 ok(beta.includes('data-match-chosen')&&beta.includes('ds.matchChosen||matchSelections[id]'),'confirm uses chosen candidate/suggestion');
-ok(beta.includes("pickerOpen?'':' hidden'")&&beta.includes('!pickerOpen?\'\':ranked.map'),'candidate grid only rendered while picker open');
+ok(beta.includes('cardOpen&&matchExistingOpen.has')&&beta.includes('!pickerOpen?\'\':ranked.map'),'candidate grid only rendered while card+picker open');
+
+// Cameron match-card design: tap card expands to listing photo -> arrow ->
+// selectable gray slot; tap slot opens inventory grid; selecting fills slot.
+ok(beta.includes('data-match-card=')&&beta.includes('matchCardOpen.has')&&beta.includes("if(!cardOpen)return '<article class=\"ov-match-row\">'+head+'</article>';"),'card tap expands, collapsed stays compact');
+ok(beta.includes('ds.matchCard')&&beta.includes('matchCardOpen.add(id)')&&beta.includes('matchCardOpen.delete(id);matchExistingOpen.delete(id)'),'card toggle handler, closing also closes picker');
+ok(beta.includes('ov-match-compare')&&beta.includes('ov-match-mainwrap')&&beta.includes('ov-match-arrow')&&beta.includes('→'),'expanded compare: main photo, arrow, slot');
+ok(/\.ov-match-compare\{[^}]*grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\)[^}]*max-width:100%;min-width:0/.test(html),'compare grid width-capped, no page widening');
+ok(/\.ov-match-main\{[^}]*width:100%;height:100%;object-fit:cover/.test(html)&&/\.ov-match-mainwrap\{[^}]*aspect-ratio:1/.test(html),'listing main photo large square cover');
+ok(beta.includes('ov-match-slot-q')&&beta.includes('Choose a watch')&&beta.includes('Tap to pick from inventory'),'empty gray slot shows watch + ?');
+ok(/\.ov-match-slot-photo\{[^}]*background:#64748b2e[^}]*border:1\.5px dashed/.test(html),'empty slot is gray dashed box');
+ok(beta.includes("chosenWatch?' is-filled':''")&&beta.includes('LM.watchPhoto(chosenWatch)')&&beta.includes('LM.watchName(chosenWatch)'),'filled slot shows watch photo + name');
+ok(beta.includes('matchSelections[id]=String(ds.matchCandidateWatch||\'\');matchExistingOpen.delete(id)'),'selecting candidate fills slot and closes grid');
+ok(beta.includes('chosenWatch?\'<button type="button" class="ov-match-primary')&&beta.includes("'Confirm match'"),'Confirm match primary only when slot filled');
+ok(beta.includes("busyLabel==='Confirming…'")&&beta.includes("busyLabel==='Adding…'")&&beta.includes("busyLabel==='Skipping…'"),'each action shows its own pending label');
+ok(/\.ov-match-toggle\{[^}]*min-height:64px/.test(html)&&/\.ov-match-slot\{[^}]*min-height:44px/.test(html),'card toggle and slot are 44px+ targets');
 console.log(`ALL PASS (${n})`);

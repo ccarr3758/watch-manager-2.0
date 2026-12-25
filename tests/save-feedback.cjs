@@ -90,7 +90,7 @@ ok(beta.includes('const matchPending=new Map()'), 'pending state tracked per lis
 ok(beta.includes('setMatchPending(b,id,'), 'tapped match button enters pending synchronously');
 ok(beta.includes('clearMatchPending(id);showListingMatches();'), 'failure path re-renders card enabled');
 ok(beta.includes("matchPending.get(String(listing.listingId))"), 'pending survives re-renders');
-ok(beta.includes('beta2.js') === false && html.includes('beta2.js?v=20261225h'), 'beta2 cache-busted');
+ok(beta.includes('beta2.js') === false && html.includes('beta2.js?v=20261225i'), 'beta2 cache-busted');
 
 // --- QC gate: recording an already-live listing is not publishing ---
 for (const [name, text] of [['migration', migration], ['original SQL', sql]]) {

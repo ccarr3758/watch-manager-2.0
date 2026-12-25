@@ -154,7 +154,7 @@ function showMarketplace(){
 // state.listingMatches (it cannot read watches); suggestions are computed
 // here against the loaded inventory and nothing writes until Cameron taps
 // Confirm. Dismissals persist in state.listingMatchDismissed.
-const matchSelections={},matchExistingOpen=new Set();
+const matchSelections={},matchExistingOpen=new Set(),matchCardOpen=new Set();
 // In-flight match actions by listingId ('all' for bulk): the tapped button
 // shows its pending label immediately and stays disabled across re-renders
 // until the save confirms (card removed) or fails (card re-enabled).
@@ -175,7 +175,7 @@ function showListingMatches(){
  if(el.hidden)return;
  $('ovMatchCount').textContent=pending.length?pending.length+' to review':matched+' matched';
  $('ovMatchIntro').textContent=pending.length
-  ?'Add each listing, or match it to a watch you already have. Cost stays unknown on added watches.'
+  ?'Tap a listing, then tap the gray slot to pick its watch. Cost stays unknown on added watches.'
   :'All listings matched.';
  const addAll=$('ovMatchAddAll');if(addAll){addAll.hidden=!pending.length;addAll.disabled=matchPending.size>0;addAll.classList.toggle('is-pending',matchPending.has('all'));addAll.textContent=matchPending.get('all')||('Add all '+pending.length+' as Listed');}
  const claimed=new Set();
@@ -183,12 +183,14 @@ function showListingMatches(){
   const {ranked,suggested,confidence}=LM.suggest(listing,state.watches,claimed);
   if(suggested)claimed.add(suggested.watch.id);
   const chosen=matchSelections[listing.listingId]||suggested?.watch.id||'';
-  const id=esc(listing.listingId),pickerOpen=matchExistingOpen.has(String(listing.listingId));
+  const chosenWatch=chosen?state.watches.find(w=>w.id===chosen):null;
+  const id=esc(listing.listingId),cardOpen=matchCardOpen.has(String(listing.listingId)),pickerOpen=cardOpen&&matchExistingOpen.has(String(listing.listingId));
   const busyLabel=matchPending.get(String(listing.listingId))||(matchPending.has('all')?'Adding…':'');
   const dis=busyLabel?' disabled':'';
   // Visual picker: candidate watches as a photo grid so Cameron can compare
   // dials against the listing photo without bouncing to Seller/inventory.
-  // Only rendered while open, so hidden cards don't decode every photo.
+  // Only rendered while the card and picker are open, so collapsed cards
+  // don't decode every photo.
   const candidates=!pickerOpen?'':ranked.map(r=>{
    const w=r.watch,photo=LM.watchPhoto(w),sel=w.id===chosen;
    return '<button type="button" class="ov-match-cand'+(sel?' is-selected':'')+'" data-match-candidate="'+id+'" data-match-candidate-watch="'+esc(w.id)+'" aria-pressed="'+sel+'" aria-label="'+esc([w.watchNumber,LM.watchName(w),stageDisplay(w)].filter(Boolean).join(' · '))+'"'+dis+'>'
@@ -196,28 +198,47 @@ function showListingMatches(){
     +'<span class="ov-match-cand-meta"><b>'+esc(LM.watchName(w))+'</b><small>'+esc([w.watchNumber,stageDisplay(w),w.targetPrice?money(w.targetPrice):''].filter(Boolean).join(' · '))+'</small></span>'
     +(sel?'<span class="ov-match-cand-check" aria-hidden="true">✓</span>':'')+'</button>';
   }).join('');
-  const status=suggested
-   ?'<span class="ov-match-chip">Suggested · '+esc([suggested.watch.watchNumber,LM.watchName(suggested.watch)].filter(Boolean).join(' · '))+' · '+confidence+'</span>'
-   :'No inventory match';
-  const primary=suggested
-   ?'<button type="button" class="ov-match-primary'+(busyLabel?' is-pending':'')+'" data-match-confirm="'+id+'" data-match-chosen="'+esc(chosen)+'"'+dis+'>'+(busyLabel||'Confirm')+'</button>'
-    +'<button type="button" class="ov-match-text" data-match-add="'+id+'"'+dis+'>Add as Listed</button>'
-   :'<button type="button" class="ov-match-primary'+(busyLabel?' is-pending':'')+'" data-match-add="'+id+'"'+dis+'>'+(busyLabel||'Add as Listed')+'</button>';
-  // Listing photo left, title/price right. imageUrl is optional (signed
-  // URLs are withheld by facebook-cli and expire); missing/broken photos
-  // degrade to the placeholder behind the img, never a broken-image icon.
+  const sub=suggested?'Suggested · '+LM.watchName(suggested.watch):'No inventory match';
+  // Listing photo. imageUrl is optional (signed URLs are withheld by
+  // facebook-cli and expire); missing/broken photos degrade to the
+  // placeholder behind the img, never a broken-image icon.
   const thumb='<span class="ov-match-thumbwrap"><span class="ov-match-thumb ov-match-thumb-empty" aria-hidden="true">◷</span>'
    +(listing.imageUrl?'<img class="ov-match-thumb" src="'+esc(listing.imageUrl)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
-  return '<article class="ov-match-row"><div class="ov-match-head">'+thumb+'<p class="ov-match-title" title="'+esc(listing.title)+'">'+esc(listing.title)+'</p>'
-   +'<a class="ov-match-link" href="'+esc(listing.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open listing: '+esc(listing.title)+'">↗</a>'
-   +(listing.price!=null?'<span class="ov-match-price">'+money(listing.price)+'</span>':'')+'</div>'
-   +'<p class="ov-match-status">'+status+'</p>'
-   +'<div class="ov-match-actions">'+primary
-   +'<button type="button" class="ov-match-text" data-match-existing="'+id+'" aria-expanded="'+pickerOpen+'"'+dis+'>Match existing</button>'
-   +'<button type="button" class="ov-match-text" data-match-dismiss="'+id+'"'+dis+'>Skip</button></div>'
-   +'<div class="ov-match-picker" data-match-picker="'+id+'"'+(pickerOpen?'':' hidden')+'>'
-   +'<div class="ov-match-grid" role="group" aria-label="Candidate watches for '+esc(listing.title)+'">'+candidates+'</div>'
-   +'<button type="button" class="ov-match-picker-confirm" data-match-confirm="'+id+'" data-match-chosen="'+esc(chosen)+'"'+(dis||(chosen?'':' disabled'))+'>Confirm match</button></div></article>';
+  // Collapsed card stays compact: thumb, title, suggestion, price. Tapping
+  // it expands to the compare view Cameron asked for — listing main photo
+  // on the left, arrow, selectable inventory slot on the right.
+  const head='<div class="ov-match-head"><button type="button" class="ov-match-toggle" data-match-card="'+id+'" aria-expanded="'+cardOpen+'" aria-label="'+esc((cardOpen?'Collapse ':'Expand ')+listing.title)+'"'+dis+'>'+thumb
+   +'<span class="ov-match-headmeta"><span class="ov-match-title" title="'+esc(listing.title)+'">'+esc(listing.title)+'</span>'
+   +'<span class="ov-match-sub">'+esc(sub)+'</span></span>'
+   +(listing.price!=null?'<span class="ov-match-price">'+money(listing.price)+'</span>':'')
+   +'<span class="ov-match-chev" aria-hidden="true">▸</span></button>'
+   +'<a class="ov-match-link" href="'+esc(listing.url)+'" target="_blank" rel="noopener noreferrer" aria-label="Open listing: '+esc(listing.title)+'">↗</a></div>';
+  if(!cardOpen)return '<article class="ov-match-row">'+head+'</article>';
+  const mainPhoto='<span class="ov-match-mainwrap"><span class="ov-match-main ov-match-main-empty" aria-hidden="true">◷</span>'
+   +(listing.imageUrl?'<img class="ov-match-main" src="'+esc(listing.imageUrl)+'" alt="Listing photo: '+esc(listing.title)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</span>';
+  // Gray slot: watch + ? when empty; suggested/chosen watch photo and name
+  // when filled. Tapping it opens the inventory photo grid below.
+  const slotPhoto=chosenWatch?LM.watchPhoto(chosenWatch):'';
+  const slotInner=chosenWatch
+   ?(slotPhoto?'<img src="'+esc(slotPhoto)+'" alt="" loading="lazy" decoding="async">':'<span class="ov-match-slot-empty" aria-hidden="true">◷</span>')
+   :'<span class="ov-match-slot-empty" aria-hidden="true">◷<span class="ov-match-slot-q">?</span></span>';
+  const slotMeta=chosenWatch
+   ?'<b>'+esc(LM.watchName(chosenWatch))+'</b><small>'+esc([chosenWatch.watchNumber,suggested&&chosen===suggested.watch.id?'Suggested · '+confidence:stageDisplay(chosenWatch),'tap to change'].filter(Boolean).join(' · '))+'</small>'
+   :'<b>Choose a watch</b><small>Tap to pick from inventory</small>';
+  const slot='<button type="button" class="ov-match-slot'+(chosenWatch?' is-filled':'')+'" data-match-existing="'+id+'" aria-expanded="'+pickerOpen+'" aria-label="'+esc(chosenWatch?'Inventory watch: '+LM.watchName(chosenWatch)+'. Tap to change':'Choose inventory watch to match')+'"'+dis+'>'
+   +'<span class="ov-match-slot-photo">'+slotInner+'</span><span class="ov-match-slot-meta">'+slotMeta+'</span></button>';
+  const compare='<div class="ov-match-compare"><figure class="ov-match-side">'+mainPhoto
+   +'<figcaption class="ov-match-caption">Listing'+(listing.price!=null?' · '+money(listing.price):'')+'</figcaption></figure>'
+   +'<span class="ov-match-arrow" aria-hidden="true">→</span>'+slot+'</div>';
+  // Confirm is primary only once the slot is filled; Add/Skip stay secondary.
+  // Each button shows its own pending label while its save is in flight.
+  const actions='<div class="ov-match-actions">'
+   +(chosenWatch?'<button type="button" class="ov-match-primary'+(busyLabel==='Confirming…'?' is-pending':'')+'" data-match-confirm="'+id+'" data-match-chosen="'+esc(chosen)+'"'+dis+'>'+(busyLabel==='Confirming…'?busyLabel:'Confirm match')+'</button>':'')
+   +'<button type="button" class="ov-match-text'+(busyLabel==='Adding…'?' is-pending':'')+'" data-match-add="'+id+'"'+dis+'>'+(busyLabel==='Adding…'?busyLabel:'Add as Listed')+'</button>'
+   +'<button type="button" class="ov-match-text'+(busyLabel==='Skipping…'?' is-pending':'')+'" data-match-dismiss="'+id+'"'+dis+'>'+(busyLabel==='Skipping…'?busyLabel:'Skip')+'</button></div>';
+  const picker=pickerOpen?'<div class="ov-match-picker" data-match-picker="'+id+'">'
+   +'<div class="ov-match-grid" role="group" aria-label="Candidate watches for '+esc(listing.title)+'">'+candidates+'</div></div>':'';
+  return '<article class="ov-match-row is-open">'+head+'<div class="ov-match-expand">'+compare+picker+actions+'</div></article>';
  }).join('');
  const readyEl=$('ovMatchReady');readyEl.hidden=!ready.length;
  $('ovMatchReadyRows').innerHTML=ready.map(w=>'<div class="ov-listing-row"><span class="ov-listing-name"><b>'+esc(LM.watchName(w))+'</b>'
@@ -579,14 +600,15 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  const ds=b.dataset;
+ if(ds.matchCard){const id=String(ds.matchCard);if(matchCardOpen.has(id)){matchCardOpen.delete(id);matchExistingOpen.delete(id);}else matchCardOpen.add(id);showListingMatches();return}
  if(ds.matchExisting){const id=String(ds.matchExisting);matchExistingOpen.has(id)?matchExistingOpen.delete(id):matchExistingOpen.add(id);showListingMatches();return}
- if(ds.matchCandidate){matchSelections[String(ds.matchCandidate)]=String(ds.matchCandidateWatch||'');showListingMatches();return}
+ if(ds.matchCandidate){const id=String(ds.matchCandidate);matchSelections[id]=String(ds.matchCandidateWatch||'');matchExistingOpen.delete(id);showListingMatches();return}
  if(!cloud.ready||cloud.saving)return;
  if(ds.benchIndex!==undefined){flow.d.tasks[Number(ds.benchIndex)]=ds.benchValue;flow.dirty=true;renderFlow();return}
- if(ds.matchConfirm){const id=String(ds.matchConfirm);if(matchPending.has(id)||matchPending.has('all'))return;const watchId=ds.matchChosen||matchSelections[id]||'';if(!watchId){toast('Choose a watch first');return}const LM=SecondEraListingMatch;const doConfirm=()=>{const already=state.watches.find(w=>w.id===watchId&&(w.listings||[]).some(l=>String(l.listingId)===id&&l.status==='Listed'));if(already)return 'Matched · '+LM.watchName(already)+' is Listed';const listing=LM.pendingListings(state).find(l=>String(l.listingId)===id);if(!listing)throw Error(LM.matchedListingIds(state).has(id)?'that listing is already matched to another watch':'that listing is no longer active');const w=LM.applyMatch(state,listing,watchId,localDate());return 'Matched · '+LM.watchName(w)+' is Listed';};setMatchPending(b,id,'Confirming…');try{const msg=doConfirm();delete matchSelections[id];matchExistingOpen.delete(id);await commit2(msg,null,doConfirm);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending(id);showListingMatches();}return}
- if(ds.matchDismiss){const id=String(ds.matchDismiss);if(matchPending.has(id)||matchPending.has('all'))return;const doDismiss=()=>{SecondEraListingMatch.dismiss(state,id);return 'Listing skipped';};setMatchPending(b,id,'Skipping…');try{const msg=doDismiss();delete matchSelections[id];matchExistingOpen.delete(id);await commit2(msg,null,doDismiss);}finally{clearMatchPending(id);showListingMatches();}return}
- if(ds.matchAdd){const id=String(ds.matchAdd);if(matchPending.has(id)||matchPending.has('all'))return;const LM=SecondEraListingMatch;const doAdd=()=>{if(LM.matchedListingIds(state).has(id))return 'Already in inventory · Listed';const listing=LM.pendingListings(state).find(l=>String(l.listingId)===id);if(!listing)throw Error('that listing is no longer active');const w=LM.addListingAsWatch(state,listing,localDate(),uid);return 'Added · '+LM.watchName(w)+' is Listed';};setMatchPending(b,id,'Adding…');try{const msg=doAdd();delete matchSelections[id];matchExistingOpen.delete(id);await commit2(msg,null,doAdd);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending(id);showListingMatches();}return}
- if(ds.matchAddAll!==undefined){if(matchPending.size)return;const pending=SecondEraListingMatch.pendingListings(state);if(!pending.length)return;if(!confirm('Add all '+pending.length+' unmatched listings to inventory as Listed? Cost stays unknown; you can match or edit each watch later.'))return;const doAddAll=()=>{const created=SecondEraListingMatch.addAllUnmatched(state,localDate(),uid);return created.length?'Added '+created.length+' listed watch'+(created.length===1?'':'es')+' to inventory':'Already in inventory · Listed';};setMatchPending(b,'all','Adding all…');try{const msg=doAddAll();for(const l of pending){delete matchSelections[l.listingId];matchExistingOpen.delete(String(l.listingId));}await commit2(msg,null,doAddAll);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending('all');showListingMatches();}return}
+ if(ds.matchConfirm){const id=String(ds.matchConfirm);if(matchPending.has(id)||matchPending.has('all'))return;const watchId=ds.matchChosen||matchSelections[id]||'';if(!watchId){toast('Choose a watch first');return}const LM=SecondEraListingMatch;const doConfirm=()=>{const already=state.watches.find(w=>w.id===watchId&&(w.listings||[]).some(l=>String(l.listingId)===id&&l.status==='Listed'));if(already)return 'Matched · '+LM.watchName(already)+' is Listed';const listing=LM.pendingListings(state).find(l=>String(l.listingId)===id);if(!listing)throw Error(LM.matchedListingIds(state).has(id)?'that listing is already matched to another watch':'that listing is no longer active');const w=LM.applyMatch(state,listing,watchId,localDate());return 'Matched · '+LM.watchName(w)+' is Listed';};setMatchPending(b,id,'Confirming…');try{const msg=doConfirm();delete matchSelections[id];matchExistingOpen.delete(id);matchCardOpen.delete(id);await commit2(msg,null,doConfirm);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending(id);showListingMatches();}return}
+ if(ds.matchDismiss){const id=String(ds.matchDismiss);if(matchPending.has(id)||matchPending.has('all'))return;const doDismiss=()=>{SecondEraListingMatch.dismiss(state,id);return 'Listing skipped';};setMatchPending(b,id,'Skipping…');try{const msg=doDismiss();delete matchSelections[id];matchExistingOpen.delete(id);matchCardOpen.delete(id);await commit2(msg,null,doDismiss);}finally{clearMatchPending(id);showListingMatches();}return}
+ if(ds.matchAdd){const id=String(ds.matchAdd);if(matchPending.has(id)||matchPending.has('all'))return;const LM=SecondEraListingMatch;const doAdd=()=>{if(LM.matchedListingIds(state).has(id))return 'Already in inventory · Listed';const listing=LM.pendingListings(state).find(l=>String(l.listingId)===id);if(!listing)throw Error('that listing is no longer active');const w=LM.addListingAsWatch(state,listing,localDate(),uid);return 'Added · '+LM.watchName(w)+' is Listed';};setMatchPending(b,id,'Adding…');try{const msg=doAdd();delete matchSelections[id];matchExistingOpen.delete(id);matchCardOpen.delete(id);await commit2(msg,null,doAdd);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending(id);showListingMatches();}return}
+ if(ds.matchAddAll!==undefined){if(matchPending.size)return;const pending=SecondEraListingMatch.pendingListings(state);if(!pending.length)return;if(!confirm('Add all '+pending.length+' unmatched listings to inventory as Listed? Cost stays unknown; you can match or edit each watch later.'))return;const doAddAll=()=>{const created=SecondEraListingMatch.addAllUnmatched(state,localDate(),uid);return created.length?'Added '+created.length+' listed watch'+(created.length===1?'':'es')+' to inventory':'Already in inventory · Listed';};setMatchPending(b,'all','Adding all…');try{const msg=doAddAll();for(const l of pending){delete matchSelections[l.listingId];matchExistingOpen.delete(String(l.listingId));matchCardOpen.delete(String(l.listingId));}await commit2(msg,null,doAddAll);}catch(err){toast('Not saved: '+err.message)}finally{clearMatchPending('all');showListingMatches();}return}
  if(ds.pipeline){switchTab('inventory');invFilter=ds.pipeline;$('invSearch').value='';document.querySelectorAll('.inv-filter').forEach(b=>b.className=b.dataset.stage===invFilter?'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-600 text-white':'inv-filter shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold se-card');renderAll();return}
  if(ds.financialReset!==undefined){if(testMode||!cloud.ready||cloud.saving||state.financialBaseline)return;if(!confirm('Start financial reporting at zero using the current Found balance? Historical records will remain.'))return;try{await refreshRemote(true);if(state.financialBaseline)return;const now=new Date();const baseline=SecondEraBank.financialBaseline(state,now.toISOString());baseline.date=localDate();state.financialBaseline=baseline;await commit2('Financial baseline saved');}catch(e){toast(e.message||'Unable to set baseline');}return;}if(ds.bankDetail){bankDetail(ds.bankDetail,ds.bankPeer);return}if(ds.bankRefresh!==undefined){if(nativeConnected&&nativeBusiness)nativeRun('refresh');else syncFound();return}if(ds.bankSettings!==undefined){switchTab('accounts');return}if(b.id==='toggleFiled'){showFiled=!showFiled;renderFinance2();return}if(b.id==='toggleReversed'){showReversed=!showReversed;renderOrders2();renderFinance2();return}if(ds.period){financePeriod=ds.period;renderFinance2();return}
  if(ds.reverse){reverseSale(ds.reverse);return}if(ds.watchSale){$('watchModal').classList.add('hidden');openFlow('sale',ds.watchSale);return}if(ds.exportListings){const w=state.watches.find(x=>x.id===ds.exportListings);if(w)csvDownload([['Title','Description','Price','Marketplace','Status'],...(w.listings||[]).map(l=>[l.title,l.description,l.price,l.platform,l.status])],'second_era_listings.csv');return}if(ds.donor){donorDialog(ds.donor);return}if(ds.cash){cashDialog(ds.cash);return}
