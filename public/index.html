@@ -120,14 +120,26 @@
     .photo-thumb button{position:absolute;width:18px;height:18px;border-radius:50%;border:0;background:rgba(10,14,20,.72);color:#fff;font-size:11px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
     .photo-thumb .thumb-primary{left:2px;bottom:2px}
     .photo-thumb .thumb-remove{right:2px;top:2px}
-    .photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .photo-actions .flow-btn{height:48px;font-size:14px;font-weight:700;border-radius:12px;padding:0 12px}
-    .more-ways{border:1px solid #64748b33;border-radius:12px;padding:0 12px}
+    .photo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .photo-actions .flow-btn{height:48px;font-size:14px;font-weight:700;border-radius:12px;padding:0 12px;min-width:0}
+    .more-ways{border:1px solid #64748b33;border-radius:12px;padding:0 12px;min-width:0}
     .more-ways summary{min-height:40px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#d2a361;cursor:pointer;list-style:none}
     .more-ways summary::-webkit-details-marker{display:none}
     body.light-mode .more-ways summary{color:#885d29}
-    .more-ways .more-ways-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 0 12px}
-    .more-ways .more-ways-actions .flow-btn{min-height:44px;border-radius:12px}
+    .more-ways .more-ways-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 0 12px}
+    .more-ways .more-ways-actions .flow-btn{min-height:44px;border-radius:12px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25;padding:8px}
+    /* Watch-detail photo slots: preview + Take/Library under each slot.
+       Manage groups and More-ways span the full editor grid instead of
+       squeezing into one of the three slot columns (button overlap). */
+    .wm-slot{min-width:0;display:flex;flex-direction:column;gap:6px}
+    .wm-slot-preview{aspect-ratio:1;border-radius:12px;border:1px dashed #64748b;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+    .wm-slot-preview img{width:100%;height:100%;object-fit:cover;display:block}
+    .wm-slot-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+    .wm-pick-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+    .wm-pick-row .flow-btn{min-height:44px;border-radius:10px;font-size:12px;font-weight:700}
+    .wm-slot-actions .flow-btn{min-height:40px;border-radius:10px;font-size:12px;font-weight:700;padding:6px 4px;min-width:0;white-space:normal;line-height:1.2}
+    .wm-slot-actions .flow-btn:disabled{opacity:.55}
+    #wmPhotos>.more-ways,#wmPhotos>.wm-manage{grid-column:1/-1;min-width:0}
     .guide-question.compact{margin-bottom:12px}
     .guide-question.compact h3{font-size:24px;margin:0}
     .guide-content.compact{display:flex;flex-direction:column;gap:12px}
@@ -1119,6 +1131,7 @@
     let studioKey = '';
     let studioImg = null;
     let wmPhotos = {};
+    let wmPhotoBusy = false;
     let wmChecks = [];
 
     // Only recognize the exact, untouched factory seed. Never delete user-created or edited records.
@@ -2130,15 +2143,80 @@
       document.getElementById('watchModal').classList.remove('hidden');
     }
 
+    // Watch-detail slots mirror intake: separate camera (capture, no
+    // multiple) and library (multiple, no capture) inputs behind custom
+    // buttons — a single capture input forced camera-only on iOS and
+    // removed library access for existing inventory.
     function renderWmPhotos() {
-      document.getElementById('wmPhotos').innerHTML = ['found', 'movement', 'finished'].map(k => `
-        <div class="space-y-1">
-          <label class="aspect-square rounded-xl border border-dashed border-slate-600 se-subcard flex flex-col items-center justify-center overflow-hidden cursor-pointer">
-            ${wmPhotos[k] ? `<img src="${esc(typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(wmPhotos[k]):wmPhotos[k])}" class="w-full h-full object-cover" />` : `<span class="text-[10px] se-muted capitalize">${k}</span>`}
-            <input type="file" accept="image/*" capture="environment" data-k="${k}" class="wm-photo-in hidden" />
-          </label>
+      const labels = { found: 'Found', movement: 'Movement', finished: 'Finished' };
+      document.getElementById('wmPhotos').innerHTML = ['found', 'movement', 'finished'].map(k => {
+        const count = [wmPhotos[k], ...(wmPhotos['extra_' + k] || [])].filter(Boolean).length;
+        const src = wmPhotos[k] ? (typeof SecondEraPhoto !== 'undefined' ? SecondEraPhoto.resolve(wmPhotos[k]) : wmPhotos[k]) : '';
+        return `
+        <div class="wm-slot" data-drop="${k}">
+          <div class="wm-slot-preview se-subcard">
+            ${src ? `<img src="${esc(src)}" alt="${labels[k]} photo" />` : `<span class="text-[10px] se-muted">${labels[k]}${count ? ' · ' + count : ''}</span>`}
+          </div>
+          <div class="wm-slot-actions">
+            <button type="button" class="flow-btn primary" data-wm-pick="camera" data-k="${k}" ${wmPhotoBusy ? 'disabled' : ''}>${wmPhotoBusy ? 'Uploading…' : 'Take photo'}</button>
+            <button type="button" class="flow-btn secondary" data-wm-pick="library" data-k="${k}" ${wmPhotoBusy ? 'disabled' : ''}>Library</button>
+          </div>
+          <input hidden aria-label="Take ${labels[k]} photo" type="file" accept="image/*" capture="environment" data-k="${k}" data-wm-source="camera" class="wm-photo-in" />
+          <input hidden aria-label="Choose ${labels[k]} photo from library" type="file" accept="image/*" multiple data-k="${k}" data-wm-source="library" class="wm-photo-in" />
           ${wmPhotos[k] ? `<button type="button" data-sk="${k}" class="wm-sharp w-full py-1 rounded-lg bg-amber-600 text-white text-[10px] font-semibold">Sharpen</button>` : ''}
-        </div>`).join('');
+        </div>`;
+      }).join('');
+    }
+    // Append chosen detail photos to a slot (first fills an empty slot,
+    // existing primary is never destroyed — Manage photos can promote),
+    // uploading each to Supabase Storage and storing the ref. Upload
+    // failure keeps the compressed data URL so the photo still saves.
+    async function loadWmPhotos(k, files) {
+      const list = [...(files || [])];
+      if (!list.length || wmPhotoBusy) return; // picker cancelled: no change
+      const epoch = cloud.epoch, id = $('wmId').value;
+      const scopeOk = () => currentEpoch(epoch) && $('wmId').value === id
+        && !$('watchModal').classList.contains('hidden') && !$('wmPhotos').hidden;
+      wmPhotoBusy = true; renderWmPhotos();
+      const invalid = [];
+      let added = 0, overflow = 0, stored = 0, fallback = 0;
+      try {
+        for (const f of list) {
+          if (!scopeOk()) return;
+          if (!f || !String(f.type || '').startsWith('image/')) { invalid.push(f?.name || 'file'); continue; }
+          let dataUrl;
+          try { dataUrl = await new Promise((res, rej) => compressImg(f, res, () => rej(Error('Unable to read image')))); }
+          catch { invalid.push(f.name || 'image'); continue; }
+          if (!scopeOk()) return;
+          const existing = [wmPhotos[k], ...(wmPhotos['extra_' + k] || [])].filter(Boolean);
+          if (existing.includes(dataUrl)) continue; // already attached
+          if (existing.length >= 6) { overflow++; continue; }
+          let value = dataUrl;
+          try {
+            value = await SecondEraPhoto.uploadWatchPhoto({ userId: cloud.user.id, watchId: id, slot: k, dataUrl });
+            stored++;
+          } catch { fallback++; }
+          if (!scopeOk()) return;
+          // A storage ref for the same bytes dedupes against an earlier pick.
+          if (existing.includes(value)) { if (value !== dataUrl) stored--; else fallback--; continue; }
+          const merged = [...existing, value];
+          wmPhotos[k] = merged[0] || '';
+          wmPhotos['extra_' + k] = merged.slice(1);
+          added++;
+        }
+      } finally {
+        wmPhotoBusy = false;
+        if (scopeOk()) renderWmPhotos();
+      }
+      if (!scopeOk()) return;
+      const notes = [];
+      if (added) notes.push(added + ' photo' + (added === 1 ? '' : 's') + ' added'
+        + (stored ? ' · stored in Supabase' : '') + (fallback ? ' · upload failed, kept on watch' : '')
+        + '. Click Save Changes to sync.');
+      if (invalid.length) notes.push('Could not attach ' + invalid.length + ' file' + (invalid.length === 1 ? '' : 's') + ' (' + invalid.join(', ') + '). Valid photos were kept.');
+      if (overflow) notes.push('Photo limit is 6 — ' + overflow + ' extra photo' + (overflow === 1 ? ' was' : 's were') + ' not attached.');
+      if (!notes.length) notes.push('Those photos are already attached.');
+      toast(notes.join(' '));
     }
 
     // Guided workflow engine. All saved watches retain the original data schema.
@@ -2851,18 +2929,32 @@
       // Watch Detail
       document.getElementById('closeWmBtn').addEventListener('click', () => {if(cloud.saving)return;document.getElementById('watchModal').classList.add('hidden');drainRemote();});
       document.getElementById('wmPhotos').addEventListener('change', e => {
-        if (e.target.classList.contains('wm-photo-in') && e.target.files[0]) {
-          const epoch=cloud.epoch,id=$('wmId').value,k=e.target.dataset.k;compressImg(e.target.files[0], url => { if(!currentEpoch(epoch)||$('wmId').value!==id||$('watchModal').classList.contains('hidden'))return;wmPhotos[k] = url; renderWmPhotos(); });
-        }
+        if (!e.target.classList.contains('wm-photo-in')) return;
+        const files = [...(e.target.files || [])], k = e.target.dataset.k;
+        e.target.value = '';
+        if (files.length) loadWmPhotos(k, files);
       });
-      document.getElementById('wmPhotos').addEventListener('click', e => {
+      document.getElementById('wmPhotos').addEventListener('cancel', e => {
+        if (e.target.classList?.contains('wm-photo-in')) e.target.value = '';
+      });
+      document.getElementById('wmPhotos').addEventListener('click', async e => {
+        // Synchronous input.click() in the tap handler (iOS picker rule).
+        const pick = e.target.closest('[data-wm-pick]');
+        if (pick) {
+          if (!cloud.ready || cloud.saving || wmPhotoBusy) return;
+          const input = document.querySelector('#wmPhotos input[data-k="' + pick.dataset.k + '"][data-wm-source="' + pick.dataset.wmPick + '"]');
+          if (input) { input.value = ''; input.click(); }
+          return;
+        }
         const action=e.target.closest('[data-photo-remove],[data-photo-primary]');if(action){if(!cloud.ready||cloud.saving)return;const key=action.dataset.photoKey,index=Number(action.dataset.photoIndex);const changed=action.hasAttribute('data-photo-remove')?removePhotoAt(wmPhotos,key,index):makePrimaryPhoto(wmPhotos,key,index);if(changed){watchPhotoIndex=0;renderWmPhotos();toast('Photo changes pending. Click Save Changes to sync.');}return;}
         const b = e.target.closest('.wm-sharp');
         if (!b) return;
         studioKey = b.dataset.sk;
         const img = new Image();
-        const epoch=cloud.epoch;img.onload = () => { if(!currentEpoch(epoch))return;studioImg = img; renderStudio(); document.getElementById('studioModal').classList.remove('hidden'); };
-        img.src = wmPhotos[studioKey];
+        const epoch=cloud.epoch,id=$('wmId').value;
+        img.onload = () => { if(!currentEpoch(epoch)||$('wmId').value!==id)return;studioImg = img; renderStudio(); document.getElementById('studioModal').classList.remove('hidden'); };
+        // Storage refs need a signed URL before the studio can load them.
+        img.src = typeof SecondEraPhoto !== 'undefined' ? await SecondEraPhoto.resolveAsync(wmPhotos[studioKey]) : wmPhotos[studioKey];
       });
       document.getElementById('wmChecklist').addEventListener('change', e => {
         if (e.target.classList.contains('wm-cb')) wmChecks[Number(e.target.dataset.i)] = e.target.checked;
@@ -2904,8 +2996,13 @@
         document.getElementById('sContVal').textContent = document.getElementById('sCont').value;
         renderStudio();
       }));
-      document.getElementById('studioApplyBtn').addEventListener('click', () => {
-        wmPhotos['original_'+studioKey]=wmPhotos['original_'+studioKey]||wmPhotos[studioKey];wmPhotos[studioKey] = document.getElementById('studioCanvas').toDataURL('image/jpeg', 0.82);
+      document.getElementById('studioApplyBtn').addEventListener('click', async () => {
+        const epoch=cloud.epoch,id=$('wmId').value,k=studioKey;
+        const dataUrl=document.getElementById('studioCanvas').toDataURL('image/jpeg', 0.82);
+        let value=dataUrl;
+        try{value=await SecondEraPhoto.uploadWatchPhoto({userId:cloud.user.id,watchId:id,slot:k,dataUrl});}catch{/* keep data URL */}
+        if(!currentEpoch(epoch)||$('wmId').value!==id||$('watchModal').classList.contains('hidden'))return;
+        wmPhotos['original_'+k]=wmPhotos['original_'+k]||wmPhotos[k];wmPhotos[k]=value;
         renderWmPhotos();
         document.getElementById('studioModal').classList.add('hidden');
         toast('Photo updated — save watch changes to sync');
@@ -2965,17 +3062,17 @@
     });
   </script>
 <script src="bank.js?v=20261225c"></script>
-<script src="photo-storage.js?v=20261225a"></script>
+<script src="photo-storage.js?v=20261225b"></script>
 <script src="listing-match.js?v=20261225h"></script>
-<script src="beta2.js?v=20261225k"></script>
-<script src="parts.js?v=20261225c"></script>
+<script src="beta2.js?v=20261225l"></script>
+<script src="parts.js?v=20261225d"></script>
 <style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
 <dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js?v=20261225c"></script>
 <script src="marketplace-mail-model.js?v=20261225c"></script>
 <script src="marketplace-mail.js?v=20261225c"></script>
 <style>
 .se-photo-import{width:min(620px,94vw);max-height:90dvh;overflow:auto;padding:16px;color:inherit;background:var(--se-card,#20252a);border:1px solid #64748b;border-radius:16px}.se-photo-import::backdrop{background:#000a}.se-photo-import label{display:block;margin:8px 0}.se-photo-import input[type=url]{width:100%}.se-crop-image{position:relative;width:fit-content;max-width:100%;margin:auto;line-height:0}.se-crop-image img{display:block;max-width:100%;max-height:42dvh;object-fit:contain}.se-crop-image [data-box]{position:absolute;pointer-events:none;border:2px solid #fbbf24;box-shadow:0 0 0 9999px #0005}.se-crop-image{overflow:hidden}.se-crop-sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px}.se-crop-sliders input{width:100%}.se-photo-import [hidden]{display:none!important}
-</style><script src="photo-import.js?v=20261225c"></script>
+</style><script src="photo-import.js?v=20261225d"></script>
 <link rel="stylesheet" href="watch-trace.css?v=6520">
 <script src="watch-qr.js?v=20261225c"></script>
 <script src="watch-trace-model.js?v=20261225c"></script>

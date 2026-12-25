@@ -36,7 +36,7 @@ has('intake header sub blank (no Guided workshop workflow)', html, /kind==='inta
 has('hero 128px', html, /\.photo-hero\{[^}]*width:128px;height:128px/);
 has('thumbs 40px', html, /\.photo-thumb\{[^}]*width:40px;height:40px/);
 hasNot('photo card not dashed', html, /\.flow-photo\{[^}]*dashed/);
-has('photo actions equal pair', html, /\.photo-actions\{display:grid;grid-template-columns:1fr 1fr/);
+has('photo actions equal pair', html, /\.photo-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 has('photo actions 48px', html, /\.photo-actions \.flow-btn\{height:48px/);
 has('hero placeholder fixed size (no jump)', html, /photo-hero empty/);
 has('thumb row fixed height (no jump)', html, /\.photo-thumbs\{[^}]*height:40px/);

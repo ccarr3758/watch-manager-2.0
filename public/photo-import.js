@@ -48,10 +48,10 @@
    }catch(e){if(active===c)status.textContent=e.message||'Unable to load photograph.'}
    finally{loading=false;if(active===c){q('[data-load]').disabled=false;preview()}}
   };
-  q('[data-use]').onclick=()=>{
+  q('[data-use]').onclick=async()=>{
    if(!scopeValid(c)||loading||q('[data-preview]').hidden){status.textContent='Watch changed. Close and reopen importer.';return}
    try{const [x,y,w,h]=cropRect(img,ranges.map(r=>r.value)),s=Math.min(1,850/Math.max(w,h)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*s));canvas.height=Math.max(1,Math.round(h*s));canvas.getContext('2d').drawImage(img,x,y,w,h,0,0,canvas.width,canvas.height);const image=canvas.toDataURL('image/jpeg',.82);
-    if(mode==='flow'){addPhoto(flow.d.photos,image);flow.dirty=true;persistDraft();renderFlow()}else{addPhoto(wmPhotos,image);renderWmPhotos()}
+    if(mode==='flow'){addPhoto(flow.d.photos,image);flow.dirty=true;persistDraft();renderFlow()}else{const stored=typeof SecondEraPhoto!=='undefined'?await SecondEraPhoto.storePhoto(image,'watch-'+c.id+'-found-import'):image;if(!scopeValid(c))return;addPhoto(wmPhotos,stored);renderWmPhotos()}
     finish();toast(mode==='flow'?'Photo attached to intake. Save the watch or lot.':'Photo attached. Click Save Changes to sync.');
    }catch(e){status.textContent=e.message}
   };

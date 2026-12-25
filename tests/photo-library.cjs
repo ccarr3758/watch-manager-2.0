@@ -149,6 +149,114 @@ const img = (name, content) => ({ name, type: 'image/jpeg', content });
   await h.load([img('r.jpg', 'data:R')]);
   eq('non-intake attaches without AI', [h.flow.d.photos.found, h.calls.ai], ['data:R', 0]);
 
+  // --- Watch-detail slots: Take/Library per slot, Storage upload, overlap ---
+  const wmRenderCode = grab(html, 'function renderWmPhotos() {', '    // Append chosen detail photos');
+  const renderWm = photos => {
+    const el = { innerHTML: '' };
+    new Function('wmPhotos', 'wmPhotoBusy', 'esc', 'document', 'SecondEraPhoto',
+      wmRenderCode + ';renderWmPhotos();')(
+      photos, false, esc, { getElementById: () => el }, { resolve: s => s });
+    return el.innerHTML;
+  };
+  const detail = renderWm({ found: '', movement: 'data:M', finished: '' });
+  const wmInputs = detail.match(/<input[^>]*class="wm-photo-in"[^>]*>/g) || [];
+  eq('detail: two inputs per slot x3', wmInputs.length, 6);
+  for (const k of ['found', 'movement', 'finished']) {
+    const cam = wmInputs.find(t => t.includes(`data-k="${k}"`) && t.includes('data-wm-source="camera"')) || '';
+    const lib = wmInputs.find(t => t.includes(`data-k="${k}"`) && t.includes('data-wm-source="library"')) || '';
+    has(`detail ${k} camera capture`, cam, /capture="environment"/);
+    hasNot(`detail ${k} camera no multiple`, cam, /\bmultiple\b/);
+    has(`detail ${k} library multiple`, lib, /\bmultiple\b/);
+    hasNot(`detail ${k} library NO capture`, lib, /capture=/);
+    has(`detail ${k} Take photo button`, detail, new RegExp(`data-wm-pick="camera" data-k="${k}"[^>]*>Take photo</button>`));
+    has(`detail ${k} Library button`, detail, new RegExp(`data-wm-pick="library" data-k="${k}"[^>]*>Library</button>`));
+  }
+  hasNot('detail: no label-wrapped camera-only slot', detail, /<label/);
+  has('detail: existing photo preview + Sharpen kept', detail, /data-sk="movement"[^>]*>Sharpen</);
+  // More-ways / manage groups span the editor grid; buttons cannot blow out.
+  has('more-ways spans full editor width', html, /#wmPhotos>\.more-ways,#wmPhotos>\.wm-manage\{grid-column:1\/-1;min-width:0\}/);
+  has('more-ways actions minmax(0,1fr)', html, /\.more-ways \.more-ways-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  has('more-ways buttons shrink/wrap', html, /\.more-ways \.more-ways-actions \.flow-btn\{[^}]*min-width:0;white-space:normal;overflow-wrap:anywhere/);
+  has('beta2 manage group full-width class', beta2, /class="wm-manage"/);
+  has('beta2 manage previews resolve storage refs', beta2, /esc\(photoSrc\(src\)\)/);
+  // Pick handler: synchronous click; change/cancel reset the input value.
+  const wmPickSeg = grab(html, "const pick = e.target.closest('[data-wm-pick]');", "const action=e.target.closest('[data-photo-remove]");
+  has('detail pick clicks matching input', wmPickSeg, /input\.value = ''; input\.click\(\)/);
+  hasNot('detail no await before input.click()', wmPickSeg.slice(0, wmPickSeg.indexOf('input.click()')), /await|setTimeout|\.then\(/);
+  has('detail change resets + loads all files', html, /const files = \[\.\.\.\(e\.target\.files \|\| \[\]\)\], k = e\.target\.dataset\.k;\s+e\.target\.value = '';\s+if \(files\.length\) loadWmPhotos\(k, files\);/);
+  has('detail cancel resets input', html, /addEventListener\('cancel', e => \{\s+if \(e\.target\.classList\?\.contains\('wm-photo-in'\)\) e\.target\.value = '';/);
+
+  // loadWmPhotos behavior: append, Storage ref, data-URL fallback, cap.
+  const wmLoadCode = grab(html, 'async function loadWmPhotos(k, files) {', '\n    // Guided workflow engine.');
+  function wmHarness(photos, { uploadFails = false } = {}) {
+    const toasts = [], uploads = [];
+    const $ = id => id === 'wmId' ? { value: 'w1' }
+      : id === 'watchModal' ? { classList: { contains: () => false } } : { hidden: false };
+    const compressImg = (f, cb, fail) => { if (f.unreadable) fail(); else cb(f.content); };
+    const SecondEraPhoto = {
+      uploadWatchPhoto: async ({ userId, watchId, slot, dataUrl }) => {
+        uploads.push({ userId, watchId, slot, dataUrl });
+        if (uploadFails) throw Error('storage down');
+        return 'storage://second-era-watch-photos/' + userId + '/watch-' + watchId + '-' + slot + '-' + dataUrl.slice(5) + '.jpg';
+      },
+    };
+    const fn = new Function('wmPhotos', 'wmPhotoBusy', 'cloud', 'currentEpoch', '$', 'compressImg', 'SecondEraPhoto', 'renderWmPhotos', 'toast',
+      wmLoadCode + ';return { load: loadWmPhotos, busy: () => wmPhotoBusy };')(
+      photos, false, { epoch: 1, user: { id: 'uid-1' } }, () => true, $, compressImg, SecondEraPhoto,
+      () => {}, m => toasts.push(m));
+    return { photos, toasts, uploads, ...fn };
+  }
+  let w = wmHarness({ found: '', movement: '', finished: '' });
+  await w.load('finished', [img('a.jpg', 'data:A'), img('b.jpg', 'data:B')]);
+  eq('detail library appends primary+extra as storage refs', w.photos,
+    { found: '', movement: '', finished: 'storage://second-era-watch-photos/uid-1/watch-w1-finished-A.jpg', extra_finished: ['storage://second-era-watch-photos/uid-1/watch-w1-finished-B.jpg'] });
+  eq('detail uploads carry uid/watch/slot', w.uploads.map(u => [u.userId, u.watchId, u.slot]), [['uid-1', 'w1', 'finished'], ['uid-1', 'w1', 'finished']]);
+  eq('detail busy cleared + save toast', [w.busy(), /stored in Supabase/.test(w.toasts.join(' ')) && /Save Changes/.test(w.toasts.join(' '))], [false, true]);
+
+  w = wmHarness({ found: 'data:KEEP', extra_found: [] });
+  await w.load('found', [img('c.jpg', 'data:C')]);
+  eq('detail append never destroys existing primary', [w.photos.found, w.photos.extra_found.length], ['data:KEEP', 1]);
+
+  w = wmHarness({ found: '', movement: '', finished: '' }, { uploadFails: true });
+  await w.load('movement', [img('m.jpg', 'data:M')]);
+  eq('detail upload failure falls back to data URL', w.photos.movement, 'data:M');
+  has('detail fallback reported', w.toasts.join(' '), /upload failed, kept on watch/);
+
+  w = wmHarness({ found: '', movement: '', finished: '' });
+  await w.load('found', [{ name: 'x.txt', type: 'text/plain', content: 'x' }, img('ok.jpg', 'data:OK')]);
+  eq('detail invalid does not block valid', w.photos.found.endsWith('-OK.jpg'), true);
+  await w.load('found', []);
+  eq('detail cancel no change', w.photos.extra_found || [], []);
+
+  w = wmHarness({ found: 'data:0', extra_found: ['data:1', 'data:2', 'data:3', 'data:4', 'data:5'] });
+  await w.load('found', [img('6.jpg', 'data:6')]);
+  eq('detail cap 6 per slot', [w.photos.found, ...w.photos.extra_found].length, 6);
+  has('detail overflow reported', w.toasts.join(' '), /Photo limit is 6/);
+
+  // uploadWatchPhoto unit: path shape, bucket, blob, error propagation.
+  const Photo = require('../public/photo-storage.js');
+  const calls = [];
+  Photo._setClient(() => ({
+    storage: { from: bucket => ({ upload: async (path, blob, opts) => { calls.push({ bucket, path, blob, opts }); return { error: null }; } }) },
+  }));
+  const ref = await Photo.uploadWatchPhoto({ userId: 'uid-1', watchId: 'w/1', slot: 'found', dataUrl: 'data:image/jpeg;base64,AQID' });
+  has('upload ref path <uid>/watch-<id>-<slot>-<sha256>.jpg', ref,
+    /^storage:\/\/second-era-watch-photos\/uid-1\/watch-w-1-found-[0-9a-f]{64}\.jpg$/);
+  eq('upload bucket + blob + opts', [calls[0].bucket, calls[0].blob.type, calls[0].blob.size, calls[0].opts.contentType, calls[0].opts.upsert],
+    ['second-era-watch-photos', 'image/jpeg', 3, 'image/jpeg', true]);
+  eq('upload primes render cache (no sign round trip)', Photo.resolve(ref), 'data:image/jpeg;base64,AQID');
+  Photo._setClient(() => ({ storage: { from: () => ({ upload: async () => ({ error: Error('denied') }) }) } }));
+  eq('upload error rejects for data-URL fallback',
+    await Photo.uploadWatchPhoto({ userId: 'uid-1', watchId: 'w1', slot: 'found', dataUrl: 'data:image/jpeg;base64,AQID' }).then(() => 'ok', e => e.message), 'denied');
+  eq('upload bad slot rejects',
+    await Photo.uploadWatchPhoto({ userId: 'uid-1', watchId: 'w1', slot: 'nope', dataUrl: 'data:image/jpeg;base64,AQID' }).then(() => 'ok', () => 'rejected'), 'rejected');
+  eq('upload non-image data rejects',
+    await Photo.uploadWatchPhoto({ userId: 'uid-1', watchId: 'w1', slot: 'found', dataUrl: 'https://example.com/x.jpg' }).then(() => 'ok', () => 'rejected'), 'rejected');
+  Photo._setClient(() => null);
+  eq('upload without client rejects',
+    await Photo.uploadWatchPhoto({ userId: 'uid-1', watchId: 'w1', slot: 'found', dataUrl: 'data:image/jpeg;base64,AQID' }).then(() => 'ok', () => 'rejected'), 'rejected');
+  Photo._setClient(null); Photo._clearCache();
+
   console.log(fails ? `${fails}/${total} FAILURES` : `ALL PASS (${total})`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
