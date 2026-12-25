@@ -1942,7 +1942,7 @@
       const qcChip=document.getElementById('invReadyQc');if(qcChip)qcChip.hidden=!traceEnabled();
       const invCountEl=document.getElementById('inventoryCount');invCountEl.dataset.watches=filtered.length+' of '+unsoldWatches.length+' watches';
       document.getElementById('invList').innerHTML = filtered.length ? filtered.map(w => {
-        const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
+        const thumb = (typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(w.photos?.finished || w.photos?.found || w.photos?.movement || ''):(w.photos?.finished || w.photos?.found || w.photos?.movement || ''));
         return `
           <div data-id="${esc(w.id)}" tabindex="0" role="button" aria-label="Open ${esc(watchDisplayName(w))}" class="inv-card se-card rounded-2xl cursor-pointer">
             ${thumb ? `<img src="${esc(thumb)}" alt="${esc(watchDisplayName(w))}" loading="lazy" decoding="async" class="inv-photo" />` : `<div class="inv-photo inv-placeholder se-subcard"><i data-lucide="watch" class="w-8 h-8 se-muted"></i></div>`}
@@ -1976,7 +1976,7 @@
       const soldListEl = document.getElementById('soldList');
       if (soldListEl) soldListEl.innerHTML = soldFiltered.length ? soldFiltered.map(w => {
         const o = saleByWatchId.get(w.id);
-        const thumb = w.photos?.finished || w.photos?.found || w.photos?.movement || '';
+        const thumb = (typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(w.photos?.finished || w.photos?.found || w.photos?.movement || ''):(w.photos?.finished || w.photos?.found || w.photos?.movement || ''));
         return `
           <div data-id="${esc(w.id)}" tabindex="0" role="button" aria-label="Open ${esc(watchDisplayName(w))} sale history" class="inv-card se-card rounded-2xl cursor-pointer">
             ${thumb ? `<img src="${esc(thumb)}" alt="${esc(watchDisplayName(w))}" loading="lazy" decoding="async" class="inv-photo" />` : `<div class="inv-photo inv-placeholder se-subcard"><i data-lucide="watch" class="w-8 h-8 se-muted"></i></div>`}
@@ -2134,7 +2134,7 @@
       document.getElementById('wmPhotos').innerHTML = ['found', 'movement', 'finished'].map(k => `
         <div class="space-y-1">
           <label class="aspect-square rounded-xl border border-dashed border-slate-600 se-subcard flex flex-col items-center justify-center overflow-hidden cursor-pointer">
-            ${wmPhotos[k] ? `<img src="${esc(wmPhotos[k])}" class="w-full h-full object-cover" />` : `<span class="text-[10px] se-muted capitalize">${k}</span>`}
+            ${wmPhotos[k] ? `<img src="${esc(typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(wmPhotos[k]):wmPhotos[k])}" class="w-full h-full object-cover" />` : `<span class="text-[10px] se-muted capitalize">${k}</span>`}
             <input type="file" accept="image/*" capture="environment" data-k="${k}" class="wm-photo-in hidden" />
           </label>
           ${wmPhotos[k] ? `<button type="button" data-sk="${k}" class="wm-sharp w-full py-1 rounded-lg bg-amber-600 text-white text-[10px] font-semibold">Sharpen</button>` : ''}
@@ -2301,11 +2301,11 @@
       const count=(pic?1:0)+extras.length;
       return '<div class="flow-photo" data-drop="'+key+'">'
         +'<div class="photo-top">'
-        +(pic?'<div class="photo-hero"><img class="b2-photo-preview" src="'+esc(pic)+'" alt="'+esc(label)+'">'
+        +(pic?'<div class="photo-hero"><img class="b2-photo-preview" src="'+esc(typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(pic):pic)+'" alt="'+esc(label)+'">'
           +'<button type="button" class="photo-remove" data-action="remove-one-'+key+'-0" aria-label="Remove primary photo">\u00d7</button></div>'
           :'<div class="photo-hero empty" aria-hidden="true">\u25f7<span>No photo</span></div>')
         +'<div class="photo-side"><div><strong>'+esc(label)+'</strong><small>'+count+' of 6'+(pic?' \u00b7 primary set':'')+'</small></div>'
-        +'<div class="photo-thumbs">'+extras.map((x,i)=>'<div class="photo-thumb"><img class="b2-photo-preview" src="'+esc(x)+'" alt="Additional '+esc(label)+' '+(i+1)+'">'
+        +'<div class="photo-thumbs">'+extras.map((x,i)=>'<div class="photo-thumb"><img class="b2-photo-preview" src="'+esc(typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(x):x)+'" alt="Additional '+esc(label)+' '+(i+1)+'">'
           +'<button type="button" class="thumb-primary" data-action="make-primary-'+key+'-'+(i+1)+'" aria-label="Make primary">\u2605</button>'
           +'<button type="button" class="thumb-remove" data-action="remove-one-'+key+'-'+(i+1)+'" aria-label="Remove photo">\u00d7</button></div>').join('')+'</div>'
         +'</div></div>'
@@ -2388,7 +2388,7 @@
     const pickQuestion=()=>question('pick','Watch','Which watch are you working on?','Pick the watch once. The next questions use its stored details.',()=>{
       const active=state.watches.filter(w=>w.stage!=='Sold'&&!w.disassembled);
       if(!active.length)return '<div class="guide-callout">There are no unsold watches in inventory.</div>'+button('intake','Add a watch',true);
-      return '<div class="guide-options">'+active.map(w=>'<button class="guide-option watch-option '+(flow.d.watchId===w.id?'chosen':'')+'" data-watch="'+esc(w.id)+'">'+(w.photos?.finished||w.photos?.found?'<img src="'+esc(w.photos.finished||w.photos.found)+'" alt="">':'<span class="guide-watch">◷</span>')+'<span><strong>'+esc(watchDisplayName(w))+'</strong><small>'+esc(w.stage)+' · '+esc(w.caliber||'Unconfirmed')+' · '+money(Number(w.buyCost||0)+Number(w.partsCost||0))+' invested</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
+      return '<div class="guide-options">'+active.map(w=>'<button class="guide-option watch-option '+(flow.d.watchId===w.id?'chosen':'')+'" data-watch="'+esc(w.id)+'">'+((typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(w.photos?.finished||w.photos?.found||''):(w.photos?.finished||w.photos?.found))?'<img src="'+esc(typeof SecondEraPhoto!=='undefined'?SecondEraPhoto.resolve(w.photos.finished||w.photos.found):(w.photos.finished||w.photos.found))+'" alt="">':'<span class="guide-watch">◷</span>')+'<span><strong>'+esc(watchDisplayName(w))+'</strong><small>'+esc(w.stage)+' · '+esc(w.caliber||'Unconfirmed')+' · '+money(Number(w.buyCost||0)+Number(w.partsCost||0))+' invested</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
     },()=>currentWatch()&&currentWatch().stage!=='Sold'?'':'Choose an unsold watch.',{choice:true});
     function lotCents(v){return Math.round(Number(v||0)*100);}
     function lotError(d){
@@ -2965,8 +2965,9 @@
     });
   </script>
 <script src="bank.js?v=20261225c"></script>
-<script src="listing-match.js?v=20261225g"></script>
-<script src="beta2.js?v=20261225j"></script>
+<script src="photo-storage.js?v=20261225a"></script>
+<script src="listing-match.js?v=20261225h"></script>
+<script src="beta2.js?v=20261225k"></script>
 <script src="parts.js?v=20261225c"></script>
 <style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
 <dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js?v=20261225c"></script>

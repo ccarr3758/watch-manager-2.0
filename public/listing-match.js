@@ -30,6 +30,18 @@
     const url = String(l?.imageUrl || l?.image_url || '').trim();
     return /^https:\/\//i.test(url) ? url : '';
   };
+  // Durable copy of the listing photo in Supabase Storage, stored by
+  // agent-ingest at <ownerId>/listing-<listingId>.jpg. Preferred over the
+  // signed CDN URL, which expires: the watch photo value becomes a
+  // storage:// reference the client resolves to a signed URL at render.
+  const listingPhotoPath = l => {
+    const path = String(l?.photoPath || '').trim();
+    return /^[A-Za-z0-9_-]+\/listing-[A-Za-z0-9_-]+\.(jpg|png|webp)$/.test(path) ? path : '';
+  };
+  const listingPhotoRef = l => {
+    const path = listingPhotoPath(l);
+    return path ? 'storage://second-era-watch-photos/' + path : listingImageUrl(l);
+  };
   const hasAnyPhoto = w => {
     const photos = w?.photos || {};
     return ['finished','found','movement'].some(k => String(photos[k] || '').trim()
@@ -37,12 +49,13 @@
   };
   // Carry the listing's main photo into the watch record as its finished
   // photo, but only when the watch has no photo of its own — Cameron's own
-  // shots are never displaced. The URL is a signed Facebook CDN link and
-  // will expire; it is marked marketplace-import so backfillListingPhotos
-  // can refresh it from the next hourly listingMatches push, and renderers
-  // already fall back to a placeholder if it breaks meanwhile.
+  // shots are never displaced. The value is the durable Storage reference
+  // when ingest copied the photo into Supabase, else the signed Facebook
+  // CDN URL (which expires; marked marketplace-import so
+  // backfillListingPhotos can upgrade/refresh it on the next push, and
+  // renderers fall back to a placeholder if it breaks meanwhile).
   function carryListingPhoto(w, listing) {
-    const url = listingImageUrl(listing);
+    const url = listingPhotoRef(listing);
     if (!w || !url || hasAnyPhoto(w)) return false;
     if (!w.photos || typeof w.photos !== 'object') w.photos = { found: '', movement: '', finished: '' };
     w.photos.finished = url;
@@ -57,16 +70,19 @@
   // a watch with Cameron's own photo is left alone.
   function backfillListingPhotos(state) {
     const items = Array.isArray(state?.listingMatches?.items) ? state.listingMatches.items : [];
-    const freshById = new Map(items.map(l => [listingIdOf(l), listingImageUrl(l)]).filter(([, url]) => url));
+    const freshById = new Map(items.map(l => [listingIdOf(l), l]).filter(([, l]) => listingPhotoRef(l)));
     let changed = 0;
     for (const w of state?.watches || []) {
       for (const entry of w.listings || []) {
         if (entry.status !== 'Listed') continue;
-        const fresh = freshById.get(listingIdOf(entry)) || listingImageUrl(entry);
+        const freshListing = freshById.get(listingIdOf(entry)) || entry;
+        const fresh = listingPhotoRef(freshListing);
         if (!fresh) continue;
-        if (entry.imageUrl !== fresh) { entry.imageUrl = fresh; changed++; }
+        const freshUrl = listingImageUrl(freshListing), freshPath = listingPhotoPath(freshListing);
+        if (freshUrl && entry.imageUrl !== freshUrl) { entry.imageUrl = freshUrl; changed++; }
+        if (freshPath && entry.photoPath !== freshPath) { entry.photoPath = freshPath; changed++; }
         if (!hasAnyPhoto(w)) {
-          if (carryListingPhoto(w, { imageUrl: fresh })) changed++;
+          if (carryListingPhoto(w, freshListing)) changed++;
         } else if (w.photos?.finished && w.photos.finished !== fresh
           && (w.photoSources?.finished === 'marketplace-import'
             || w.fieldOrigins?.finishedPhoto === 'marketplace-import')) {
@@ -184,7 +200,7 @@
       platform, listingId,
       url: listing.url || ('https://www.facebook.com/marketplace/item/' + listingId),
       price, title: listing.title || '', status: 'Listed', updated: today,
-      matchedAt: today, matchSource: 'agent-review', imageUrl: listingImageUrl(listing),
+      matchedAt: today, matchSource: 'agent-review', imageUrl: listingImageUrl(listing), photoPath: listingPhotoPath(listing),
     };
     w.listings = (Array.isArray(w.listings) ? w.listings : []).filter(l => l.platform !== platform);
     w.listings.push(entry);
@@ -264,16 +280,16 @@
       estimatedFeePct: 15, estimatedOutboundShipping: 0,
       platform, lugWidth: '', crystalSize: '', sizing: '',
       timingApproved: false, avgRate: null, checklist: Array(8).fill(false),
-      photos: { found: '', movement: '', finished: listingImageUrl(listing) },
-      photoSources: listingImageUrl(listing) ? { finished: 'marketplace-import' } : {},
-      fieldOrigins: { brand: 'listing-title', family: 'listing-title', caliber: 'listing-title', year: 'listing-title', calendar: 'listing-title', movementType: 'listing-title', ...(listingImageUrl(listing) ? { finishedPhoto: 'marketplace-import' } : {}) },
+      photos: { found: '', movement: '', finished: listingPhotoRef(listing) },
+      photoSources: listingPhotoRef(listing) ? { finished: 'marketplace-import' } : {},
+      fieldOrigins: { brand: 'listing-title', family: 'listing-title', caliber: 'listing-title', year: 'listing-title', calendar: 'listing-title', movementType: 'listing-title', ...(listingPhotoRef(listing) ? { finishedPhoto: 'marketplace-import' } : {}) },
       importedFromListingId: listingId, importedAt: today,
       notes: 'Imported from ' + platform + ' listing ' + listingId + ' on ' + today + '; cost unknown.',
       listings: [{
         platform, listingId,
         url: listing.url || ('https://www.facebook.com/marketplace/item/' + listingId),
         price, title: listing.title || '', status: 'Listed', updated: today,
-        matchedAt: today, matchSource: 'marketplace-import', imageUrl: listingImageUrl(listing),
+        matchedAt: today, matchSource: 'marketplace-import', imageUrl: listingImageUrl(listing), photoPath: listingPhotoPath(listing),
       }],
     };
     if (!Array.isArray(state.watches)) state.watches = [];
@@ -294,5 +310,5 @@
       && !(w.listings || []).some(l => l.status === 'Listed')
       && (show(w) === 'Ready to list' || (w.stage === 'Testing' && (w.timingApproved || w.functionalApproved))));
   }
-  return { pendingListings, matchedListingIds, suggest, scoreWatch, applyMatch, dismiss, readyToList, eligible, watchName, watchPhoto, listingImageUrl, hasAnyPhoto, carryListingPhoto, backfillListingPhotos, parseListingTitle, addListingAsWatch, addAllUnmatched };
+  return { pendingListings, matchedListingIds, suggest, scoreWatch, applyMatch, dismiss, readyToList, eligible, watchName, watchPhoto, listingImageUrl, listingPhotoPath, listingPhotoRef, hasAnyPhoto, carryListingPhoto, backfillListingPhotos, parseListingTitle, addListingAsWatch, addAllUnmatched };
 });

@@ -38,8 +38,14 @@
  *        "watchHint":"1972 Marlin day-date champagne blue hands",
         "imageUrl":"https://scontent-xxx.fbcdn.net/..."}] }
  * imageUrl is optional (facebook-cli withholds signed URLs; a browser Seller
- * read may supply one). Only https Facebook CDN hosts are stored; without
- * it the match card simply shows a placeholder.
+ * read may supply one). Only https Facebook CDN hosts are accepted; without
+ * it the match card simply shows a placeholder. When present, the photo is
+ * downloaded server-side and copied into the private Supabase Storage
+ * bucket second-era-watch-photos at <ownerId>/listing-<listingId>.jpg
+ * (see supabase/watch_photos_bucket.sql); the item then carries photoPath
+ * and the client renders the durable copy via a signed URL instead of the
+ * expiring CDN link. Photo copy failure is non-fatal: imageUrl remains as
+ * the fallback. Re-ingesting the current imageUrls backfills photoPath.
  * Either sellerMetrics or listingMatches (or both) may be sent.
  * Response: {ok:true, revision, fetchedAt, listingMatches}
  */
@@ -138,7 +144,7 @@ function validateListingMatches(input) {
     // is rejected rather than stored (no arbitrary hotlinking into the app).
     const imageUrl = textField(l.imageUrl ?? l.image_url, 2000);
     if (imageUrl && !isFacebookImageUrl(imageUrl)) throw fail(400, 'listingMatches imageUrl must be an https Facebook CDN URL.');
-    return { listingId, title, price, url, platform: textField(l.platform, 64) || 'Facebook Marketplace', watchHint, imageUrl };
+    return { listingId, title, price, url, platform: textField(l.platform, 64) || 'Facebook Marketplace', watchHint, imageUrl, photoPath: '' };
   });
 }
 
@@ -223,15 +229,104 @@ function mergeListingMatches(previousItems, nextItems) {
     .filter(l => l && l.listingId)
     .map(l => [String(l.listingId), l]));
   return (nextItems || []).map(l => {
-    if (l.imageUrl) return l;
     const prev = prevById.get(String(l.listingId));
-    return prev && prev.imageUrl ? { ...l, imageUrl: prev.imageUrl } : l;
+    if (!prev) return l;
+    const merged = { ...l };
+    if (!merged.imageUrl && prev.imageUrl) merged.imageUrl = prev.imageUrl;
+    // Keep the durable Storage copy unless this push brought a different
+    // cover photo whose copy failed — then the fresh URL must win over a
+    // stale stored photo.
+    if (!merged.photoPath && prev.photoPath && (!l.imageUrl || l.imageUrl === prev.imageUrl)) {
+      merged.photoPath = prev.photoPath;
+    }
+    return merged;
   });
+}
+
+// --- Listing photo -> Supabase Storage ----------------------------------
+// Cameron does not want the watch photo to be an expiring CDN URL. On
+// ingest, copy each listing thumbnail into the private bucket and record
+// photoPath; the client resolves it to a signed URL at render. Every
+// failure is non-fatal (bucket SQL not run yet, expired URL, oversized):
+// the item keeps imageUrl as fallback and the next hourly push retries.
+const PHOTO_BUCKET = 'second-era-watch-photos';
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const listingPhotoPath = (ownerIdValue, listingId) => ownerIdValue + '/listing-' + listingId + '.jpg';
+
+async function downloadListingPhoto(imageUrl, fetchImpl) {
+  if (!isFacebookImageUrl(imageUrl)) throw new Error('Not a Facebook CDN image URL.');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  let r;
+  try {
+    r = await fetchImpl(imageUrl, { signal: controller.signal, redirect: 'follow' });
+  } finally { clearTimeout(timer); }
+  if (!r.ok) throw new Error('Photo download HTTP ' + r.status + '.');
+  // A redirect must not bounce the server fetch to an arbitrary host.
+  if (r.url && !isFacebookImageUrl(r.url)) throw new Error('Photo redirect left Facebook CDN.');
+  const type = String(r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  if (!PHOTO_TYPES[type]) throw new Error('Photo is not a jpeg/png/webp image (' + (type || 'unknown type') + ').');
+  const declared = Number(r.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > MAX_PHOTO_BYTES) throw new Error('Photo over size cap.');
+  const bytes = Buffer.from(await r.arrayBuffer());
+  if (!bytes.length || bytes.length > MAX_PHOTO_BYTES) throw new Error('Photo empty or over size cap.');
+  return { bytes, contentType: type };
+}
+
+async function uploadListingPhoto(path, photo, fetchImpl) {
+  const r = await fetchImpl(supabaseUrl() + '/storage/v1/object/' + PHOTO_BUCKET + '/' + path, {
+    method: 'POST',
+    headers: {
+      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY,
+      'Content-Type': photo.contentType,
+      'x-upsert': 'true',
+      'Cache-Control': '3600',
+    },
+    body: photo.bytes,
+  });
+  if (!r.ok) throw new Error('Storage upload HTTP ' + r.status + '.');
+}
+
+// Copy photos for items carrying imageUrl. Skips the download when the
+// stored item already has this exact URL copied (hourly re-push of the
+// same capture); a rotated signed URL re-copies, refreshing the cover.
+// Mutates items in place (sets photoPath); returns how many are stored.
+async function storeListingPhotos(items, ownerIdValue, previousItems, fetchImpl = fetch) {
+  const prevById = new Map((Array.isArray(previousItems) ? previousItems : [])
+    .filter(l => l && l.listingId).map(l => [String(l.listingId), l]));
+  let stored = 0;
+  for (const item of items || []) {
+    if (!item.imageUrl) continue;
+    const prev = prevById.get(String(item.listingId));
+    if (prev && prev.photoPath && prev.imageUrl === item.imageUrl) {
+      item.photoPath = prev.photoPath;
+      stored++;
+      continue;
+    }
+    try {
+      const photo = await downloadListingPhoto(item.imageUrl, fetchImpl);
+      const path = listingPhotoPath(ownerIdValue, item.listingId);
+      await uploadListingPhoto(path, photo, fetchImpl);
+      item.photoPath = path;
+      stored++;
+    } catch { /* non-fatal: imageUrl fallback stays, next push retries */ }
+  }
+  return stored;
 }
 
 async function writeIngest({ metrics, listingMatches }, agent) {
   const id = await ownerId();
   const path = '/rest/v1/second_era_workspaces?owner_id=eq.' + encodeURIComponent(id);
+  let photosStored = 0;
+  if (listingMatches && listingMatches.some(l => l.imageUrl)) {
+    // Pre-read only to skip re-downloading photos already copied; the
+    // revision-guarded write below remains authoritative.
+    const rows = await db(path + '&select=payload').catch(() => []);
+    const previous = Array.isArray(rows) && rows[0] ? rows[0].payload?.listingMatches?.items : [];
+    photosStored = await storeListingPhotos(listingMatches, id, previous).catch(() => 0);
+  }
   for (let attempt = 0; attempt < 5; attempt++) {
     const rows = await db(path + '&select=revision,payload');
     if (!Array.isArray(rows) || rows.length !== 1) throw fail(409, 'Owner workspace not found.');
@@ -253,7 +348,7 @@ async function writeIngest({ metrics, listingMatches }, agent) {
       headers: { Prefer: 'return=representation' },
       body: JSON.stringify({ revision: rev + 1, payload }),
     });
-    if (Array.isArray(written) && written.length === 1) return rev + 1;
+    if (Array.isArray(written) && written.length === 1) return { revision: rev + 1, photosStored };
     // Revision moved under us (owner saved meanwhile); re-read and retry.
   }
   throw fail(409, 'Workspace busy. Retry the ingest.');
@@ -272,8 +367,8 @@ module.exports = async function (req, res) {
     const metrics = hasMetrics ? validateSellerMetrics(body.sellerMetrics || body) : null;
     const listingMatches = hasMatches ? validateListingMatches(body.listingMatches) : null;
     const agent = textField(body.agent, 64) || 'agent';
-    const revision = await writeIngest({ metrics, listingMatches }, agent);
-    return res.status(200).json({ ok: true, revision, fetchedAt: metrics ? metrics.fetchedAt : null, listingMatches: listingMatches ? listingMatches.length : null });
+    const { revision, photosStored } = await writeIngest({ metrics, listingMatches }, agent);
+    return res.status(200).json({ ok: true, revision, fetchedAt: metrics ? metrics.fetchedAt : null, listingMatches: listingMatches ? listingMatches.length : null, photosStored });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.status ? e.message : 'Agent ingest unavailable. Check server configuration.' });
   }
@@ -284,3 +379,7 @@ module.exports.mergeListingMatches = mergeListingMatches;
 module.exports.authorized = authorized;
 module.exports.appendSellerMetricsHistory = appendSellerMetricsHistory;
 module.exports.MAX_HISTORY = MAX_HISTORY;
+module.exports.storeListingPhotos = storeListingPhotos;
+module.exports.downloadListingPhoto = downloadListingPhoto;
+module.exports.listingPhotoPath = listingPhotoPath;
+module.exports.PHOTO_BUCKET = PHOTO_BUCKET;

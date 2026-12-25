@@ -185,7 +185,7 @@ for(const [label,bad] of [
 ok(LM.watchPhoto({photos:{finished:'F',found:'A',movement:'M'}})==='F','watchPhoto prefers finished');
 ok(LM.watchPhoto({photos:{found:'A',movement:'M'}})==='A'&&LM.watchPhoto({photos:{movement:'M'}})==='M','watchPhoto falls back found then movement');
 ok(LM.watchPhoto({})===''&&LM.watchPhoto({photos:{}})==='','watchPhoto empty without photos (placeholder)');
-ok(beta.includes('ov-match-thumbwrap')&&beta.includes('listing.imageUrl')&&beta.includes('onerror="this.remove()"'),'listing thumbnail with graceful missing/broken fallback');
+ok(beta.includes('ov-match-thumbwrap')&&beta.includes('listingPhotoSrc(listing)')&&beta.includes('onerror="this.remove()"'),'listing thumbnail prefers stored photo, graceful missing/broken fallback');
 ok(/\.ov-match-thumb\{[^}]*width:64px;height:64px;object-fit:cover/.test(html),'listing thumb 64px object-fit cover');
 ok(beta.includes('loading="lazy"'),'match photos lazy-loaded');
 ok(beta.includes('ov-match-cand')&&beta.includes('LM.watchPhoto(w)')&&beta.includes('is-selected'),'candidate photo grid with selected highlight');
@@ -272,4 +272,80 @@ ok(ingest.mergeListingMatches(undefined,[{listingId:'1',imageUrl:''}])[0].imageU
 ok(ingest.mergeListingMatches([{listingId:'1',imageUrl:IMG}],[{listingId:'3',imageUrl:''}])[0].imageUrl==='','ingest merge does not leak photo to a different listing');
 ok(api.includes('mergeListingMatches(current.payload?.listingMatches?.items, listingMatches)'),'writeIngest merges against stored listingMatches');
 
-console.log(`ALL PASS (${n})`);
+
+// --- Durable Storage photo (Cameron: not a URL photo, store in Supabase) ---
+const PHOTO_PATH='owner-uuid/listing-'+photoListing.listingId+'.jpg';
+const PHOTO_REF='storage://second-era-watch-photos/'+PHOTO_PATH;
+const storedListing={...photoListing,photoPath:PHOTO_PATH};
+ok(LM.listingPhotoRef(storedListing)===PHOTO_REF,'listingPhotoRef prefers Storage copy over CDN URL');
+ok(LM.listingPhotoRef(photoListing)===IMG,'listingPhotoRef falls back to imageUrl before copy exists');
+ok(LM.listingPhotoPath({photoPath:'../etc/passwd'})===''&&LM.listingPhotoPath({photoPath:'owner/listing-1.gif'})==='','malformed photoPath rejected');
+// Add as Listed / Confirm use the storage ref as the watch photo.
+const storedImport={watches:[],listingMatches:{items:[storedListing]}};
+const importedStored=LM.addListingAsWatch(storedImport,storedListing,'2026-12-25',()=>'w-stored');
+ok(importedStored.photos.finished===PHOTO_REF,'Add as Listed watch photo is the Storage ref, not the URL');
+ok(importedStored.listings[0].photoPath===PHOTO_PATH&&importedStored.listings[0].imageUrl===IMG,'imported entry keeps photoPath + imageUrl fallback');
+const storedMatch={watches:[{id:'w9',displayName:'1972 Timex Marlin',family:'Marlin',stage:'Testing',photos:{found:'',movement:'',finished:''}}],listingMatches:{items:[storedListing]}};
+ok(LM.applyMatch(storedMatch,storedListing,'w9','2026-12-25').photos.finished===PHOTO_REF,'Confirm match watch photo is the Storage ref');
+// Backfill upgrades an expiring URL photo to the Storage ref once copied.
+const upgrade={watches:[{id:'u1',stage:'Listed',photos:{finished:IMG},photoSources:{finished:'marketplace-import'},listings:[{platform:'Facebook Marketplace',listingId:photoListing.listingId,status:'Listed',imageUrl:IMG}]}],listingMatches:{items:[storedListing]}};
+LM.backfillListingPhotos(upgrade);
+ok(upgrade.watches[0].photos.finished===PHOTO_REF&&upgrade.watches[0].listings[0].photoPath===PHOTO_PATH,'backfill upgrades URL photo to Storage ref after re-ingest copy');
+ok(LM.backfillListingPhotos(upgrade)===0,'storage backfill idempotent');
+// Ingest merge preserves photoPath; fresh cover with failed copy wins via URL.
+ok(ingest.mergeListingMatches([{listingId:'1',imageUrl:IMG,photoPath:'o/listing-1.jpg'}],[{listingId:'1',imageUrl:'',photoPath:''}])[0].photoPath==='o/listing-1.jpg','merge preserves photoPath when push omits photo');
+ok(ingest.mergeListingMatches([{listingId:'1',imageUrl:IMG,photoPath:'o/listing-1.jpg'}],[{listingId:'1',imageUrl:IMG,photoPath:''}])[0].photoPath==='o/listing-1.jpg','merge preserves photoPath on same-URL re-push');
+ok(ingest.mergeListingMatches([{listingId:'1',imageUrl:IMG,photoPath:'o/listing-1.jpg'}],[{listingId:'1',imageUrl:IMG2,photoPath:''}])[0].photoPath==='','merge drops stale photoPath when cover changed but copy failed');
+ok(ingest.validateListingMatches([{listingId:'1',title:'x',photoPath:'evil/listing-1.jpg'}])[0].photoPath==='','client-supplied photoPath stripped, server-generated only');
+// Server copy: download fbcdn -> upload service-role upsert -> photoPath.
+process.env.SUPABASE_URL='https://example.supabase.co';
+process.env.SUPABASE_SERVICE_ROLE_KEY='test-service-key';
+const jpeg=new Uint8Array([0xff,0xd8,0xff,0xe0,1,2,3]);
+const fakeResponse=(over={})=>({ok:true,status:200,url:IMG,headers:{get:k=>({'content-type':'image/jpeg','content-length':String(jpeg.length)})[k.toLowerCase()]||null},arrayBuffer:async()=>jpeg.buffer,...over});
+(async()=>{
+  const calls=[];
+  const fetchOk=async(url,opts)=>{calls.push({url,opts});return url.includes('/storage/v1/object/')?fakeResponse({url}):fakeResponse();};
+  const items=[{listingId:'42',title:'x',imageUrl:IMG,photoPath:''}];
+  const stored=await ingest.storeListingPhotos(items,'owner-uuid',[],fetchOk);
+  ok(stored===1&&items[0].photoPath==='owner-uuid/listing-42.jpg','ingest copies listing photo to Storage, records photoPath');
+  const upload=calls.find(c=>c.url.includes('/storage/v1/object/second-era-watch-photos/owner-uuid/listing-42.jpg'));
+  ok(!!upload&&upload.opts.method==='POST'&&upload.opts.headers['x-upsert']==='true'&&upload.opts.headers.Authorization==='Bearer test-service-key','upload is service-role upsert to owner path');
+  // Same URL already copied: no re-download.
+  let downloads=0;
+  const fetchCount=async(url,opts)=>{if(!url.includes('/storage/'))downloads++;return fakeResponse({url});};
+  const again=[{listingId:'42',title:'x',imageUrl:IMG,photoPath:''}];
+  await ingest.storeListingPhotos(again,'owner-uuid',[{listingId:'42',imageUrl:IMG,photoPath:'owner-uuid/listing-42.jpg'}],fetchCount);
+  ok(downloads===0&&again[0].photoPath==='owner-uuid/listing-42.jpg','already-copied photo not re-downloaded hourly');
+  // Failures non-fatal: bad type, oversized, upload error, foreign host.
+  for(const [label,fetchBad] of [
+    ['non-image content type',async()=>fakeResponse({headers:{get:()=>'text/html'}})],
+    ['oversized photo',async()=>fakeResponse({headers:{get:k=>k==='content-type'?'image/jpeg':String(6*1024*1024)}})],
+    ['storage upload failure',async(url)=>url.includes('/storage/')?fakeResponse({ok:false,status:404,url}):fakeResponse()],
+    ['download failure',async()=>{throw new Error('network')}],
+  ]){
+    const it=[{listingId:'7',title:'x',imageUrl:IMG,photoPath:''}];
+    const nStored=await ingest.storeListingPhotos(it,'owner-uuid',[],fetchBad);
+    ok(nStored===0&&it[0].photoPath===''&&it[0].imageUrl===IMG,'photo copy failure non-fatal, URL fallback kept: '+label);
+  }
+  const foreign=[{listingId:'8',title:'x',imageUrl:'https://evil.example/a.jpg',photoPath:''}];
+  ok(await ingest.storeListingPhotos(foreign,'owner-uuid',[],fetchOk)===0&&foreign[0].photoPath==='','foreign image host never downloaded');
+  // Client resolver: refs -> signed URL (cached), data/https pass through.
+  const Photo=require('../public/photo-storage.js');
+  ok(Photo.isStorageRef(PHOTO_REF)&&Photo.storagePath(PHOTO_REF)===PHOTO_PATH,'resolver parses storage ref');
+  ok(Photo.resolve('data:image/jpeg;base64,OWN').startsWith('data:')&&Photo.resolve(IMG)===IMG&&Photo.resolve('')==='','resolver passes data/https/empty through unchanged');
+  ok(Photo.listingPhotoValue(storedListing)===PHOTO_REF&&Photo.listingPhotoValue(photoListing)===IMG,'resolver listing value prefers Storage copy');
+  let signCalls=0,resolved=0;
+  Photo._setClient(()=>({storage:{from:bucket=>({createSignedUrl:async(path,ttl)=>{signCalls++;assert(bucket==='second-era-watch-photos'&&path===PHOTO_PATH&&ttl===3600);return{data:{signedUrl:'https://example.supabase.co/storage/v1/object/sign/x?token=t'},error:null};}})}}));
+  Photo._setOnResolved(()=>resolved++);
+  ok(Photo.resolve(PHOTO_REF)==='','unresolved ref renders placeholder while signing');
+  ok(await Photo.resolveAsync(PHOTO_REF)==='https://example.supabase.co/storage/v1/object/sign/x?token=t','resolveAsync returns signed URL');
+  ok(Photo.resolve(PHOTO_REF).includes('token=t')&&signCalls===1&&resolved>=1,'signed URL cached, one sign call, re-render notified');
+  Photo._clearCache();
+  Photo._setClient(()=>({storage:{from:()=>({createSignedUrl:async()=>({data:null,error:new Error('nope')})})}}));
+  ok(await Photo.resolveAsync(PHOTO_REF)===''&&Photo.resolve(PHOTO_REF)==='','sign failure degrades to placeholder');
+  const sql=fs.readFileSync('supabase/watch_photos_bucket.sql','utf8');
+  ok(sql.includes("'second-era-watch-photos','second-era-watch-photos',false")&&['select','insert','update','delete'].every(op=>sql.includes('for '+op+' to authenticated'))&&sql.includes("(storage.foldername(name))[1]=auth.uid()::text"),'SQL: private bucket + owner RLS select/insert/update/delete');
+  ok(html.includes('photo-storage.js?v=')&&html.indexOf('<script src="photo-storage.js')<html.indexOf('<script src="beta2.js'),'photo resolver loaded before beta2');
+  console.log(`ALL PASS (${n})`);
+})().catch(e=>{console.error(e);process.exit(1)});
+
