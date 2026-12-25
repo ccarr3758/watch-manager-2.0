@@ -99,14 +99,53 @@
     .flow-footer span{font-size:11px;text-align:center}
     .flow-error{margin:0 22px 8px;padding:10px;border:1px solid #ef444466;color:#fca5a5;border-radius:10px;font-size:12px}
     body.light-mode .flow-error{color:#991b1b}
-    .flow-photo{border:1px dashed #64748b88;border-radius:12px;padding:10px;display:flex;align-items:center;gap:12px}
-    .flow-photo img{width:70px;height:70px;object-fit:cover;border-radius:8px}
+    .flow-photo{border:1px solid #64748b44;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:12px;background:#64748b0a}
     .flow-photo input{max-width:100%}
     .flow-photo input[hidden]{display:none!important}
     .flow-photo small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
     body.light-mode .flow-photo small{color:#57534e}
-    .flow-photo .guide-actions{margin-top:8px}
-    .flow-photo strong{font-size:12px}
+    .flow-photo strong{font-size:13px}
+    .photo-top{display:flex;gap:12px;align-items:flex-start;min-width:0}
+    .photo-hero{position:relative;width:128px;height:128px;flex:none;border-radius:12px;overflow:hidden;background:#64748b1a}
+    .photo-hero img{width:100%;height:100%;object-fit:cover;display:block}
+    .photo-hero.empty{display:grid;place-items:center;align-content:center;gap:4px;color:#94a3b8;font-size:28px}
+    .photo-hero.empty span{font-size:11px}
+    body.light-mode .photo-hero.empty{color:#57534e}
+    .photo-remove{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(10,14,20,.72);color:#fff;font-size:16px;line-height:1;cursor:pointer;display:grid;place-items:center}
+    .photo-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+    .photo-thumbs{display:flex;gap:8px;height:40px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+    .photo-thumbs::-webkit-scrollbar{display:none}
+    .photo-thumb{position:relative;width:40px;height:40px;flex:none;border-radius:10px;overflow:hidden;background:#64748b1a}
+    .photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .photo-thumb button{position:absolute;width:18px;height:18px;border-radius:50%;border:0;background:rgba(10,14,20,.72);color:#fff;font-size:11px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+    .photo-thumb .thumb-primary{left:2px;bottom:2px}
+    .photo-thumb .thumb-remove{right:2px;top:2px}
+    .photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .photo-actions .flow-btn{height:48px;font-size:14px;font-weight:700;border-radius:12px;padding:0 12px}
+    .more-ways{border:1px solid #64748b33;border-radius:12px;padding:0 12px}
+    .more-ways summary{min-height:40px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#d2a361;cursor:pointer;list-style:none}
+    .more-ways summary::-webkit-details-marker{display:none}
+    body.light-mode .more-ways summary{color:#885d29}
+    .more-ways .more-ways-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 0 12px}
+    .more-ways .more-ways-actions .flow-btn{min-height:44px;border-radius:12px}
+    .guide-question.compact{margin-bottom:12px}
+    .guide-question.compact h3{font-size:24px;margin:0}
+    .guide-content.compact{display:flex;flex-direction:column;gap:12px}
+    .guide-content.compact>.field,.guide-content.compact .flow-grid,.guide-content.compact .guide-details,.guide-content.compact .guide-actions{margin:0}
+    .guide-content.compact .flow-grid{gap:10px}
+    .guide-content.compact label.field{gap:4px;font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:#a6b2bc}
+    body.light-mode .guide-content.compact label.field{color:#57534e}
+    .guide-content.compact .field input,.guide-content.compact .field select{padding:10px 11px;border-radius:12px;font-size:15px;text-transform:none;letter-spacing:normal}
+    .intake-title .field{gap:4px}
+    .guide-content.compact .intake-title input{font-size:17px;font-weight:650;padding:11px 12px;letter-spacing:-.01em;text-transform:none}
+    .ai-status-row{display:flex;align-items:center;gap:10px;min-height:32px}
+    .ai-status{flex:1;min-width:0;font-size:12.5px;color:#a6b2bc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    body.light-mode .ai-status{color:#57534e}
+    .ai-retry{flex:none;height:32px;padding:0 14px;border-radius:999px;font-size:12px}
+    .intake-quiet-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .intake-quiet-actions .flow-btn{min-height:40px;border-radius:12px}
+    .intake-foot-actions{margin-top:12px}
+    .intake-foot-actions .flow-btn{min-height:44px;border-radius:12px}
     .flow-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .flow-choice{text-align:left;padding:15px;border:1px solid #64748b55;border-radius:13px;background:transparent;color:inherit;cursor:pointer}
     .flow-choice strong{display:block;font-size:14px;margin-bottom:5px}
@@ -1387,11 +1426,11 @@
       return d;
     }
     function aiNoteText(d,j){
-      const pct=j&&j.confidence!==null&&j.confidence!==undefined?' ('+Math.round(j.confidence*100)+'% confidence)':'';
-      const bits=[d.displayName&&!/^(unidentified|watch$)/i.test(d.displayName)?d.displayName:'',d.caliber,d.year,d.calendar?d.calendar+' calendar':'',d.code?'code '+d.code:''].filter(Boolean);
-      const base=d.suggestedTarget!==''&&d.suggestedTarget!=null?' Suggested target $'+d.suggestedTarget+'.':'';
-      const route=d.routeSuggestion==='ready'?' Route: ready to sell after QC.':' Route: service queue.';
-      return 'AI suggestion'+pct+': '+(bits.length?bits.join(' \u00b7 '):'could not identify from photo')+'. Confirm or correct the fields.'+base+route+(j&&j.evidence?' '+j.evidence:'');
+      const pct=j&&j.confidence!==null&&j.confidence!==undefined?' '+Math.round(j.confidence*100)+'%':'';
+      const bits=[d.caliber,d.year,d.calendar,d.code?'code '+d.code:''].filter(Boolean);
+      const base=d.suggestedTarget!==''&&d.suggestedTarget!=null?'$'+d.suggestedTarget:'';
+      const route=d.routeSuggestion==='ready'?'Ready after QC':'Service queue';
+      return 'AI'+pct+(bits.length?' \u00b7 '+bits.join(' \u00b7 '):' \u00b7 could not identify')+(base?' \u00b7 '+base:'')+' \u00b7 '+route;
     }
     // === AI auto-fill end ===
     function aiPhotoKey(dataUrl){const s=String(dataUrl||'');let h=5381;const step=Math.max(1,Math.floor(s.length/512));for(let i=0;i<s.length;i+=step)h=((h<<5)+h+s.charCodeAt(i))>>>0;return s.length+':'+h.toString(36);}
@@ -1404,9 +1443,9 @@
         const key=el.dataset.key;
         if(d[key]!==undefined&&String(el.value??'')!==String(d[key]??''))el.value=d[key]??'';
       }
-      const note=$('flowIdNote');if(note)note.textContent=d.aiNote||'';
+      const note=$('flowIdNote');if(note){note.textContent=d.aiNote||'';note.title=d.aiNote||'';}
+      const retry=$('flowIdRetry');if(retry)retry.hidden=!d.aiFailedPhotoKey;
       const tri=$('triageRouteNote');if(tri)tri.textContent=triageRouteText(d);
-      if(d.modelRef||d.caliber||d.year)body.querySelectorAll('details.guide-details').forEach(x=>{x.open=true;});
     }
     function triageRouteText(d){
       return (d.suggestedTarget!==''&&d.suggestedTarget!=null?'Suggested target $'+d.suggestedTarget+' · ':'')+(d.routeSuggestion==='ready'?'Route: ready to sell after QC':'Route: service queue')+(d.category&&d.category!=='Unclassified'?' · '+d.category:'');
@@ -1440,7 +1479,7 @@
       const requestVersion=Number(flow.d.aiRequestVersion||0)+1;flow.d.aiRequestVersion=requestVersion;
       const serial=flow.serial,lot=flow.lot||null,lotIndex=flow.lotIndex,photo=flow.d.photos.found;
       const pendingWatchId=flow.d.pendingWatchId||'';
-      flow.d.aiNote='AI is reading the dial\u2026 keep going, fields will fill in.';
+      flow.d.aiNote='Reading dial\u2026';
       const noteEl=document.getElementById('flowIdNote');if(noteEl)noteEl.textContent=flow.d.aiNote;
       persistDraft();
       (async()=>{
@@ -1492,10 +1531,10 @@
             if(aiPhotoKey(t.photos?.found||'')!==key)continue;
             if(t.aiPhotoKey===key)t.aiPhotoKey='';
             t.aiFailedPhotoKey=key;
-            t.aiNote='AI could not read this photo \u2014 tap Re-run AI ID to retry, or enter what you know.';
+            t.aiNote='AI could not read this photo';
           }
           if(flow&&flow.serial===serial&&flow.kind==='intake'){
-            const el=document.getElementById('flowIdNote');if(el&&aiPhotoKey(flow.d.photos?.found||'')===key)el.textContent=flow.d.aiNote;
+            const el=document.getElementById('flowIdNote');if(el&&aiPhotoKey(flow.d.photos?.found||'')===key){el.textContent=flow.d.aiNote;const r=document.getElementById('flowIdRetry');if(r)r.hidden=false;}
             persistDraft();
           }else if(lot&&flow&&(flow.lot===lot||flow.d===lot)&&!lotDraftDisabled())persistLotDraft();
           else if(targets.length&&cloud.draft?.d)writeDraft({d:clone(cloud.draft.d),step:cloud.draft.step||0,guide:2});
@@ -1802,6 +1841,20 @@
       field('Case / plating','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),
       field('Dial / hands','dialCondition','select',{wide:true,options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}));
     }
+    // One-line AI status; Retry appears only after a failure. The row has a
+    // fixed height so status changes never shift the fields below.
+    function aiStatus(d){
+      return '<div class="ai-status-row"><div id="flowIdNote" class="ai-status" title="'+esc(d.aiNote||'')+'">'+esc(d.aiNote||'AI reads the dial when you add a photo')+'</div>'
+        +'<button type="button" id="flowIdRetry" class="flow-btn secondary ai-retry" data-action="identify"'+(d.aiFailedPhotoKey?'':' hidden')+'>Retry</button></div>';
+    }
+    const idGrid=()=>grid(
+      field('Code','code','text',{placeholder:'26950 2772'}),
+      field('Caliber','caliber','text',{placeholder:'M27'}),
+      field('Movement','movementType','select',{options:movements}),
+      field('Calendar','calendar','select',{options:['','none','date','day-date']}),
+      field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}),
+      field('Brand','brand','text',{placeholder:'Timex'}));
+    const titleField=()=>'<div class="intake-title">'+field('Name','displayName','text',{placeholder:'Watch'})+'</div>';
     // Separate camera/library inputs: iOS Safari forces camera-only when a
     // single input carries capture (and ignores multiple), which removed
     // library access. Camera = capture, no multiple. Library = multiple,
@@ -1810,18 +1863,24 @@
     function photoField(key,label){
       const pic=flow.d.photos?.[key];
       const extras=flow.d.photos?.['extra_'+key]||[];
-      return '<div class="flow-photo" data-drop="'+key+'">'+(pic?'<img class="b2-photo-preview" src="'+esc(pic)+'" alt="'+esc(label)+'">':'')
-        +'<div style="min-width:0;flex:1"><strong>'+esc(label)+'</strong>'
-        +'<small>'+(pic?'Primary kept \u2014 add more from camera or library':'Take a photo or choose from your library')+'</small>'
-        +'<div class="guide-actions">'
-        +'<button type="button" class="flow-btn secondary" data-photo-pick="camera" data-photo-key="'+key+'">Take photo</button>'
+      const count=(pic?1:0)+extras.length;
+      return '<div class="flow-photo" data-drop="'+key+'">'
+        +'<div class="photo-top">'
+        +(pic?'<div class="photo-hero"><img class="b2-photo-preview" src="'+esc(pic)+'" alt="'+esc(label)+'">'
+          +'<button type="button" class="photo-remove" data-action="remove-one-'+key+'-0" aria-label="Remove primary photo">\u00d7</button></div>'
+          :'<div class="photo-hero empty" aria-hidden="true">\u25f7<span>No photo</span></div>')
+        +'<div class="photo-side"><div><strong>'+esc(label)+'</strong><small>'+count+' of 6'+(pic?' \u00b7 primary set':'')+'</small></div>'
+        +'<div class="photo-thumbs">'+extras.map((x,i)=>'<div class="photo-thumb"><img class="b2-photo-preview" src="'+esc(x)+'" alt="Additional '+esc(label)+' '+(i+1)+'">'
+          +'<button type="button" class="thumb-primary" data-action="make-primary-'+key+'-'+(i+1)+'" aria-label="Make primary">\u2605</button>'
+          +'<button type="button" class="thumb-remove" data-action="remove-one-'+key+'-'+(i+1)+'" aria-label="Remove photo">\u00d7</button></div>').join('')+'</div>'
+        +'</div></div>'
+        +'<div class="photo-actions">'
+        +'<button type="button" class="flow-btn primary" data-photo-pick="camera" data-photo-key="'+key+'">Take photo</button>'
         +'<button type="button" class="flow-btn secondary" data-photo-pick="library" data-photo-key="'+key+'">Library</button>'
-        +(pic?button('remove-one-'+key+'-0','Remove photo'):'')
         +'</div>'
         +'<input hidden aria-label="Take '+esc(label)+' photo" type="file" accept="image/*" capture="environment" data-photo="'+key+'" data-photo-source="camera">'
         +'<input hidden aria-label="Choose '+esc(label)+' from library" type="file" accept="image/*" multiple data-photo="'+key+'" data-photo-source="library">'
-        +'</div></div>'
-        +(extras.length?'<div class="b2-pills">'+extras.map((x,i)=>'<div><img class="b2-photo-preview" src="'+esc(x)+'" alt="Additional '+esc(label)+' '+(i+1)+'">'+button('make-primary-'+key+'-'+(i+1),'Make primary')+button('remove-one-'+key+'-'+(i+1),'Remove photo')+'</div>').join('')+'</div>':'');
+        +'</div>';
     }
     function costSummary(){
       const total=n('buy')+n('shipping')+n('tax')+n('parts'),fee=n('target')*n('fee')/100,net=n('target')-fee-n('shipOut'),profit=net-total;
@@ -1963,10 +2022,10 @@
         intakeDefaults(d);
         if(flow.lot){
           // Lot fast path: ONE screen per watch. Defaults/deferred for everything else.
-          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','Defaults: Unclassified · movement Unconfirmed · condition Unassessed · target deferred. Triage later from the inventory card.',()=>photoField('found','As-found photo')+'<div id="flowIdNote" class="guide-muted">'+esc(d.aiNote||'Photo triggers AI ID automatically \u2014 confirm or correct below.')+'</div>'+field('Display name (auto-generated, edit to override)','displayName','text',{placeholder:'Watch'})+field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'})+'<div class="guide-actions">'+button('identify',d.aiIdentification||d.aiFailedPhotoKey?'Re-run AI ID':'Suggest ID with Gemini')+button('lot-finish','Finish lot now')+'</div>',()=>'',{next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
+          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','',()=>photoField('found','As-found photo')+aiStatus(d)+titleField()+idGrid()+'<div class="intake-quiet-actions">'+button('lot-finish','Finish lot now')+'</div>',()=>'',{compact:true,next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
         }else{
           // Single intake: photo/method + identity merged. Gemini is optional and never blocks.
-          add('identity','Identify','Photo and identity','Photo first. A Gemini suggestion is optional, runs in the background, and never blocks you. Unknown is fine — leave anything blank.',()=>photoField('found','As-found photo')+'<div class="guide-actions">'+button('identify',d.aiIdentification?'Re-run AI ID':'Suggest ID with Gemini')+'</div><div id="flowIdNote" class="guide-muted">'+esc(d.aiNote||'Add a photo and AI reads the dial automatically.')+'</div>'+field('Display name (auto-generated, edit to override)','displayName','text',{placeholder:'Watch'})+grid(field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'}),field('Movement','movementType','select',{options:movements}))+'<div class="guide-actions">'+button('decode-next','Decode code')+(d.idMethod==='parts'?button('intake-manual','Not parts — normal intake'):button('intake-parts','Assemble from parts bin'))+'</div><div id="dialDecodeChoices" class="guide-actions"></div><details class="guide-details" '+(d.modelRef||d.caliber||d.year?'open':'')+'><summary>Reference, caliber and year (optional)</summary>'+grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}),field('Brand','brand','text',{placeholder:'Timex'}),field('Family','family','text',{placeholder:'Mercury, Marlin, Viscount…'}),field('Factual model','factualModel','text',{placeholder:'Only if verified'}),field('Calendar','calendar','select',{options:['','none','date','day-date']}),field('Dial text','dialText','text',{placeholder:'Exact dial wording'}))+'</details>',()=>validNum('year',{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave it blank.');
+          add('identity','Identify','Photo and identity','',()=>photoField('found','As-found photo')+aiStatus(d)+titleField()+idGrid()+'<div class="intake-quiet-actions">'+button('decode-next','Decode code')+(d.idMethod==='parts'?button('intake-manual','Not parts — normal intake'):button('intake-parts','Assemble from parts bin'))+'</div><div id="dialDecodeChoices" class="intake-quiet-actions"></div><details class="guide-details"><summary>More identification</summary>'+grid(field('Family','family','text',{placeholder:'Mercury, Marlin, Viscount…'}),field('Factual model','factualModel','text',{placeholder:'Only if verified'}),field('Model reference','modelRef'),field('Dial text','dialText','text',{placeholder:'Exact dial wording'}))+'</details>',()=>validNum('year',{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave it blank.',{compact:true});
           if(d.idMethod==='parts')add('components','Parts','Which components are you using?','Select available stock. Costs are allocated, not charged again.',()=>componentPicker(),()=>selectedParts().length?'':'Choose at least one in-stock part.');
           // Running + crystal + appearance: one tap-grid screen. No category/parts/target screens.
           add('triage','Triage','Quick condition — tap what you know','Running + condition route it: ready to sell after QC, or service queue. Suggested target comes from movement + calendar.',(()=>{applyPricingRoute(d);return '<div id="triageRouteNote" class="guide-muted">'+esc(triageRouteText(d))+'</div>';})()+triageGroup('Running','running',['Running','Intermittent','Not running','Unknown'])+triageGroup('Crystal','crystal',['Clear','Polish needed','Replace','Missing','Unassessed'])+triageGroup('Overall appearance','condition',['Excellent','Good','Fair','Poor','Unassessed'])+(['Replace','Missing'].includes(d.crystal)?grid(field('Crystal size (mm, optional)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm, optional)','caseOpening','number',{min:0,step:'0.01'})):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+'</details>',()=>validNum('crystalSize')&&validNum('lug')?'':'Measurements cannot be negative.',{next:flow.receiving?'Continue →':d.idMethod==='parts'?'Save watch':'Continue →'});
@@ -2066,7 +2125,7 @@
       if(!flow)return;const {kind,d}=flow,w=currentWatch();
       const plan=questionPlan();const s=Math.min(flow.step,Math.max(0,plan.length-1));flow.step=s;
       const step=plan[s];$('flowTitle').textContent=kind==='done'?'Saved successfully':flow.receiving?'Receive watch':flowNames[kind][0];
-      $('flowSub').textContent=kind==='intake'&&flow.lot?'Watch '+(flow.lotIndex+1)+' of '+flow.lot.count+' · '+money(n('buy')+n('shipping')+n('tax'))+' allocated':(w?watchDisplayName(w):'')|| (kind==='hub'?'Choose the outcome you want to achieve.':'Guided workshop workflow');
+      $('flowSub').textContent=(kind==='intake'&&flow.lot?'Watch '+(flow.lotIndex+1)+' of '+flow.lot.count+' · '+money(n('buy')+n('shipping')+n('tax'))+' allocated':(w?watchDisplayName(w):'')||(kind==='hub'?'Choose the outcome you want to achieve.':kind==='intake'?'':'Guided workshop workflow'))+((flow.resumedDraft||flow.lot?.resumedDraft)?' · Draft resumed':'');
       $('flowProgress').hidden=!step;
       $('flowBack').hidden=kind==='hub'||kind==='done';$('flowNext').hidden=!step||!!step.choice;
       $('flowBack').textContent=s===0&&!flow.lot?'Close':'← Back';
@@ -2082,11 +2141,10 @@
         const opts=Array.isArray(d.options)&&d.options.length?d.options:[...(d.next?[{action:'next-workflow',label:d.nextLabel,detail:'Continue with the same watch, no re-selection.'}]:[]),{action:'finish-close',label:'Done',detail:'Return to this watch or record list.'}];
         h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+opts.map(o=>'<button class="guide-option" data-action="'+esc(o.action)+'"><span class="guide-dot">→</span><span><strong>'+esc(o.label)+'</strong><small>'+esc(o.detail||'')+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
       }else if(step){
-        h='<div class="guide-question"><h3>'+esc(step.prompt)+'</h3><p>'+esc(step.help)+'</p></div>';
-        if(flow.resumedDraft||flow.lot?.resumedDraft)h+='<div class="guide-callout">Draft resumed — your earlier entries and photos are restored.</div>';
-        h+='<div class="guide-content">'+step.body()+'</div>';
-        if(kind==='intake'&&s===0&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions">'+button('watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add a lot of watches',true)+'</div>';
-        if(kind==='intake'&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions">'+button('reset-intake','Discard draft / start over')+'</div>';
+        h='<div class="guide-question'+(step.compact?' compact':'')+'"><h3>'+esc(step.prompt)+'</h3>'+(step.compact||!step.help?'':'<p>'+esc(step.help)+'</p>')+'</div>';
+        h+='<div class="guide-content'+(step.compact?' compact':'')+'">'+step.body()+'</div>';
+        if(kind==='intake'&&s===0&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions intake-foot-actions">'+button('watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add a lot of watches',true)+'</div>';
+        if(kind==='intake'&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions intake-foot-actions">'+button('reset-intake','Discard draft / start over')+'</div>';
       }
       $('flowBody').innerHTML=h;$('flowBody').scrollTop=0;if(typeof lotDraftStatus==='function')lotDraftStatus();
     }

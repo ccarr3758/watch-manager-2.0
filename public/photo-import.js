@@ -1,6 +1,6 @@
 /* Import into the existing cloud-backed photo fields; no separate local database. */
 (()=>{
- const markup=()=>'<button type="button" class="flow-btn secondary" data-ebay-photo>Import eBay photo URL</button><button type="button" class="flow-btn secondary" data-paste-photo>Paste image from clipboard</button>';
+ const markup=()=>'<details class="more-ways"><summary>More ways to add</summary><div class="more-ways-actions"><button type="button" class="flow-btn secondary" data-ebay-photo>Import eBay photo URL</button><button type="button" class="flow-btn secondary" data-paste-photo>Paste image from clipboard</button></div></details>';
  const oldField=photoField;photoField=function(key,label){return oldField(key,label)+(key==='found'?markup():'')};
  const oldRender=renderWmPhotos;renderWmPhotos=function(){oldRender();$('wmPhotos').insertAdjacentHTML('beforeend',markup())};
  let active=null;
