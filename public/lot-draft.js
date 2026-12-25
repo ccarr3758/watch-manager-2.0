@@ -128,7 +128,7 @@ async function resumeLotDraft(){
       return;
     }
     // Resume the memory copy after a failed draft save instead of reverting to older cloud data.
-    const meta=clone(lotDraft.meta),lot={...meta.setup,entries:[]},count=lotDraftCount(meta);
+    const meta=clone(lotDraft.meta),lot={...meta.setup,entries:[],resumedDraft:true},count=lotDraftCount(meta);
     if(lotDraft.pending.size){lot.entries=clone(lotDraft.entries);}
     else if(meta.mode!=='setup'||Number.isInteger(count)&&count>=1&&count<=100){
       const {owner_id,device_id}=lotDraftKey();
@@ -181,7 +181,9 @@ async function commitLotDraft(lot,records){
   try{
     // Prod early-finish can default models / shrink the count after the last
     // per-watch checkpoint; re-queue every entry so draft rows match records.
-    (lot.entries||[]).forEach((entry,i)=>{lotDraft.entries[i]=clone(entry);queueLotRow(i,{entry:clone(entry)},lot.lotId);});
+    // Re-queue only entries that actually changed; unchanged photo rows are
+    // not re-uploaded.
+    (lot.entries||[]).forEach((entry,i)=>{if(!same(lotDraft.entries[i],entry)){lotDraft.entries[i]=clone(entry);queueLotRow(i,{entry:clone(entry)},lot.lotId);}});
     persistLotDraft();if(!await flushLotDraft()){flowError('Lot draft not synced. Retry after the connection is restored.');syncStatus('Lot draft not synced');return false;}
     if(!currentEpoch(epoch))return false;
     if(records.length<2){

@@ -981,16 +981,33 @@
       const epoch=cloud.epoch;
       try {const {data,error}=await cloud.client.from(DRAFT_TABLE).select('payload').eq('owner_id',cloud.user.id).eq('device_id',deviceId()).maybeSingle();if(error)throw error;if(currentEpoch(epoch))cloud.draft=data?.payload||null;}catch(e){if(currentEpoch(epoch))cloud.draftError=true;}
     }
+    // Coalesced draft sync: only the latest payload is ever sent, and an
+    // unchanged payload (photos included) is never re-uploaded.
+    let draftPendingPayload=undefined,draftSending=false,draftLastSent=undefined;
     function queueDraft(payload){
       const epoch=cloud.epoch,owner=cloud.user?.id,client=cloud.client,id=deviceId();
       if(!cloud.ready||!owner)return;
-      cloud.draftQueue=cloud.draftQueue.catch(()=>{}).then(async()=>{
-        if(!currentEpoch(epoch))return;
-        let result;
-        if(payload===null)result=await client.from(DRAFT_TABLE).delete().eq('owner_id',owner).eq('device_id',id);
-        else result=await client.from(DRAFT_TABLE).upsert({owner_id:owner,device_id:id,payload},{onConflict:'owner_id,device_id'});
-        if(currentEpoch(epoch)){cloud.draftError=!!result.error;if(result.error&&flow?.kind==='intake')flowError('Intake draft has not synced. Keep this page open and retry when connected.');}
-      }).catch(()=>{if(currentEpoch(epoch))cloud.draftError=true;});
+      draftPendingPayload=payload;
+      if(draftSending)return;
+      draftSending=true;
+      cloud.draftQueue=(async()=>{
+        try{
+          while(draftPendingPayload!==undefined){
+            const next=draftPendingPayload;draftPendingPayload=undefined;
+            if(!currentEpoch(epoch))return;
+            if(draftLastSent!==undefined&&same(next,draftLastSent))continue;
+            let result;
+            if(next===null)result=await client.from(DRAFT_TABLE).delete().eq('owner_id',owner).eq('device_id',id);
+            else result=await client.from(DRAFT_TABLE).upsert({owner_id:owner,device_id:id,payload:next},{onConflict:'owner_id,device_id'});
+            if(currentEpoch(epoch)){
+              cloud.draftError=!!result.error;
+              if(!result.error)draftLastSent=clone(next);
+              if(result.error&&flow?.kind==='intake')flowError('Intake draft has not synced. Keep this page open and retry when connected.');
+            }
+          }
+        }catch(e){if(currentEpoch(epoch))cloud.draftError=true;}
+        finally{draftSending=false;}
+      })();
     }
     function writeDraft(payload){cloud.draft=payload;clearTimeout(cloud.draftTimer);cloud.draftTimer=setTimeout(()=>{cloud.draftTimer=null;queueDraft(payload);},650);}
     function clearDraft(){clearTimeout(cloud.draftTimer);cloud.draftTimer=null;cloud.draft=null;queueDraft(null);}
@@ -1082,7 +1099,7 @@
           (groups.length === 2 || (groups[2].length === 2 && groups[1].length === c.length - groups[0].length - 2)));
         if (explicit.length) return explicit;
       }
-      const known = new Set(['M24','M25','M27','M31','M32','M69','M104']);
+      const known = new Set(['M24','M25','M27','M31','M32','M69','M79','M104','M105']);
       return candidates.sort((a,b) => Number(known.has(b.caliber)) - Number(known.has(a.caliber)));
     }
     function dialDecodeChoices(raw) {
@@ -1130,6 +1147,15 @@
         confidence:aiConf(j.confidence),fieldConfidence:fc,fieldEvidence:fe,evidence:aiStr(j.evidence,300)
       };
     }
+    // Caliber -> movement. Automatics (M31/M32/M79) must price as automatic,
+    // not fall through to mechanical. Unknown calibers stay Unconfirmed.
+    function inferCaliber(c){
+      const m=String(c||'').trim().toUpperCase().replace(/^M/,'');
+      if(['24','25','27','40','104','105'].includes(m))return 'Mechanical \u00b7 pin-lever';
+      if(['31','32','33','79'].includes(m))return 'Automatic \u00b7 pin-lever';
+      if(m==='69')return 'Electric';
+      return 'Unconfirmed';
+    }
     function movementClass(d){
       const t=String(d.movementType||'').toLowerCase(),hint=(String(d.family||'')+' '+String(d.factualModel||'')+' '+String(d.dialText||'')+' '+String(d.displayName||'')).toLowerCase();
       if(t.includes('dynabeat')||hint.includes('dynabeat'))return 'dynabeat';
@@ -1137,7 +1163,10 @@
       if(t.includes('electric')||/\belectric\b/.test(hint))return 'electric';
       if(t.includes('automatic')||/\b(automatic|self[- ]?wind)\b/.test(hint))return 'automatic';
       if(t.includes('mechanical'))return 'mechanical';
-      if(/^M\d+$/.test(String(d.caliber||'').trim().toUpperCase()))return 'mechanical';
+      const inferred=inferCaliber(d.caliber);
+      if(inferred.startsWith('Automatic'))return 'automatic';
+      if(inferred==='Electric')return 'electric';
+      if(inferred.startsWith('Mechanical'))return 'mechanical';
       return '';
     }
     // Cameron's base prices; calendar must be known for mech/auto.
@@ -1163,14 +1192,43 @@
       if(ready)return 'ready';
       return 'queue';
     }
-    // Categorize + value + route. Only fills an empty target.
+    // Categorize + value + route. Suggestion is distinct from Cameron's
+    // target: a manually entered target is never overwritten, and a target
+    // Cameron deliberately cleared stays cleared (targetOrigin='cleared').
+    // A suggestion-filled target tracks live triage/identity changes.
     function applyPricingRoute(d){
       categorizeWatch(d);
       const base=suggestedBasePrice(d);
-      if(base!==null&&(d.target===''||d.target==null||Number(d.target)===0))d.target=String(base);
       d.suggestedTarget=base===null?'':base;
+      if(d.targetOrigin!=='manual'&&d.targetOrigin!=='cleared'){
+        d.target=base===null?'':String(base);
+        d.targetOrigin=base===null?'':'suggested';
+      }
       d.routeSuggestion=routeSuggestion(d);
       return d;
+    }
+    function noteManualTarget(d,value){
+      d.target=value==null?'':String(value);
+      d.targetOrigin=String(d.target).trim()===''?'cleared':'manual';
+      return d;
+    }
+    // Duplicate guard: exact same as-found photo = strong match (block);
+    // same dial code + same name/year = likely duplicate (warn/confirm).
+    // Same code alone is NOT a duplicate (many watches share a reference).
+    function duplicateMatches(d,watches){
+      const digits=v=>String(v||'').replace(/\D/g,'');
+      const norm=v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ');
+      const photo=d.photos?.found||'',code=digits(d.code),name=norm(d.displayName||d.model);
+      const out=[];
+      for(const w of watches||[]){
+        if(!w||(d.pendingWatchId&&w.id===d.pendingWatchId)||(d.id&&w.id===d.id))continue;
+        const reasons=[];
+        if(photo&&w.photos?.found===photo)reasons.push('same photo');
+        const wcode=digits(w.code);
+        if(code&&wcode===code&&((name&&name!=='watch'&&name===norm(w.displayName||w.model))||(d.year&&String(d.year)===String(w.year||''))))reasons.push('same dial code'+(name&&name===norm(w.displayName||w.model)?' and name':' and year'));
+        if(reasons.length)out.push({watch:w,reasons,strong:reasons.includes('same photo')});
+      }
+      return out;
     }
     const aiBlank=v=>v===''||v==null||/^unidentified watch/i.test(String(v).trim());
     const NAME_ORIGINS=['system','auto','manual','legacy-unknown'];
@@ -1228,7 +1286,8 @@
     // Regenerate only system/auto names. Idempotent: no change, no revision bump.
     function refreshDisplayName(d){
       ensureNameFields(d);
-      if(d.nameOrigin==='manual'||d.nameOrigin==='legacy-unknown')return false;
+      if((d.nameOrigin==='manual'||d.nameOrigin==='legacy-unknown')&&String(d.displayName||'').trim())return false;
+      if(d.nameOrigin==='manual'||d.nameOrigin==='legacy-unknown')d.nameOrigin='system';
       const generated=generateDisplayName(d);
       const origin=generated==='Watch'?'system':'auto';
       if(generated===d.displayName&&origin===d.nameOrigin&&d.model===generated)return false;
@@ -1240,6 +1299,14 @@
     // Cameron typed the display name (even "Unidentified"): manual, respected.
     function setManualDisplayName(d,value){
       ensureNameFields(d);
+      if(!String(value??'').trim()){
+        // Clearing the name is an explicit reset to auto-generation.
+        d.nameOrigin='system';d.displayName='';d.model='';
+        d.aiFilledModel='';d.aiModelSynthesized=false;
+        d.nameRevision=Number(d.nameRevision||0)+1;
+        refreshDisplayName(d);
+        return d;
+      }
       d.displayName=String(value??'');d.model=d.displayName;d.nameOrigin='manual';
       d.aiFilledModel='';d.aiModelSynthesized=false;
       d.nameRevision=Number(d.nameRevision||0)+1;
@@ -1324,56 +1391,113 @@
     }
     // === AI auto-fill end ===
     function aiPhotoKey(dataUrl){const s=String(dataUrl||'');let h=5381;const step=Math.max(1,Math.floor(s.length/512));for(let i=0;i<s.length;i+=step)h=((h<<5)+h+s.charCodeAt(i))>>>0;return s.length+':'+h.toString(36);}
-    // Auto-run on as-found photo; non-blocking, deduped per photo, silent on failure.
+    // Non-destructive AI render: update field values/note in place so focus,
+    // scroll, selection and open <details> survive an AI result landing.
+    function updateAiFieldsInPlace(d){
+      const body=$('flowBody');if(!body)return;
+      for(const el of body.querySelectorAll('[data-key]')){
+        if(document.activeElement===el)continue;
+        const key=el.dataset.key;
+        if(d[key]!==undefined&&String(el.value??'')!==String(d[key]??''))el.value=d[key]??'';
+      }
+      const note=$('flowIdNote');if(note)note.textContent=d.aiNote||'';
+      const tri=$('triageRouteNote');if(tri)tri.textContent=triageRouteText(d);
+      if(d.modelRef||d.caliber||d.year)body.querySelectorAll('details.guide-details').forEach(x=>{x.open=true;});
+    }
+    function triageRouteText(d){
+      return (d.suggestedTarget!==''&&d.suggestedTarget!=null?'Suggested target $'+d.suggestedTarget+' · ':'')+(d.routeSuggestion==='ready'?'Route: ready to sell after QC':'Route: service queue')+(d.category&&d.category!=='Unclassified'?' · '+d.category:'');
+    }
+    // Apply an AI result to an already-saved watch (single intake saved or
+    // closed before Gemini returned, same fallback lot intake already had).
+    async function applyAiToSavedWatch(savedWatch,j,requestVersion){
+      const d={...savedWatch,target:savedWatch.targetPrice||'',targetOrigin:savedWatch.targetOrigin||(savedWatch.targetPrice?'manual':''),crystal:savedWatch.crystalCondition};
+      applyAiIdentification(d,j,{requestVersion});
+      ensureNameFields(savedWatch,true);
+      for(const k of ['brand','factualModel','family','dialText','calendar','code','modelRef','caliber','year','movementType','category','routeSuggestion','aiIdentification','fieldOrigins','nameSupport'])if(aiBlank(savedWatch[k])||savedWatch[k]==='Unconfirmed'||savedWatch[k]==='Unclassified'||(savedWatch.fieldOrigins?.[k]!=='manual'&&d.fieldOrigins?.[k]==='decode'))savedWatch[k]=d[k];
+      if(savedWatch.nameOrigin==='system'||savedWatch.nameOrigin==='auto'){savedWatch.displayName=d.displayName;savedWatch.model=d.model;savedWatch.nameOrigin=d.nameOrigin;savedWatch.aiFilledModel=d.aiFilledModel;savedWatch.aiModelSynthesized=d.aiModelSynthesized;savedWatch.nameRevision=d.nameRevision;}
+      if(d.targetOrigin==='suggested'&&d.target){savedWatch.targetPrice=Number(d.target);savedWatch.targetOrigin='suggested';}else if(!savedWatch.targetPrice&&d.target)savedWatch.targetPrice=Number(d.target);
+      savedWatch.aiPhotoKey=d.aiPhotoKey||savedWatch.aiPhotoKey||'';
+      await saveState();renderAll();toast('AI ID filled in for '+watchDisplayName(savedWatch));
+    }
+    // Auto-run on as-found photo; non-blocking. Guarded by photo key +
+    // request version: replacing the primary photo discards the old result
+    // and identifies the new photo. Saving/closing mid-flight does not lose
+    // the result: it lands on the saved watch or the persisted draft.
+    // A failure clears the dedupe key so retry (auto or Re-run) is allowed.
     function autoIdentifyPhoto(force=false){
       if(!flow||flow.kind!=='intake'||!flow.d.photos?.found)return;
       const key=aiPhotoKey(flow.d.photos.found);
-      if(flow.aiRunning)return;
       if(!force&&flow.d.aiPhotoKey===key)return;
-      flow.aiRunning=true;flow.d.aiPhotoKey=key;ensureNameFields(flow.d);const requestVersion=Number(flow.d.aiRequestVersion||0)+1;flow.d.aiRequestVersion=requestVersion;
+      if(force&&flow.aiRunningKeys?.has(key))return;
+      flow.aiRunningKeys=flow.aiRunningKeys||new Set();
+      flow.aiRunningKeys.add(key);flow.aiRunning=true;
+      flow.d.aiPhotoKey=key;flow.d.aiFailedPhotoKey='';
+      ensureNameFields(flow.d);
+      const requestVersion=Number(flow.d.aiRequestVersion||0)+1;flow.d.aiRequestVersion=requestVersion;
       const serial=flow.serial,lot=flow.lot||null,lotIndex=flow.lotIndex,photo=flow.d.photos.found;
+      const pendingWatchId=flow.d.pendingWatchId||'';
       flow.d.aiNote='AI is reading the dial\u2026 keep going, fields will fill in.';
       const noteEl=document.getElementById('flowIdNote');if(noteEl)noteEl.textContent=flow.d.aiNote;
+      persistDraft();
       (async()=>{
         try{
           const txt=await callGemini(AI_ID_PROMPT,photo);
           const j=parseAiIdentification(txt);
           if(!j)throw Error('unparseable');
-          // Resolve where the result lands: same flow, a lot entry already
-          // advanced past, or a lot watch already saved.
-          let target=null,savedWatch=null;
+          // Resolve where the result lands.
+          let target=null,savedWatch=null,draftTarget=null;
           if(flow&&flow.serial===serial&&flow.kind==='intake')target=flow.d;
           else if(lot&&Array.isArray(lot.entries)&&lot.entries[lotIndex])target=lot.entries[lotIndex];
           else if(lot)savedWatch=state.watches.find(w=>w.id===lot.lotId+'_'+lotIndex);
+          else if(pendingWatchId)savedWatch=state.watches.find(w=>w.id===pendingWatchId);
+          if(!target&&!savedWatch&&pendingWatchId&&cloud.draft?.d?.pendingWatchId===pendingWatchId)draftTarget=cloud.draft.d;
           if(savedWatch){
-            const d={...savedWatch,target:savedWatch.targetPrice||'',crystal:savedWatch.crystalCondition};
-            applyAiIdentification(d,j,{requestVersion});
-            ensureNameFields(savedWatch,true);
-            for(const k of ['brand','factualModel','family','dialText','calendar','code','modelRef','caliber','year','movementType','category','routeSuggestion','aiIdentification','fieldOrigins','nameSupport'])if(aiBlank(savedWatch[k])||savedWatch[k]==='Unconfirmed'||savedWatch[k]==='Unclassified'||(savedWatch.fieldOrigins?.[k]!=='manual'&&d.fieldOrigins?.[k]==='decode'))savedWatch[k]=d[k];
-            // Display name follows origin rules even on the saved record:
-            // manual/legacy-unknown protected, system/auto regenerate.
-            if(savedWatch.nameOrigin==='system'||savedWatch.nameOrigin==='auto'){savedWatch.displayName=d.displayName;savedWatch.model=d.model;savedWatch.nameOrigin=d.nameOrigin;savedWatch.aiFilledModel=d.aiFilledModel;savedWatch.aiModelSynthesized=d.aiModelSynthesized;savedWatch.nameRevision=d.nameRevision;}
-            if(!savedWatch.targetPrice&&d.target)savedWatch.targetPrice=Number(d.target);
-            await saveState();renderAll();toast('AI ID filled in for '+watchDisplayName(savedWatch));return;
+            if(aiPhotoKey(savedWatch.photos?.found||'')!==key)return; // photo replaced after save
+            await applyAiToSavedWatch(savedWatch,j,requestVersion);return;
+          }
+          if(draftTarget){
+            if(aiPhotoKey(draftTarget.photos?.found||'')!==key)return;
+            if(Number(draftTarget.aiRequestVersion||0)>requestVersion)return;
+            applyAiIdentification(draftTarget,j,{requestVersion});
+            draftTarget.aiPhotoKey=key;
+            writeDraft({d:clone(draftTarget),step:cloud.draft.step||0,guide:2});
+            toast('AI ID saved to your intake draft');return;
           }
           if(!target)return;
-          if(Number(target.aiRequestVersion||0)>requestVersion)return;applyAiIdentification(target,j,{requestVersion});
+          // Photo replaced while AI was running: old result is discarded.
+          if(aiPhotoKey(target.photos?.found||'')!==key)return;
+          if(Number(target.aiRequestVersion||0)>requestVersion)return;
+          applyAiIdentification(target,j,{requestVersion});
+          target.aiPhotoKey=key;
           if(flow&&flow.serial===serial&&flow.kind==='intake'){
             flow.dirty=true;persistDraft();
             const stepId=questionPlan()[flow.step]?.id;
-            if(stepId==='identity'||stepId==='lot-watch'){renderFlow();}
+            if(stepId==='identity'||stepId==='lot-watch'||stepId==='triage'||stepId==='purchase')updateAiFieldsInPlace(target);
             else toast(target.aiNote);
           }else if(lot&&flow&&(flow.lot===lot||flow.d===lot)){
             if(!lotDraftDisabled())persistLotDraft();
             toast('AI ID filled in for watch '+(lotIndex+1));
           }
         }catch(e){
-          if(flow&&flow.serial===serial&&flow.kind==='intake'){
-            flow.d.aiNote='AI could not read this photo \u2014 enter what you know, unknown is fine.';
-            const el=document.getElementById('flowIdNote');if(el)el.textContent=flow.d.aiNote;
-            persistDraft();
+          // Failure must not poison dedupe: clear the key so retry works.
+          const targets=[];
+          if(flow&&flow.serial===serial&&flow.kind==='intake')targets.push(flow.d);
+          else if(lot&&lot.entries?.[lotIndex])targets.push(lot.entries[lotIndex]);
+          else if(pendingWatchId&&cloud.draft?.d?.pendingWatchId===pendingWatchId)targets.push(cloud.draft.d);
+          for(const t of targets){
+            if(aiPhotoKey(t.photos?.found||'')!==key)continue;
+            if(t.aiPhotoKey===key)t.aiPhotoKey='';
+            t.aiFailedPhotoKey=key;
+            t.aiNote='AI could not read this photo \u2014 tap Re-run AI ID to retry, or enter what you know.';
           }
-        }finally{if(flow&&flow.serial===serial)flow.aiRunning=false;}
+          if(flow&&flow.serial===serial&&flow.kind==='intake'){
+            const el=document.getElementById('flowIdNote');if(el&&aiPhotoKey(flow.d.photos?.found||'')===key)el.textContent=flow.d.aiNote;
+            persistDraft();
+          }else if(lot&&flow&&(flow.lot===lot||flow.d===lot)&&!lotDraftDisabled())persistLotDraft();
+          else if(targets.length&&cloud.draft?.d)writeDraft({d:clone(cloud.draft.d),step:cloud.draft.step||0,guide:2});
+        }finally{
+          if(flow&&flow.serial===serial){flow.aiRunningKeys?.delete(key);flow.aiRunning=!!flow.aiRunningKeys?.size;}
+        }
       })();
     }
 
@@ -1593,15 +1717,16 @@
     const inferredType = w => w.movementType && w.movementType!=='Unconfirmed'?w.movementType:inferCaliber(w.caliber);
     function flowError(message){$('flowError').textContent=message;$('flowError').hidden=!message;}
     function persistDraft(){if(typeof isLotFlow==='function'&&isLotFlow()&&!lotDraftDisabled())persistLotDraft();else if(flow?.kind==='intake'&&!flow.lot&&!flow.receiving)writeDraft({d:clone(flow.d),step:flow.step,guide:2});}
-    function freshIntake(){return {idMethod:'manual',model:'',displayName:'',nameOrigin:'system',brand:'',factualModel:'',fieldOrigins:{},nameSupport:{},nameRevision:0,aiRequestVersion:0,family:'',dialText:'',calendar:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',routeSuggestion:'',suggestedTarget:'',aiNote:'',aiPhotoKey:'',aiIdentification:null,aiFilledModel:'',aiModelSynthesized:false,condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',tax:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}};}
-    // P1 streamlining: purchase source/cost carry forward from the last intake.
+    function freshIntake(){return {idMethod:'manual',model:'',displayName:'',nameOrigin:'system',brand:'',factualModel:'',fieldOrigins:{},nameSupport:{},nameRevision:0,aiRequestVersion:0,family:'',dialText:'',calendar:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',routeSuggestion:'',suggestedTarget:'',aiNote:'',aiPhotoKey:'',aiFailedPhotoKey:'',aiIdentification:null,pendingWatchId:'',targetOrigin:'',duplicateOverride:'',aiFilledModel:'',aiModelSynthesized:false,condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',tax:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}};}
+    // Purchase SOURCE carries forward; amounts never do (a carried cost
+    // silently becomes a wrong cost). Last amounts are one explicit tap away.
     const lastPurchase=()=>{try{return JSON.parse(localStorage.getItem('se_last_purchase')||'{}')}catch(e){return{}}};
     function rememberPurchase(d){try{localStorage.setItem('se_last_purchase',JSON.stringify({source:d.source||'',buy:d.buy??'',shipping:d.shipping??'0',tax:d.tax??'0'}))}catch(e){}}
     // Deferred defaults: unknown stays unknown, target/parts are set later (no base-price rule in this app).
     function intakeDefaults(d){d.category=d.category||'Unclassified';d.movementType=d.movementType||'Unconfirmed';d.condition=d.condition||'Unassessed';d.running=d.running||'Unknown';d.crystal=d.crystal||'Unassessed';if(d.parts===''||d.parts==null)d.parts='0';if(d.target==null)d.target='';return d;}
     const triageGroup=(label,key,options)=>'<p class="guide-muted" style="margin:14px 0 6px"><strong>'+esc(label)+'</strong></p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px">'+options.map(v=>'<button type="button" class="guide-option '+(String(flow.d[key])===String(v)?'chosen':'')+'" style="min-height:46px;padding:10px;justify-content:center;text-align:center" data-triage="'+key+'" data-value="'+esc(v)+'"><strong>'+esc(v)+'</strong></button>').join('')+'</div>';
     function receiveDraft(w){
-      return {...freshIntake(),watchId:w.id,idMethod:'manual',model:w.model||'',displayName:watchDisplayName(w),nameOrigin:w.nameOrigin||'legacy-unknown',brand:w.brand||'',factualModel:w.factualModel||'',fieldOrigins:clone(w.fieldOrigins||{}),nameSupport:clone(w.nameSupport||{}),nameRevision:Number(w.nameRevision||0),aiRequestVersion:Number(w.aiRequestVersion||0),family:w.family||'',dialText:w.dialText||'',calendar:w.calendar||'',code:w.code||'',modelRef:w.modelRef||'',caliber:w.caliber||'',year:w.year||'',movementType:inferredType(w),category:w.category||'Unclassified',routeSuggestion:w.routeSuggestion||'',aiIdentification:w.aiIdentification||null,aiFilledModel:w.aiFilledModel||'',aiModelSynthesized:!!w.aiModelSynthesized,condition:w.condition||'Unassessed',running:w.running||'Unknown',crystal:w.crystalCondition||'Unassessed',caseCondition:w.caseCondition||'Unassessed',dialCondition:w.dialCondition||'Unassessed',buy:String(w.purchasePrice??w.buyCost??0),shipping:String(w.inboundShipping??0),tax:String(w.purchaseTax??0),parts:String(w.estimatedPartsCost??0),target:w.targetPrice||'',fee:String(w.estimatedFeePct??15),shipOut:String(w.estimatedOutboundShipping??0),source:w.source||'',purchaseDate:w.purchaseDate||'',platform:w.platform||'Facebook Marketplace',lug:w.lugWidth||'',crystalSize:w.crystalSize||'',caseOpening:w.caseOpening||'',crystalFit:w.crystalFit||'',notes:w.notes||'',photos:clone(w.photos||{found:'',movement:'',finished:''}),receivedDate:localDate()};
+      return {...freshIntake(),watchId:w.id,idMethod:'manual',model:w.model||'',displayName:watchDisplayName(w),nameOrigin:w.nameOrigin||'legacy-unknown',brand:w.brand||'',factualModel:w.factualModel||'',fieldOrigins:clone(w.fieldOrigins||{}),nameSupport:clone(w.nameSupport||{}),nameRevision:Number(w.nameRevision||0),aiRequestVersion:Number(w.aiRequestVersion||0),family:w.family||'',dialText:w.dialText||'',calendar:w.calendar||'',code:w.code||'',modelRef:w.modelRef||'',caliber:w.caliber||'',year:w.year||'',movementType:inferredType(w),category:w.category||'Unclassified',routeSuggestion:w.routeSuggestion||'',aiIdentification:w.aiIdentification||null,aiFilledModel:w.aiFilledModel||'',aiModelSynthesized:!!w.aiModelSynthesized,condition:w.condition||'Unassessed',running:w.running||'Unknown',crystal:w.crystalCondition||'Unassessed',caseCondition:w.caseCondition||'Unassessed',dialCondition:w.dialCondition||'Unassessed',buy:String(w.purchasePrice??w.buyCost??0),shipping:String(w.inboundShipping??0),tax:String(w.purchaseTax??0),parts:String(w.estimatedPartsCost??0),target:w.targetPrice||'',targetOrigin:w.targetPrice?'manual':'',fee:String(w.estimatedFeePct??15),shipOut:String(w.estimatedOutboundShipping??0),source:w.source||'',purchaseDate:w.purchaseDate||'',platform:w.platform||'Facebook Marketplace',lug:w.lugWidth||'',crystalSize:w.crystalSize||'',caseOpening:w.caseOpening||'',crystalFit:w.crystalFit||'',notes:w.notes||'',photos:clone(w.photos||{found:'',movement:'',finished:''}),receivedDate:localDate()};
     }
     function applyReceipt(w,d){
       if(!w||w.stage!=='Sourced'||w.receivedDate||w.disassembled)throw Error('This watch is no longer awaiting receipt.');
@@ -1625,12 +1750,12 @@
       drainRemote();flowSerial++;
       const d={watchId:id||''};
       const last=lastPurchase();
-      if(kind==='intake') Object.assign(d,freshIntake(),{source:last.source||'',buy:last.buy??'',shipping:last.shipping??'0',tax:last.tax??'0'});
-      if(kind==='watch-lot') Object.assign(d,{lotId:uid(),count:'2',buy:'',shipping:'0',tax:'0',purchaseDate:localDate(),source:last.source||''});
+      if(kind==='intake') Object.assign(d,freshIntake(),{source:last.source||'',buy:'',shipping:'',tax:'',pendingWatchId:'w_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)});
+      if(kind==='watch-lot') Object.assign(d,{lotId:uid(),count:'2',buy:'',shipping:'',tax:'',purchaseDate:localDate(),source:last.source||''});
       if(kind==='expense') Object.assign(d,{label:'',amount:'',date:localDate(),category:'Parts / supplies'});
       flow={kind,step:0,d,dirty:false,serial:flowSerial};
       if(kind==='intake'){
-        try{const prev=cloud.draft;if(prev?.d){flow.d={...d,...prev.d};ensureNameFields(flow.d);flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;}}catch(e){}
+        try{const prev=cloud.draft;if(prev?.d){flow.d={...d,...prev.d};ensureNameFields(flow.d);if(!flow.d.pendingWatchId)flow.d.pendingWatchId=d.pendingWatchId;flow.step=prev.guide===2?Math.max(0,Number(prev.step)||0):0;flow.dirty=true;flow.resumedDraft=true;}}catch(e){}
       }
       if(id && currentWatch()){initializeWatch();if(['restoration','timing','listing','sale'].includes(kind))flow.step=1;}
       $('flowModal').hidden=false; document.body.style.overflow='hidden';
@@ -1769,10 +1894,11 @@
       ensureNameFields(d);refreshDisplayName(d);applyPricingRoute(d);
       const route=d.routeSuggestion,assessed=d.running!=='Unknown'||d.condition!=='Unassessed';
       const routedStage=d.idMethod==='parts'?'Bench':route==='ready'?'Testing':assessed?'Bench':'Sourced';
-      return {...({id,model:String(d.displayName||d.model).trim(),displayName:String(d.displayName||d.model).trim(),nameOrigin:d.nameOrigin||'system',brand:d.brand||'',factualModel:d.factualModel||'',fieldOrigins:clone(d.fieldOrigins||{}),nameSupport:clone(d.nameSupport||{}),nameRevision:Number(d.nameRevision||0),aiRequestVersion:Number(d.aiRequestVersion||0),family:d.family||'',dialText:d.dialText||'',calendar:d.calendar||'',code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,routeSuggestion:route,aiIdentification:d.aiIdentification||null,aiFilledModel:d.aiFilledModel||'',aiModelSynthesized:!!d.aiModelSynthesized,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:routedStage,buyCost:d.idMethod==='parts'?selectedPartsCost():roundMoney(num('buy')+num('shipping')+num('tax')),purchasePrice:num('buy'),inboundShipping:num('shipping'),purchaseTax:num('tax'),partsCost:0,estimatedPartsCost:num('parts'),components:d.idMethod==='parts'?selectedParts().map(x=>({id:x.id,name:x.name,cost:x.unitCost})):[],targetPrice:num('target'),estimatedFeePct:num('fee'),estimatedOutboundShipping:num('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,caseOpening:d.caseOpening||'',crystalFit:d.crystalFit||'',sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes}),tasks:intakeTasks(d)};
+      const recordName=String(d.displayName||d.model||'').trim()||'Watch';return {...({id,model:recordName,displayName:recordName,nameOrigin:d.nameOrigin||'system',brand:d.brand||'',factualModel:d.factualModel||'',fieldOrigins:clone(d.fieldOrigins||{}),nameSupport:clone(d.nameSupport||{}),nameRevision:Number(d.nameRevision||0),aiRequestVersion:Number(d.aiRequestVersion||0),family:d.family||'',dialText:d.dialText||'',calendar:d.calendar||'',code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,routeSuggestion:route,aiIdentification:d.aiIdentification||null,aiPhotoKey:d.aiPhotoKey||'',targetOrigin:d.targetOrigin||'',aiFilledModel:d.aiFilledModel||'',aiModelSynthesized:!!d.aiModelSynthesized,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:routedStage,buyCost:d.idMethod==='parts'?selectedPartsCost():roundMoney(num('buy')+num('shipping')+num('tax')),purchasePrice:num('buy'),inboundShipping:num('shipping'),purchaseTax:num('tax'),partsCost:0,estimatedPartsCost:num('parts'),components:d.idMethod==='parts'?selectedParts().map(x=>({id:x.id,name:x.name,cost:x.unitCost})):[],targetPrice:num('target'),estimatedFeePct:num('fee'),estimatedOutboundShipping:num('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,caseOpening:d.caseOpening||'',crystalFit:d.crystalFit||'',sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes}),tasks:intakeTasks(d)};
     }
     function lotRecords(d){
-      if(!Array.isArray(d.entries)||d.entries.length!==Number(d.count)||Array.from(d.entries).some(x=>!String(x?.displayName||x?.model||'').trim()))throw Error('Complete every watch before saving the lot.');
+      if(!Array.isArray(d.entries)||d.entries.length!==Number(d.count))throw Error('Complete every watch before saving the lot.');
+      d.entries.forEach((entry,i)=>{if(!entry)throw Error('Watch '+(i+1)+' of '+d.count+' is missing. Go back and complete it.');ensureNameFields(entry);refreshDisplayName(entry);if(!String(entry.displayName||'').trim()){entry.displayName='Watch';entry.model='Watch';entry.nameOrigin='system';}});
       return d.entries.map((entry,i)=>{
         const a=lotAmounts(d,i);
         return {...intakeRecord({...entry,idMethod:entry.idMethod==='parts'?'manual':entry.idMethod,buy:a.buy,shipping:a.shipping,tax:a.tax,source:d.source,purchaseDate:d.purchaseDate},d.lotId+'_'+i),lotId:d.lotId,lotIndex:i+1,lotCount:Number(d.count)};
@@ -1816,15 +1942,15 @@
         intakeDefaults(d);
         if(flow.lot){
           // Lot fast path: ONE screen per watch. Defaults/deferred for everything else.
-          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','Defaults: Unclassified · movement Unconfirmed · condition Unassessed · target deferred. Triage later from the inventory card.',()=>photoField('found','As-found photo')+'<div id="flowIdNote" class="guide-muted">'+esc(d.aiNote||'Photo triggers AI ID automatically \u2014 confirm or correct below.')+'</div>'+field('Display name (auto-generated, edit to override)','displayName','text',{placeholder:'Watch'})+field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'})+'<div class="guide-actions">'+button('lot-finish','Finish lot now')+'</div>',()=>'',{next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
+          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','Defaults: Unclassified · movement Unconfirmed · condition Unassessed · target deferred. Triage later from the inventory card.',()=>photoField('found','As-found photo')+'<div id="flowIdNote" class="guide-muted">'+esc(d.aiNote||'Photo triggers AI ID automatically \u2014 confirm or correct below.')+'</div>'+field('Display name (auto-generated, edit to override)','displayName','text',{placeholder:'Watch'})+field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'})+'<div class="guide-actions">'+button('identify',d.aiIdentification||d.aiFailedPhotoKey?'Re-run AI ID':'Suggest ID with Gemini')+button('lot-finish','Finish lot now')+'</div>',()=>'',{next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
         }else{
           // Single intake: photo/method + identity merged. Gemini is optional and never blocks.
           add('identity','Identify','Photo and identity','Photo first. A Gemini suggestion is optional, runs in the background, and never blocks you. Unknown is fine — leave anything blank.',()=>photoField('found','As-found photo')+'<div class="guide-actions">'+button('identify',d.aiIdentification?'Re-run AI ID':'Suggest ID with Gemini')+'</div><div id="flowIdNote" class="guide-muted">'+esc(d.aiNote||'Add a photo and AI reads the dial automatically.')+'</div>'+field('Display name (auto-generated, edit to override)','displayName','text',{placeholder:'Watch'})+grid(field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'}),field('Movement','movementType','select',{options:movements}))+'<div class="guide-actions">'+button('decode-next','Decode code')+(d.idMethod==='parts'?button('intake-manual','Not parts — normal intake'):button('intake-parts','Assemble from parts bin'))+'</div><div id="dialDecodeChoices" class="guide-actions"></div><details class="guide-details" '+(d.modelRef||d.caliber||d.year?'open':'')+'><summary>Reference, caliber and year (optional)</summary>'+grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}),field('Brand','brand','text',{placeholder:'Timex'}),field('Family','family','text',{placeholder:'Mercury, Marlin, Viscount…'}),field('Factual model','factualModel','text',{placeholder:'Only if verified'}),field('Calendar','calendar','select',{options:['','none','date','day-date']}),field('Dial text','dialText','text',{placeholder:'Exact dial wording'}))+'</details>',()=>validNum('year',{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave it blank.');
           if(d.idMethod==='parts')add('components','Parts','Which components are you using?','Select available stock. Costs are allocated, not charged again.',()=>componentPicker(),()=>selectedParts().length?'':'Choose at least one in-stock part.');
           // Running + crystal + appearance: one tap-grid screen. No category/parts/target screens.
-          add('triage','Triage','Quick condition — tap what you know','Running + condition route it: ready to sell after QC, or service queue. Suggested target comes from movement + calendar.',(()=>{applyPricingRoute(d);return '<div class="guide-muted">'+esc((d.suggestedTarget!==''?'Suggested target $'+d.suggestedTarget+' · ':'')+(d.routeSuggestion==='ready'?'Route: ready to sell after QC':'Route: service queue')+(d.category&&d.category!=='Unclassified'?' · '+d.category:''))+'</div>';})()+triageGroup('Running','running',['Running','Intermittent','Not running','Unknown'])+triageGroup('Crystal','crystal',['Clear','Polish needed','Replace','Missing','Unassessed'])+triageGroup('Overall appearance','condition',['Excellent','Good','Fair','Poor','Unassessed'])+(['Replace','Missing'].includes(d.crystal)?grid(field('Crystal size (mm, optional)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm, optional)','caseOpening','number',{min:0,step:'0.01'})):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+'</details>',()=>validNum('crystalSize')&&validNum('lug')?'':'Measurements cannot be negative.',{next:flow.receiving?'Continue →':d.idMethod==='parts'?'Save watch':'Continue →'});
+          add('triage','Triage','Quick condition — tap what you know','Running + condition route it: ready to sell after QC, or service queue. Suggested target comes from movement + calendar.',(()=>{applyPricingRoute(d);return '<div id="triageRouteNote" class="guide-muted">'+esc(triageRouteText(d))+'</div>';})()+triageGroup('Running','running',['Running','Intermittent','Not running','Unknown'])+triageGroup('Crystal','crystal',['Clear','Polish needed','Replace','Missing','Unassessed'])+triageGroup('Overall appearance','condition',['Excellent','Good','Fair','Poor','Unassessed'])+(['Replace','Missing'].includes(d.crystal)?grid(field('Crystal size (mm, optional)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm, optional)','caseOpening','number',{min:0,step:'0.01'})):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+'</details>',()=>validNum('crystalSize')&&validNum('lug')?'':'Measurements cannot be negative.',{next:flow.receiving?'Continue →':d.idMethod==='parts'?'Save watch':'Continue →'});
           if(flow.receiving)add('receipt','Receive','When did this watch arrive?','Confirm the actual receipt date. Original purchase details are preserved.',()=>field('Receipt date','receivedDate','date')+panel('Original purchase',summary([['Purchase date',w.purchaseDate||'Unknown'],['Source',w.source||'Unknown'],['Acquisition',money(w.buyCost)]])),()=>d.receivedDate&&d.receivedDate<=localDate()&&(!w.purchaseDate||d.receivedDate>=w.purchaseDate)?'':'Enter a valid receipt date.',{next:'Confirm receipt'});
-          else if(d.idMethod!=='parts')add('purchase','Costs','Purchase — carried from last time','Source and cost are prefilled from your last intake; change only what differs. Leave the price blank if unknown (recorded as $0 — edit later).',()=>{applyPricingRoute(d);return numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),numberField('Allocated tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'})+numberField('Suggested target price ($) — confirm or change','target')+'<div class="guide-muted">'+esc(d.routeSuggestion==='ready'?'Route: ready to sell after QC.':'Route: service queue.')+'</div>';},()=>validNum('buy')&&validNum('shipping')&&validNum('tax')&&validNum('target')?'':'Enter valid nonnegative amounts, or leave the price blank.',{next:'Save watch'});
+          else if(d.idMethod!=='parts')add('purchase','Costs','Purchase','Source carried from last time; amounts start blank so a cost is never carried by mistake. Leave the price blank if unknown (recorded as $0 — edit later).',()=>{applyPricingRoute(d);const last=lastPurchase();const hasLast=last.buy!==undefined&&last.buy!==''&&last.buy!==null;return (hasLast?'<div class="guide-actions">'+button('same-as-last','Same as last ($'+esc(last.buy)+' + $'+esc(last.shipping||0)+' ship + $'+esc(last.tax||0)+' tax)')+'</div>':'')+numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),numberField('Allocated tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'})+numberField('Target price ($)','target')+'<div id="triageRouteNote" class="guide-muted">'+esc((d.suggestedTarget!==''?'Suggested target $'+d.suggestedTarget+(d.targetOrigin==='cleared'?' (you cleared the target — it stays cleared)':d.targetOrigin==='manual'?' (your target above is kept)':'')+' · ':'')+(d.routeSuggestion==='ready'?'Route: ready to sell after QC.':'Route: service queue.'))+'</div>'+(d.suggestedTarget!==''&&String(d.target)!==String(d.suggestedTarget)?'<div class="guide-actions">'+button('use-suggested-target','Use suggested $'+d.suggestedTarget)+'</div>':'');},()=>validNum('buy')&&validNum('shipping')&&validNum('tax')&&validNum('target')?'':'Enter valid nonnegative amounts, or leave the price blank.',{next:'Save watch'});
         }
       }
       if(kind==='restoration'&&w){
@@ -1932,22 +2058,49 @@
       if(kind==='hub'){
         h='<div class="guide-question"><h3>What would you like to do?</h3><p>Pick a workflow. Each one walks you through the decisions and only asks what applies.</p></div><div class="guide-options">'+[['intake','Add a watch','Identify, assess purchase and cost.'],['watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add a lot of watches','One purchase price, individual watch records.'],['add-part','Add a part','Movement, dial, hands, crystal or other stock.'],['add-lot','Add a parts lot','Receive and inventory multiple components.'],['harvest-donor','Harvest a donor','Recover usable parts from a watch or movement.'],['build-parts','Build from parts','Find compatible stock and sourcing leads.'],['restoration','Work on a watch','Resume bench work or record missing parts.'],['timing','Test a watch','Guided mechanical or quartz test.'],['listing','Prepare a listing','Readiness checks, photos and copy.'],['sale','Record a sale','Actual gross, net, profit and payout.'],['expense','Record expense','Amount, purpose and date.']].map(([k,t,desc])=>'<button class="guide-option" data-action="'+k+'"><span class="guide-dot">→</span><span><strong>'+t+'</strong><small>'+desc+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
       }else if(kind==='done'){
-        h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+(d.next?'<button class="guide-option" data-action="next-workflow"><span class="guide-dot">→</span><span><strong>'+esc(d.nextLabel)+'</strong><small>Continue with the same watch, no re-selection.</small></span><span class="guide-arrow">›</span></button>':'')+'<button class="guide-option" data-action="finish-close"><span class="guide-dot">✓</span><span><strong>Done</strong><small>Return to this watch or record list.</small></span><span class="guide-arrow">›</span></button></div>';
+        const opts=Array.isArray(d.options)&&d.options.length?d.options:[...(d.next?[{action:'next-workflow',label:d.nextLabel,detail:'Continue with the same watch, no re-selection.'}]:[]),{action:'finish-close',label:'Done',detail:'Return to this watch or record list.'}];
+        h='<div class="guide-success"><span>✓</span><h3>'+esc(d.message)+'</h3><p>'+esc(d.detail||'Your record has been updated.')+'</p></div><div class="guide-options">'+opts.map(o=>'<button class="guide-option" data-action="'+esc(o.action)+'"><span class="guide-dot">→</span><span><strong>'+esc(o.label)+'</strong><small>'+esc(o.detail||'')+'</small></span><span class="guide-arrow">›</span></button>').join('')+'</div>';
       }else if(step){
-        h='<div class="guide-question"><h3>'+esc(step.prompt)+'</h3><p>'+esc(step.help)+'</p></div><div class="guide-content">'+step.body()+'</div>';
-        if(kind==='intake'&&s===0&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions">'+button('watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add a lot of watches',true)+'</div><div class="guide-actions">'+button('reset-intake','Discard saved draft / start over')+'</div>';
+        h='<div class="guide-question"><h3>'+esc(step.prompt)+'</h3><p>'+esc(step.help)+'</p></div>';
+        if(flow.resumedDraft||flow.lot?.resumedDraft)h+='<div class="guide-callout">Draft resumed — your earlier entries and photos are restored.</div>';
+        h+='<div class="guide-content">'+step.body()+'</div>';
+        if(kind==='intake'&&s===0&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions">'+button('watch-lot',typeof lotDraftLabel==='function'?lotDraftLabel():'Add a lot of watches',true)+'</div>';
+        if(kind==='intake'&&!flow.lot&&!flow.receiving)h+='<div class="guide-actions">'+button('reset-intake','Discard draft / start over')+'</div>';
       }
       $('flowBody').innerHTML=h;$('flowBody').scrollTop=0;if(typeof lotDraftStatus==='function')lotDraftStatus();
     }
     function validateStep(){return questionPlan()[flow?.step]?.validate()||'';}
 
+    // Duplicate gate at save: strong (same photo) blocks unless Cameron
+    // explicitly overrides; likely (code+name/year) warns once per signature.
+    function duplicateGate(d,pool){
+      ensureNameFields(d);refreshDisplayName(d);
+      const matches=duplicateMatches(d,pool||state.watches);
+      if(!matches.length)return true;
+      const sig=matches.map(m=>m.watch.id+':'+m.reasons.join('+')).join('|');
+      if(d.duplicateOverride===sig)return true;
+      const m=matches[0],label=(m.watch.watchNumber?m.watch.watchNumber+' · ':'')+watchDisplayName(m.watch);
+      if(m.strong){
+        if(!confirm('Possible duplicate: '+label+' has the '+m.reasons.join(' and ')+'. Save this as a separate watch anyway?')){flowError('Save blocked: same photo as '+label+'. Remove/replace the photo, or confirm it is a separate watch.');return false;}
+      }else if(!confirm('Possible duplicate: '+label+' ('+m.reasons.join(', ')+'). Save anyway?')){flowError('Save paused: possible duplicate of '+label+'.');return false;}
+      d.duplicateOverride=sig;return true;
+    }
+    function lotAllocationText(lot,entered){
+      const total=(lotCents(lot.buy)+lotCents(lot.shipping)+lotCents(lot.tax))/100;
+      const per=i=>lotAmounts({...lot,count:String(entered)},i).total;
+      return 'Finish lot with '+entered+' watch'+(entered===1?'':'es')+'?\nTotal '+money(total)+' allocated across '+entered+': '+Array.from({length:entered},(_,i)=>money(per(i))).join(', ')+' per watch.';
+    }
     async function finishFlow(){
       if(!cloud.ready||cloud.saving)return;
       const {kind,d}=flow,w=currentWatch();
       let msg='',dest='inventory';
       if(kind==='intake'&&flow.lot){
-        const {lot,lotIndex}=flow;lot.entries[lotIndex]=clone(intakeDefaults(d));if(!lotDraftDisabled())persistLotDraft();
+        const {lot,lotIndex}=flow;
+        ensureNameFields(d);refreshDisplayName(d);
+        if(!duplicateGate(d,[...state.watches,...(lot.entries||[]).filter((e,i)=>e&&i!==lotIndex).map((e,i)=>({...e,id:'lot-entry-'+i}))]))return;
+        lot.entries[lotIndex]=clone(intakeDefaults(d));if(!lotDraftDisabled())persistLotDraft();
         if(lotIndex+1<Number(lot.count)){openLotWatch(lot,lotIndex+1);return;}
+        if(!flow.lotFinishConfirmed&&!confirm(lotAllocationText(lot,Number(lot.count))))return;
         // Last watch: save the lot directly (no review screen). On save failure the
         // lot-review plan remains as the retry screen.
         flow={kind:'watch-lot',step:0,d:lot,lot,lotReview:true,dirty:true,serial:++flowSerial};
@@ -1961,7 +2114,7 @@
         if(cloud.uncertain||cloud.conflict){flowError('Resolve the previous cloud save before retrying.');return;}
         if(Array.isArray(d.entries))d.entries.forEach(entry=>{if(entry){ensureNameFields(entry);refreshDisplayName(entry);}});
         if(state.watches.some(w=>w.lotId===d.lotId)&&!(typeof lotPresent==='function'&&lotPresent(d))){flowError('A partial matching lot exists. Do not submit again; review inventory.');return;}
-        if(!flow.lotReview||!Array.isArray(d.entries)||d.entries.length!==Number(d.count)||Array.from(d.entries).some(x=>!x?.model?.trim())){flowError('Complete each watch first.');return;}
+        if(!flow.lotReview||!Array.isArray(d.entries)||d.entries.length!==Number(d.count)){flowError('Complete each watch first.');return;}
         const records=lotRecords(d);
         if(typeof commitLotDraft==='function'){if(!await commitLotDraft(d,records))return;}
         else{state.watches.unshift(...records);if(!await saveState()){flowError('Cloud save not confirmed. Your wizard is still open. Check the sync status before retrying.');renderAll();return;}}
@@ -1969,7 +2122,9 @@
       }else if(kind==='intake'){
         intakeDefaults(d);ensureNameFields(d);refreshDisplayName(d);
         if(d.idMethod==='parts'&&(!selectedParts().length||selectedParts().length!==(d.partIds||[]).length)){flowError('Selected parts are no longer in stock. Review the components.');return;}
-        state.watches.unshift(intakeRecord(d,'w_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)));
+        if(!duplicateGate(d,state.watches))return;
+        if(!d.pendingWatchId)d.pendingWatchId='w_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);
+        state.watches.unshift(intakeRecord(d,d.pendingWatchId));
         if(d.idMethod==='parts'){for(const item of selectedParts())item.quantity--;state.watches[0].source='Parts bin';}state.watches[0].tasks=intakeTasks(d);msg='Watch added to inventory';
       }else if(kind==='restoration'){
         if(d.partIds?.length){const parts=selectedParts();if(parts.length!==d.partIds.length){flowError('A selected component is no longer available.');return;}for(const item of parts)item.quantity--;w.components=[...(w.components||[]),...parts.map(x=>({id:x.id,name:x.name,cost:x.unitCost}))];d.parts=Number(d.parts||0)+sum(parts,x=>x.unitCost);}
@@ -2004,12 +2159,19 @@
       const next=kind==='intake'?'restoration':kind==='restoration'&&d.ready?'timing':kind==='timing'&&d.decision==='Approve'?'listing':kind==='listing'&&d.confirm?'sale':null;
       const nextLabel=next==='restoration'?'Start bench work':next==='timing'?'Start testing this watch':next==='listing'?'Prepare the listing':next==='sale'?'Record the sale when it sells':'';
       if(kind==='intake'||kind==='watch-lot'){
-        // No review/done screen: toast, then edit afterwards in the existing watch modal.
         if(kind==='intake'&&!flow.receiving&&d.idMethod!=='parts')rememberPurchase(d);
         if(kind==='watch-lot')rememberPurchase({...lastPurchase(),source:d.source||''});
         renderAll();switchTab('inventory');toast(msg);
-        const openId=kind==='intake'?savedId:'';closeFlow(true);if(kind==='intake')clearDraft();
-        if(openId)openWatchDetail(openId);return;
+        if(kind==='intake')clearDraft();
+        const running=d.running==='Running';
+        const options=kind==='watch-lot'
+          ?[{action:'add-another-lot',label:'Add another lot',detail:'Start a new lot.'},{action:'finish-inventory',label:'Done',detail:'Return to inventory.'}]
+          :[{action:'add-another',label:'Add another watch',detail:'Fresh intake; source carried, amounts blank.'},
+            running?{action:'next-workflow',label:'Test on timegrapher',detail:'It is running — go straight to timing.'}:{action:'next-workflow',label:'Start bench work',detail:'Not confirmed running — bench first, no timegrapher prompt.'},
+            {action:'open-saved-watch',label:'Open this watch',detail:'View or edit the record.'},
+            {action:'finish-inventory',label:'Done',detail:'Return to inventory.'}];
+        flow={kind:'done',step:0,d:{message:msg,detail:savedWatch?watchDisplayName(savedWatch):kind==='watch-lot'?d.count+' individual watches saved · '+money((lotCents(d.buy)+lotCents(d.shipping)+lotCents(d.tax))/100)+' allocated':'',next:kind==='intake'?(running?'timing':'restoration'):null,nextLabel:'',options,watchId:savedWatch?.id||''},dirty:false,serial:++flowSerial};
+        renderFlow();return;
       }
       renderAll();switchTab(dest);toast(msg);
       flow={kind:'done',step:0,d:{message:msg,detail:kind==='sale'?'Profit: '+money(state.orders.find(x=>x.id===savedOrderId)?.profit||0):kind==='restoration'&&!d.ready?'The watch remains on the bench.':kind==='watch-lot'?d.count+' individual watches saved · '+money((lotCents(d.buy)+lotCents(d.shipping)+lotCents(d.tax))/100)+' allocated':(savedWatch?watchDisplayName(savedWatch):'')||'The financial record has been saved.',next,nextLabel,watchId:savedWatch?.id||''},dirty:false,serial:++flowSerial};renderFlow();
@@ -2030,9 +2192,10 @@
       $('flowNext').addEventListener('click',()=>guideAdvance());
       $('flowBody').addEventListener('input',e=>{
         if(!flow||cloud.saving)return;const t=e.target;
-        if(t.dataset.key){const key=t.dataset.key;if(key==='code'&&$('dialDecodeChoices'))$('dialDecodeChoices').innerHTML='';if(key==='caliber'&&flow.kind==='intake'){flow.d.movementType='Unconfirmed';flow.d.knownMovement=false;}flow.d[key]=t.type==='checkbox'?t.checked:t.value;
+        if(t.dataset.key){const key=t.dataset.key;if(key==='code'&&$('dialDecodeChoices'))$('dialDecodeChoices').innerHTML='';flow.d[key]=t.type==='checkbox'?t.checked:t.value;
           if(flow.kind==='intake'&&key==='displayName')setManualDisplayName(flow.d,t.value);
-          else if(flow.kind==='intake'&&['brand','family','factualModel','calendar','movementType','code','caliber','modelRef','year','dialText'].includes(key)){noteManualIdentityField(flow.d,key);const nameInput=document.querySelector('#flowBody [data-key="displayName"]');if(nameInput&&document.activeElement!==nameInput)nameInput.value=flow.d.displayName||'';}
+          else if(flow.kind==='intake'&&key==='target')noteManualTarget(flow.d,t.value);
+          else if(flow.kind==='intake'&&['brand','family','factualModel','calendar','movementType','code','caliber','modelRef','year','dialText'].includes(key)){noteManualIdentityField(flow.d,key);if(key==='caliber'){flow.d.movementType=inferCaliber(flow.d.caliber);}applyPricingRoute(flow.d);const nameInput=document.querySelector('#flowBody [data-key="displayName"]');if(nameInput&&document.activeElement!==nameInput)nameInput.value=flow.d.displayName||'';const tri=$('triageRouteNote');if(tri)tri.textContent=triageRouteText(flow.d);}
           flow.dirty=true;persistDraft();refreshLive();}
         if(t.dataset.rate!==undefined){flow.d.rates[Number(t.dataset.rate)]=t.value;flow.dirty=true;}
         if(t.dataset.task!==undefined){flow.d.tasks[Number(t.dataset.task)]=t.value;flow.dirty=true;}
@@ -2051,7 +2214,7 @@
         const task=e.target.closest('[data-task-answer]');
         if(task){flow.d.tasks[Number(task.dataset.taskAnswer)]=task.dataset.value;flow.dirty=true;await guideAdvance();return;}
         const tri=e.target.closest('[data-triage]');
-        if(tri){const prev=flow.d[tri.dataset.triage];flow.d[tri.dataset.triage]=tri.dataset.value;flow.dirty=true;persistDraft();if(tri.dataset.triage==='crystal'&&(['Replace','Missing'].includes(prev)!==['Replace','Missing'].includes(tri.dataset.value)))renderFlow();else document.querySelectorAll('[data-triage="'+tri.dataset.triage+'"]').forEach(b=>b.classList.toggle('chosen',b.dataset.value===tri.dataset.value));return;}
+        if(tri){const prev=flow.d[tri.dataset.triage];flow.d[tri.dataset.triage]=tri.dataset.value;flow.dirty=true;applyPricingRoute(flow.d);persistDraft();if(tri.dataset.triage==='crystal'&&(['Replace','Missing'].includes(prev)!==['Replace','Missing'].includes(tri.dataset.value)))renderFlow();else{document.querySelectorAll('[data-triage="'+tri.dataset.triage+'"]').forEach(b=>b.classList.toggle('chosen',b.dataset.value===tri.dataset.value));const note=$('triageRouteNote');if(note)note.textContent=triageRouteText(flow.d);}return;}
         const ans=e.target.closest('[data-answer]');
         if(ans){
           const k=ans.dataset.answer,v=ans.dataset.value;
@@ -2067,14 +2230,22 @@
         if(flow.kind==='hub'&&['add-part','add-lot','harvest-donor','build-parts'].includes(a)){closeFlow(true);if(a==='build-parts')buildOpportunities();else openPartWizard(a==='add-lot'?'lot':a==='harvest-donor'?'harvest':'single');return;}
         if(a.startsWith('edit-intake-')){const target=a.endsWith('identity')?(flow.lot?'lot-watch':'identity'):(flow.receiving?'receipt':flow.lot?'lot-watch':flow.d.idMethod==='parts'?'components':'purchase');flow.step=Math.max(0,questionPlan().findIndex(x=>x.id===target));persistDraft();renderFlow();return;}
         if(a==='intake-parts'||a==='intake-manual'){flow.d.idMethod=a==='intake-parts'?'parts':'manual';flow.dirty=true;persistDraft();renderFlow();return;}
+        if(a==='same-as-last'){const last=lastPurchase();flow.d.buy=last.buy??'';flow.d.shipping=last.shipping??'';flow.d.tax=last.tax??'';if(last.source)flow.d.source=last.source;flow.dirty=true;persistDraft();renderFlow();return;}
+        if(a==='use-suggested-target'){applyPricingRoute(flow.d);if(flow.d.suggestedTarget!==''){flow.d.target=String(flow.d.suggestedTarget);flow.d.targetOrigin='suggested';flow.dirty=true;persistDraft();renderFlow();}return;}
+        if(a==='add-another'){openFlow('intake');return;}
+        if(a==='add-another-lot'){openFlow('watch-lot',null,true);return;}
+        if(a==='open-saved-watch'){const id=flow.d.watchId;closeFlow(true);switchTab('inventory');if(id)openWatchDetail(id);return;}
+        if(a==='finish-inventory'){closeFlow(true);switchTab('inventory');renderAll();return;}
         if(a==='lot-finish'&&flow.kind==='intake'&&flow.lot){
           // Finish early: save the watches entered so far, allocating the lot total across them.
           const {lot,lotIndex}=flow;intakeDefaults(flow.d);
-          if(lotIndex>0&&!flow.d.model.trim()&&!String(flow.d.code||'').trim()&&!flow.d.photos?.found){lot.entries=(lot.entries||[]).slice(0,lotIndex);lot.count=String(lotIndex);flow={kind:'watch-lot',step:0,d:lot,lot,lotReview:true,dirty:true,serial:++flowSerial};await finishFlow();return;}
+          if(lotIndex>0&&!String(flow.d.displayName||flow.d.model||'').trim()&&!String(flow.d.code||'').trim()&&!flow.d.photos?.found){if(!confirm(lotAllocationText(lot,lotIndex)))return;lot.entries=(lot.entries||[]).slice(0,lotIndex);lot.count=String(lotIndex);flow={kind:'watch-lot',step:0,d:lot,lot,lotReview:true,dirty:true,lotFinishConfirmed:true,serial:++flowSerial};await finishFlow();return;}
           if(flow.d.code&&!flow.d.caliber){const c=decodeCode(flow.d.code);if(c.length===1){ensureNameFields(flow.d);for(const k of ['modelRef','caliber','year'])if(flow.d.fieldOrigins[k]!=='manual'){flow.d[k]=c[0][k];flow.d.fieldOrigins[k]='decode';flow.d.nameSupport[k]=true;}if(flow.d.fieldOrigins.brand!=='manual'&&aiBlank(flow.d.brand)){flow.d.brand='Timex';flow.d.fieldOrigins.brand='decode';flow.d.nameSupport.brand=true;}}}
           ensureNameFields(flow.d);refreshDisplayName(flow.d);
+          if(!duplicateGate(flow.d,[...state.watches,...(lot.entries||[]).filter((e,i)=>e&&i!==lotIndex).map((e,i)=>({...e,id:'lot-entry-'+i}))]))return;
+          if(!confirm(lotAllocationText(lot,lotIndex+1)))return;
           lot.entries=(lot.entries||[]).slice(0,lotIndex);lot.entries[lotIndex]=clone(flow.d);lot.count=String(lotIndex+1);
-          flow={kind:'watch-lot',step:0,d:lot,lot,lotReview:true,dirty:true,serial:++flowSerial};
+          flow={kind:'watch-lot',step:0,d:lot,lot,lotReview:true,dirty:true,lotFinishConfirmed:true,serial:++flowSerial};
           await finishFlow();return;
         }
         if(a==='finish-close'){const id=flow.d.watchId;closeFlow(true);$('invSearch').value='';invFilter='All';document.querySelectorAll('.inv-filter').forEach(b=>b.classList.toggle('bg-amber-600',b.dataset.stage==='All'));renderAll();if(id){switchTab('inventory');openWatchDetail(id);}return;}
@@ -2099,8 +2270,8 @@
 
         if(flowNames[a]){if(a==='watch-lot'&&flow.kind==='intake')persistDraft();openFlow(a);return;}
         if(a==='reset-intake'){if(confirm('Discard this intake draft and start a new watch?')){clearDraft();openFlow('intake');}return;}
-        if(a.startsWith('remove-one-')){const [, ,key,index]=a.split('-');if(confirm('Remove this photo from the watch?')&&removePhotoAt(flow.d.photos,key,Number(index))){flow.dirty=true;persistDraft();renderFlow();}return;}
-        if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.d.photos['extra_'+a.slice(7)]=[];flow.dirty=true;persistDraft();renderFlow();return;}
+        if(a.startsWith('remove-one-')){const [, ,key,index]=a.split('-');const before=flow.d.photos[key];if(confirm('Remove this photo from the watch?')&&removePhotoAt(flow.d.photos,key,Number(index))){flow.dirty=true;if(key==='found'&&flow.d.photos.found!==before){flow.d.aiPhotoKey='';flow.d.aiFailedPhotoKey='';}persistDraft();renderFlow();if(key==='found'&&flow.kind==='intake'&&flow.d.photos.found&&flow.d.photos.found!==before)autoIdentifyPhoto();}return;}
+        if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.d.photos['extra_'+a.slice(7)]=[];if(a.slice(7)==='found'){flow.d.aiPhotoKey='';flow.d.aiFailedPhotoKey='';}flow.dirty=true;persistDraft();renderFlow();return;}
         if(a==='identify'){
           if(!flow.d.photos.found){flowError('Add an as-found photo first \u2014 AI ID runs automatically when you do.');return;}
           autoIdentifyPhoto(true);return;
