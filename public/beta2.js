@@ -348,7 +348,7 @@ function expenseMatch(id){const t=state.bankFeed.transactions.find(x=>x.id===id)
 
 async function loadFlowPhotos(key,files){
  const serial=flow.serial;flow.loadingPhoto=true;$('flowNext').disabled=true;
- try{const images=[];for(const f of files.slice(0,6)){if(!f.type.startsWith('image/'))continue;images.push(await new Promise((res,rej)=>compressImg(f,res,()=>rej(Error('Unable to read image')))));}if(flow?.serial!==serial)return;if(!images.length)throw Error('Choose JPEG or PNG photographs.');flow.d.photos[key]=images[0];flow.d.photos['extra_'+key]=images.slice(1);flow.dirty=true;flow.loadingPhoto=false;persistDraft();renderFlow()}catch(e){if(flow?.serial===serial){flow.loadingPhoto=false;$('flowNext').disabled=false;flowError(e.message)}}
+ try{const images=[];for(const f of files.slice(0,6)){if(!f.type.startsWith('image/'))continue;images.push(await new Promise((res,rej)=>compressImg(f,res,()=>rej(Error('Unable to read image')))));}if(flow?.serial!==serial)return;if(!images.length)throw Error('Choose JPEG or PNG photographs.');flow.d.photos[key]=images[0];flow.d.photos['extra_'+key]=images.slice(1);flow.dirty=true;flow.loadingPhoto=false;persistDraft();renderFlow();if(key==='found'&&flow.kind==='intake'&&typeof autoIdentifyPhoto==='function')autoIdentifyPhoto()}catch(e){if(flow?.serial===serial){flow.loadingPhoto=false;$('flowNext').disabled=false;flowError(e.message)}}
 }
 
 let oauthResumed=false;

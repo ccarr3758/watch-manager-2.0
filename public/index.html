@@ -1087,6 +1087,157 @@
         dec.modelRef+' · '+dec.caliber+' · '+dec.year)).join('');
     }
 
+    // === AI auto-fill start ===
+    // Photograph -> Gemini reads the dial -> fields fill for Cameron to
+    // confirm/correct. Never overwrites entered values; unknown stays blank.
+    const AI_ID_PROMPT='You are identifying a vintage watch (usually Timex) from this dial photo. Read only what is visible; do not invent details. Return ONLY a JSON object with these keys: {"model":"","family":"","dialText":"","calendar":"","movementType":"","dialCode":"","caliber":"","year":"","reference":"","confidence":0,"fieldConfidence":{},"evidence":""}. model: short name e.g. "1974 Timex Viscount" or "". family: one of Mercury, Marlin, Viscount, Electric, Dynabeat, Diver, Telephone Dial, UFO, Sprite, Camper, Ironman, Expedition, Other, or "". dialText: exact text printed on the dial, transcribed. calendar: "none", "date", "day-date", or "" if not visible. movementType: one of "Mechanical \u00b7 pin-lever", "Mechanical \u00b7 jeweled", "Automatic \u00b7 pin-lever", "Automatic \u00b7 jeweled", "Electric", "Dynabeat", "Quartz", or "" if not determinable from the dial (e.g. SELF-WIND/AUTOMATIC wording, ELECTRIC, DYNABEAT, QUARTZ). dialCode: the small numeric code printed at the bottom of the dial, exactly as printed (digits and spaces), or "". caliber: e.g. "M32" only if determinable, else "". year: four-digit year only if determinable from a visible dial code, else "". reference: model reference digits only if visible, else "". confidence: overall 0 to 1. fieldConfidence: object mapping field names above to 0 to 1. evidence: one short sentence citing visible markings. Use empty strings for anything uncertain.';
+    const aiConf=v=>{const n=Number(v);if(!Number.isFinite(n))return null;return Math.max(0,Math.min(1,n>1?n/100:n));};
+    const aiStr=(v,max=120)=>typeof v==='string'||typeof v==='number'?String(v).trim().slice(0,max):'';
+    function parseAiIdentification(txt){
+      const raw=String(txt??'').replace(/```(?:json)?/gi,'');
+      const a=raw.indexOf('{'),b=raw.lastIndexOf('}');
+      if(a<0||b<=a)return null;
+      let j;try{j=JSON.parse(raw.slice(a,b+1));}catch(e){return null;}
+      if(!j||typeof j!=='object'||Array.isArray(j))return null;
+      const cal=aiStr(j.calendar,20).toLowerCase().replace(/[\s_]+/g,'-');
+      const fc={};if(j.fieldConfidence&&typeof j.fieldConfidence==='object')for(const[k,v]of Object.entries(j.fieldConfidence)){const c=aiConf(v);if(c!==null)fc[k]=c;}
+      const year=aiStr(j.year,4);
+      let caliber=aiStr(j.caliber,12).toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if(/^\d+$/.test(caliber))caliber='M'+caliber;
+      return {
+        model:aiStr(j.model),family:aiStr(j.family,40),dialText:aiStr(j.dialText,200),
+        calendar:['none','date','day-date'].includes(cal)?cal:'',
+        movementType:aiStr(j.movementType,40),
+        dialCode:aiStr(j.dialCode,30).replace(/[^0-9 ]/g,'').replace(/\s+/g,' ').trim(),
+        caliber:/^M\d{1,3}$/.test(caliber)?caliber:'',
+        year:/^(18|19|20)\d{2}$/.test(year)&&Number(year)<=new Date().getFullYear()+1?year:'',
+        reference:aiStr(j.reference,20).replace(/[^0-9A-Za-z-]/g,''),
+        confidence:aiConf(j.confidence),fieldConfidence:fc,evidence:aiStr(j.evidence,300)
+      };
+    }
+    function movementClass(d){
+      const t=String(d.movementType||'').toLowerCase(),hint=(String(d.family||'')+' '+String(d.dialText||'')+' '+String(d.model||'')).toLowerCase();
+      if(t.includes('dynabeat')||hint.includes('dynabeat'))return 'dynabeat';
+      if(t.includes('quartz')||/\bquartz\b/.test(hint))return 'quartz';
+      if(t.includes('electric')||/\belectric\b/.test(hint))return 'electric';
+      if(t.includes('automatic')||/\b(automatic|self[- ]?wind)\b/.test(hint))return 'automatic';
+      if(t.includes('mechanical'))return 'mechanical';
+      if(/^M\d+$/.test(String(d.caliber||'').trim().toUpperCase()))return 'mechanical';
+      return '';
+    }
+    // Cameron's base prices; calendar must be known for mech/auto.
+    function suggestedBasePrice(d){
+      const cls=movementClass(d),cal=d.calendar||'';
+      if(cls==='quartz')return 45;
+      if(cls==='electric')return 65;
+      if(cls==='dynabeat')return 85;
+      if(cls==='mechanical')return cal==='none'?65:cal==='date'?75:cal==='day-date'?85:null;
+      if(cls==='automatic')return cal==='none'?75:cal==='date'?85:cal==='day-date'?95:null;
+      return null;
+    }
+    function categorizeWatch(d){
+      if(!d.category||d.category==='Unclassified'){
+        const hint=(String(d.family||'')+' '+String(d.model||'')+' '+String(d.dialText||'')).toLowerCase();
+        if(/diver|telephone/.test(hint))d.category='Home run (diver / telephone dial)';
+        else if(d.family||d.model&&!/^unidentified/i.test(d.model))d.category='Standard vintage';
+      }
+      return d.category;
+    }
+    function routeSuggestion(d){
+      const ready=d.running==='Running'&&['Excellent','Good'].includes(d.condition)&&!['Replace','Missing'].includes(d.crystal)&&d.dialCondition!=='Wear / damage'&&d.caseCondition!=='Damage';
+      if(ready)return 'ready';
+      return 'queue';
+    }
+    // Categorize + value + route. Only fills an empty target.
+    function applyPricingRoute(d){
+      categorizeWatch(d);
+      const base=suggestedBasePrice(d);
+      if(base!==null&&(d.target===''||d.target==null||Number(d.target)===0))d.target=String(base);
+      d.suggestedTarget=base===null?'':base;
+      d.routeSuggestion=routeSuggestion(d);
+      return d;
+    }
+    const aiBlank=v=>v===''||v==null||/^unidentified watch/i.test(String(v).trim());
+    function applyAiIdentification(d,j){
+      if(!d||!j)return d;
+      const conf=k=>{const c=j.fieldConfidence?.[k];return c!==undefined?c:j.confidence;};
+      const ok=k=>{const c=conf(k);return c===null||c===undefined||c>=0.45;};
+      const fill=(key,val,confKey)=>{if(val&&aiBlank(d[key])&&ok(confKey||key))d[key]=val;};
+      fill('model',j.model);fill('family',j.family);fill('dialText',j.dialText);
+      fill('calendar',j.calendar);fill('code',j.dialCode,'dialCode');
+      fill('modelRef',j.reference,'reference');fill('caliber',j.caliber);fill('year',j.year);
+      const movementOptions=['Mechanical \u00b7 pin-lever','Mechanical \u00b7 jeweled','Automatic \u00b7 pin-lever','Automatic \u00b7 jeweled','Electric','Dynabeat','Quartz'];
+      if(j.movementType&&movementOptions.includes(j.movementType)&&(!d.movementType||d.movementType==='Unconfirmed')&&ok('movementType'))d.movementType=j.movementType;
+      // Auto-decode the dial code: a lone split, or the split the AI caliber/year corroborates.
+      if(d.code&&typeof decodeCode==='function'){
+        const cands=decodeCode(d.code);
+        const dec=cands.length===1?cands[0]:cands.find(c=>(!j.caliber||c.caliber===j.caliber)&&(!j.year||String(c.year)===String(j.year))&&(j.caliber||j.year));
+        if(dec){if(aiBlank(d.modelRef))d.modelRef=dec.modelRef;if(aiBlank(d.caliber))d.caliber=dec.caliber;if(aiBlank(d.year))d.year=String(dec.year);}
+      }
+      if((!d.movementType||d.movementType==='Unconfirmed')&&typeof inferCaliber==='function')d.movementType=inferCaliber(d.caliber);
+      d.aiIdentification={confidence:j.confidence,evidence:j.evidence,family:j.family||'',calendar:j.calendar||'',at:new Date().toISOString()};
+      applyPricingRoute(d);
+      d.aiNote=aiNoteText(d,j);
+      return d;
+    }
+    function aiNoteText(d,j){
+      const pct=j&&j.confidence!==null&&j.confidence!==undefined?' ('+Math.round(j.confidence*100)+'% confidence)':'';
+      const bits=[d.model&&!/^unidentified/i.test(d.model)?d.model:'',d.family,d.caliber,d.year,d.calendar?d.calendar+' calendar':'',d.code?'code '+d.code:''].filter(Boolean);
+      const base=d.suggestedTarget!==''&&d.suggestedTarget!=null?' Suggested target $'+d.suggestedTarget+'.':'';
+      const route=d.routeSuggestion==='ready'?' Route: ready to sell after QC.':' Route: service queue.';
+      return 'AI suggestion'+pct+': '+(bits.length?bits.join(' \u00b7 '):'could not identify from photo')+'. Confirm or correct the fields.'+base+route+(j&&j.evidence?' '+j.evidence:'');
+    }
+    // === AI auto-fill end ===
+    function aiPhotoKey(dataUrl){const s=String(dataUrl||'');let h=5381;const step=Math.max(1,Math.floor(s.length/512));for(let i=0;i<s.length;i+=step)h=((h<<5)+h+s.charCodeAt(i))>>>0;return s.length+':'+h.toString(36);}
+    // Auto-run on as-found photo; non-blocking, deduped per photo, silent on failure.
+    function autoIdentifyPhoto(force=false){
+      if(!flow||flow.kind!=='intake'||!flow.d.photos?.found)return;
+      const key=aiPhotoKey(flow.d.photos.found);
+      if(flow.aiRunning)return;
+      if(!force&&flow.d.aiPhotoKey===key)return;
+      flow.aiRunning=true;flow.d.aiPhotoKey=key;
+      const serial=flow.serial,lot=flow.lot||null,lotIndex=flow.lotIndex,photo=flow.d.photos.found;
+      flow.d.aiNote='AI is reading the dial\u2026 keep going, fields will fill in.';
+      const noteEl=document.getElementById('flowIdNote');if(noteEl)noteEl.textContent=flow.d.aiNote;
+      (async()=>{
+        try{
+          const txt=await callGemini(AI_ID_PROMPT,photo);
+          const j=parseAiIdentification(txt);
+          if(!j)throw Error('unparseable');
+          // Resolve where the result lands: same flow, a lot entry already
+          // advanced past, or a lot watch already saved.
+          let target=null,savedWatch=null;
+          if(flow&&flow.serial===serial&&flow.kind==='intake')target=flow.d;
+          else if(lot&&Array.isArray(lot.entries)&&lot.entries[lotIndex])target=lot.entries[lotIndex];
+          else if(lot)savedWatch=state.watches.find(w=>w.id===lot.lotId+'_'+lotIndex);
+          if(savedWatch){
+            const d={...savedWatch,target:savedWatch.targetPrice||'',crystal:savedWatch.crystalCondition};
+            applyAiIdentification(d,j);
+            for(const k of ['model','family','dialText','calendar','code','modelRef','caliber','year','movementType','category','routeSuggestion','aiIdentification'])if(aiBlank(savedWatch[k])||savedWatch[k]==='Unconfirmed'||savedWatch[k]==='Unclassified')savedWatch[k]=d[k];
+            if(!savedWatch.targetPrice&&d.target)savedWatch.targetPrice=Number(d.target);
+            await saveState();renderAll();toast('AI ID filled in for '+(savedWatch.model||'lot watch'));return;
+          }
+          if(!target)return;
+          applyAiIdentification(target,j);
+          if(flow&&flow.serial===serial&&flow.kind==='intake'){
+            flow.dirty=true;persistDraft();
+            const stepId=questionPlan()[flow.step]?.id;
+            if(stepId==='identity'||stepId==='lot-watch'){renderFlow();}
+            else toast(target.aiNote);
+          }else if(lot&&flow&&(flow.lot===lot||flow.d===lot)){
+            if(!lotDraftDisabled())persistLotDraft();
+            toast('AI ID filled in for watch '+(lotIndex+1));
+          }
+        }catch(e){
+          if(flow&&flow.serial===serial&&flow.kind==='intake'){
+            flow.d.aiNote='AI could not read this photo \u2014 enter what you know, unknown is fine.';
+            const el=document.getElementById('flowIdNote');if(el)el.textContent=flow.d.aiNote;
+            persistDraft();
+          }
+        }finally{if(flow&&flow.serial===serial)flow.aiRunning=false;}
+      })();
+    }
+
     function renderAll() {
       normalizeState();
       const desktopToday=document.getElementById('desktopToday');
@@ -1302,7 +1453,7 @@
     const inferredType = w => w.movementType && w.movementType!=='Unconfirmed'?w.movementType:inferCaliber(w.caliber);
     function flowError(message){$('flowError').textContent=message;$('flowError').hidden=!message;}
     function persistDraft(){if(typeof isLotFlow==='function'&&isLotFlow()&&!lotDraftDisabled())persistLotDraft();else if(flow?.kind==='intake'&&!flow.lot&&!flow.receiving)writeDraft({d:clone(flow.d),step:flow.step,guide:2});}
-    function freshIntake(){return {idMethod:'manual',model:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',tax:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}};}
+    function freshIntake(){return {idMethod:'manual',model:'',family:'',dialText:'',calendar:'',code:'',modelRef:'',caliber:'',year:'',movementType:'Unconfirmed',category:'Unclassified',routeSuggestion:'',suggestedTarget:'',aiNote:'',aiPhotoKey:'',aiIdentification:null,condition:'Unassessed',running:'Unknown',crystal:'Unassessed',caseCondition:'Unassessed',dialCondition:'Unassessed',buy:'',shipping:'0',tax:'0',parts:'0',target:'',fee:'15',shipOut:'0',source:'',purchaseDate:localDate(),platform:'Facebook Marketplace',lug:'',crystalSize:'',notes:'',photos:{found:'',movement:'',finished:''}};}
     // P1 streamlining: purchase source/cost carry forward from the last intake.
     const lastPurchase=()=>{try{return JSON.parse(localStorage.getItem('se_last_purchase')||'{}')}catch(e){return{}}};
     function rememberPurchase(d){try{localStorage.setItem('se_last_purchase',JSON.stringify({source:d.source||'',buy:d.buy??'',shipping:d.shipping??'0',tax:d.tax??'0'}))}catch(e){}}
@@ -1310,14 +1461,14 @@
     function intakeDefaults(d){d.category=d.category||'Unclassified';d.movementType=d.movementType||'Unconfirmed';d.condition=d.condition||'Unassessed';d.running=d.running||'Unknown';d.crystal=d.crystal||'Unassessed';if(d.parts===''||d.parts==null)d.parts='0';if(d.target==null)d.target='';return d;}
     const triageGroup=(label,key,options)=>'<p class="guide-muted" style="margin:14px 0 6px"><strong>'+esc(label)+'</strong></p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px">'+options.map(v=>'<button type="button" class="guide-option '+(String(flow.d[key])===String(v)?'chosen':'')+'" style="min-height:46px;padding:10px;justify-content:center;text-align:center" data-triage="'+key+'" data-value="'+esc(v)+'"><strong>'+esc(v)+'</strong></button>').join('')+'</div>';
     function receiveDraft(w){
-      return {...freshIntake(),watchId:w.id,idMethod:'manual',model:w.model||'',code:w.code||'',modelRef:w.modelRef||'',caliber:w.caliber||'',year:w.year||'',movementType:inferredType(w),category:w.category||'Unclassified',condition:w.condition||'Unassessed',running:w.running||'Unknown',crystal:w.crystalCondition||'Unassessed',caseCondition:w.caseCondition||'Unassessed',dialCondition:w.dialCondition||'Unassessed',buy:String(w.purchasePrice??w.buyCost??0),shipping:String(w.inboundShipping??0),tax:String(w.purchaseTax??0),parts:String(w.estimatedPartsCost??0),target:w.targetPrice||'',fee:String(w.estimatedFeePct??15),shipOut:String(w.estimatedOutboundShipping??0),source:w.source||'',purchaseDate:w.purchaseDate||'',platform:w.platform||'Facebook Marketplace',lug:w.lugWidth||'',crystalSize:w.crystalSize||'',caseOpening:w.caseOpening||'',crystalFit:w.crystalFit||'',notes:w.notes||'',photos:clone(w.photos||{found:'',movement:'',finished:''}),receivedDate:localDate()};
+      return {...freshIntake(),watchId:w.id,idMethod:'manual',model:w.model||'',family:w.family||'',dialText:w.dialText||'',calendar:w.calendar||'',code:w.code||'',modelRef:w.modelRef||'',caliber:w.caliber||'',year:w.year||'',movementType:inferredType(w),category:w.category||'Unclassified',routeSuggestion:w.routeSuggestion||'',aiIdentification:w.aiIdentification||null,condition:w.condition||'Unassessed',running:w.running||'Unknown',crystal:w.crystalCondition||'Unassessed',caseCondition:w.caseCondition||'Unassessed',dialCondition:w.dialCondition||'Unassessed',buy:String(w.purchasePrice??w.buyCost??0),shipping:String(w.inboundShipping??0),tax:String(w.purchaseTax??0),parts:String(w.estimatedPartsCost??0),target:w.targetPrice||'',fee:String(w.estimatedFeePct??15),shipOut:String(w.estimatedOutboundShipping??0),source:w.source||'',purchaseDate:w.purchaseDate||'',platform:w.platform||'Facebook Marketplace',lug:w.lugWidth||'',crystalSize:w.crystalSize||'',caseOpening:w.caseOpening||'',crystalFit:w.crystalFit||'',notes:w.notes||'',photos:clone(w.photos||{found:'',movement:'',finished:''}),receivedDate:localDate()};
     }
     function applyReceipt(w,d){
       if(!w||w.stage!=='Sourced'||w.receivedDate||w.disassembled)throw Error('This watch is no longer awaiting receipt.');
       if(!d.receivedDate||d.receivedDate>localDate()||(w.purchaseDate&&d.receivedDate<w.purchaseDate))throw Error('Enter an actual receipt date between purchase and today.');
       if(!d.model.trim())throw Error('Enter a watch name.');
       const updated=intakeRecord(d,w.id);
-      for(const k of ['model','code','modelRef','caliber','year','movementType','category','condition','running','crystalCondition','caseCondition','dialCondition','estimatedPartsCost','targetPrice','estimatedFeePct','estimatedOutboundShipping','platform','lugWidth','crystalSize','caseOpening','crystalFit','sizing','photos','notes'])w[k]=updated[k];
+      for(const k of ['model','family','dialText','calendar','code','modelRef','caliber','year','movementType','category','routeSuggestion','aiIdentification','condition','running','crystalCondition','caseCondition','dialCondition','estimatedPartsCost','targetPrice','estimatedFeePct','estimatedOutboundShipping','platform','lugWidth','crystalSize','caseOpening','crystalFit','sizing','photos','notes'])w[k]=updated[k];
       w.tasks=intakeTasks(d).map((v,i)=>w.checklist?.[i]?'Done':v);
       w.receivedDate=d.receivedDate;w.stage='Bench';
     }
@@ -1475,7 +1626,10 @@
     }
     function intakeRecord(d,id){
       const num=k=>Number(d[k]||0);
-      return {...({id,model:d.model.trim(),code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:d.idMethod==='parts'?'Bench':'Sourced',buyCost:d.idMethod==='parts'?selectedPartsCost():roundMoney(num('buy')+num('shipping')+num('tax')),purchasePrice:num('buy'),inboundShipping:num('shipping'),purchaseTax:num('tax'),partsCost:0,estimatedPartsCost:num('parts'),components:d.idMethod==='parts'?selectedParts().map(x=>({id:x.id,name:x.name,cost:x.unitCost})):[],targetPrice:num('target'),estimatedFeePct:num('fee'),estimatedOutboundShipping:num('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,caseOpening:d.caseOpening||'',crystalFit:d.crystalFit||'',sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes}),tasks:intakeTasks(d)};
+      applyPricingRoute(d);
+      const route=d.routeSuggestion,assessed=d.running!=='Unknown'||d.condition!=='Unassessed';
+      const routedStage=d.idMethod==='parts'?'Bench':route==='ready'?'Testing':assessed?'Bench':'Sourced';
+      return {...({id,model:d.model.trim(),family:d.family||'',dialText:d.dialText||'',calendar:d.calendar||'',code:d.code.trim(),modelRef:d.modelRef.trim(),caliber:d.caliber.trim(),year:d.year?Number(d.year):'',movementType:d.movementType,category:d.category,routeSuggestion:route,aiIdentification:d.aiIdentification||null,condition:d.condition,running:d.running,crystalCondition:d.crystal,caseCondition:d.caseCondition,dialCondition:d.dialCondition,source:d.source,purchaseDate:d.purchaseDate,stage:routedStage,buyCost:d.idMethod==='parts'?selectedPartsCost():roundMoney(num('buy')+num('shipping')+num('tax')),purchasePrice:num('buy'),inboundShipping:num('shipping'),purchaseTax:num('tax'),partsCost:0,estimatedPartsCost:num('parts'),components:d.idMethod==='parts'?selectedParts().map(x=>({id:x.id,name:x.name,cost:x.unitCost})):[],targetPrice:num('target'),estimatedFeePct:num('fee'),estimatedOutboundShipping:num('shipOut'),platform:d.platform,lugWidth:d.lug,crystalSize:d.crystalSize,caseOpening:d.caseOpening||'',crystalFit:d.crystalFit||'',sizing:[d.lug&&d.lug+'mm lug',d.crystalSize&&d.crystalSize+'mm crystal'].filter(Boolean).join(' / '),timingApproved:false,avgRate:null,checklist:Array(8).fill(false),photos:{...d.photos},notes:d.notes}),tasks:intakeTasks(d)};
     }
     function lotRecords(d){
       if(!Array.isArray(d.entries)||d.entries.length!==Number(d.count)||Array.from(d.entries).some(x=>!x?.model?.trim()))throw Error('Complete every watch before saving the lot.');
@@ -1522,15 +1676,15 @@
         intakeDefaults(d);
         if(flow.lot){
           // Lot fast path: ONE screen per watch. Defaults/deferred for everything else.
-          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','Defaults: Unclassified · movement Unconfirmed · condition Unassessed · target deferred. Triage later from the inventory card.',()=>photoField('found','As-found photo')+field('Watch name / model (optional)','model','text',{placeholder:'Leave blank if unknown'})+field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'})+'<div class="guide-actions">'+button('lot-finish','Finish lot now')+'</div>',()=>'',{next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
+          add('lot-watch','Watch '+(flow.lotIndex+1)+' of '+flow.lot.count,'Photo, name if you know it — next.','Defaults: Unclassified · movement Unconfirmed · condition Unassessed · target deferred. Triage later from the inventory card.',()=>photoField('found','As-found photo')+'<div id="flowIdNote" class="guide-muted">'+esc(d.aiNote||'Photo triggers AI ID automatically \u2014 confirm or correct below.')+'</div>'+field('Watch name / model (optional)','model','text',{placeholder:'Leave blank if unknown'})+field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'})+'<div class="guide-actions">'+button('lot-finish','Finish lot now')+'</div>',()=>'',{next:flow.lotIndex+1===Number(flow.lot.count)?'Save lot':'Save & next →'});
         }else{
           // Single intake: photo/method + identity merged. Gemini is optional and never blocks.
-          add('identity','Identify','Photo and identity','Photo first. A Gemini suggestion is optional, runs in the background, and never blocks you. Unknown is fine — leave anything blank.',()=>photoField('found','As-found photo')+'<div class="guide-actions">'+button('identify','Suggest ID with Gemini')+'</div><div id="flowIdNote" class="guide-muted"></div>'+field('Watch name / model (optional)','model','text',{placeholder:'1974 Timex Viscount — or leave blank'})+grid(field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'}),field('Movement','movementType','select',{options:movements}))+'<div class="guide-actions">'+button('decode-next','Decode code')+(d.idMethod==='parts'?button('intake-manual','Not parts — normal intake'):button('intake-parts','Assemble from parts bin'))+'</div><div id="dialDecodeChoices" class="guide-actions"></div><details class="guide-details" '+(d.modelRef||d.caliber||d.year?'open':'')+'><summary>Reference, caliber and year (optional)</summary>'+grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}))+'</details>',()=>validNum('year',{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave it blank.');
+          add('identity','Identify','Photo and identity','Photo first. A Gemini suggestion is optional, runs in the background, and never blocks you. Unknown is fine — leave anything blank.',()=>photoField('found','As-found photo')+'<div class="guide-actions">'+button('identify',d.aiIdentification?'Re-run AI ID':'Suggest ID with Gemini')+'</div><div id="flowIdNote" class="guide-muted">'+esc(d.aiNote||'Add a photo and AI reads the dial automatically.')+'</div>'+field('Watch name / model (optional)','model','text',{placeholder:'1974 Timex Viscount — or leave blank'})+grid(field('Dial / case code (optional)','code','text',{placeholder:'4114 3269'}),field('Movement','movementType','select',{options:movements}))+'<div class="guide-actions">'+button('decode-next','Decode code')+(d.idMethod==='parts'?button('intake-manual','Not parts — normal intake'):button('intake-parts','Assemble from parts bin'))+'</div><div id="dialDecodeChoices" class="guide-actions"></div><details class="guide-details" '+(d.modelRef||d.caliber||d.year?'open':'')+'><summary>Reference, caliber and year (optional)</summary>'+grid(field('Model reference','modelRef'),field('Caliber / movement code','caliber','text',{placeholder:'M24, M25, M31…'}),field('Year','year','number',{min:1800,max:new Date().getFullYear()+1,step:1}),field('Family','family','text',{placeholder:'Mercury, Marlin, Viscount…'}),field('Calendar','calendar','select',{options:['','none','date','day-date']}),field('Dial text','dialText','text',{placeholder:'Exact dial wording'}))+'</details>',()=>validNum('year',{min:1800,max:new Date().getFullYear()+1})?'':'Enter a valid year or leave it blank.');
           if(d.idMethod==='parts')add('components','Parts','Which components are you using?','Select available stock. Costs are allocated, not charged again.',()=>componentPicker(),()=>selectedParts().length?'':'Choose at least one in-stock part.');
           // Running + crystal + appearance: one tap-grid screen. No category/parts/target screens.
-          add('triage','Triage','Quick condition — tap what you know','Defaults stay Unknown / Unassessed. Category, parts estimate and target price are set later from the watch card.',()=>triageGroup('Running','running',['Running','Intermittent','Not running','Unknown'])+triageGroup('Crystal','crystal',['Clear','Polish needed','Replace','Missing','Unassessed'])+triageGroup('Overall appearance','condition',['Excellent','Good','Fair','Poor','Unassessed'])+(['Replace','Missing'].includes(d.crystal)?grid(field('Crystal size (mm, optional)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm, optional)','caseOpening','number',{min:0,step:'0.01'})):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+'</details>',()=>validNum('crystalSize')&&validNum('lug')?'':'Measurements cannot be negative.',{next:flow.receiving?'Continue →':d.idMethod==='parts'?'Save watch':'Continue →'});
+          add('triage','Triage','Quick condition — tap what you know','Running + condition route it: ready to sell after QC, or service queue. Suggested target comes from movement + calendar.',(()=>{applyPricingRoute(d);return '<div class="guide-muted">'+esc((d.suggestedTarget!==''?'Suggested target $'+d.suggestedTarget+' · ':'')+(d.routeSuggestion==='ready'?'Route: ready to sell after QC':'Route: service queue')+(d.category&&d.category!=='Unclassified'?' · '+d.category:''))+'</div>';})()+triageGroup('Running','running',['Running','Intermittent','Not running','Unknown'])+triageGroup('Crystal','crystal',['Clear','Polish needed','Replace','Missing','Unassessed'])+triageGroup('Overall appearance','condition',['Excellent','Good','Fair','Poor','Unassessed'])+(['Replace','Missing'].includes(d.crystal)?grid(field('Crystal size (mm, optional)','crystalSize','number',{min:0,step:'0.1'}),field('Case seat opening (mm, optional)','caseOpening','number',{min:0,step:'0.01'})):'')+'<details class="guide-details"><summary>More optional detail</summary>'+grid(field('Case condition','caseCondition','select',{options:['Unassessed','Clean','Light wear','Heavy wear','Damage']}),field('Dial condition','dialCondition','select',{options:['Unassessed','Clean','Patina','Wear / damage','Missing parts']}),field('Lug width (mm)','lug','number',{min:0,step:'0.1'}),field('Notes','notes','textarea',{wide:true}))+photoField('movement','Movement photo')+'</details>',()=>validNum('crystalSize')&&validNum('lug')?'':'Measurements cannot be negative.',{next:flow.receiving?'Continue →':d.idMethod==='parts'?'Save watch':'Continue →'});
           if(flow.receiving)add('receipt','Receive','When did this watch arrive?','Confirm the actual receipt date. Original purchase details are preserved.',()=>field('Receipt date','receivedDate','date')+panel('Original purchase',summary([['Purchase date',w.purchaseDate||'Unknown'],['Source',w.source||'Unknown'],['Acquisition',money(w.buyCost)]])),()=>d.receivedDate&&d.receivedDate<=localDate()&&(!w.purchaseDate||d.receivedDate>=w.purchaseDate)?'':'Enter a valid receipt date.',{next:'Confirm receipt'});
-          else if(d.idMethod!=='parts')add('purchase','Costs','Purchase — carried from last time','Source and cost are prefilled from your last intake; change only what differs. Leave the price blank if unknown (recorded as $0 — edit later).',()=>numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),numberField('Allocated tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'}),()=>validNum('buy')&&validNum('shipping')&&validNum('tax')?'':'Enter valid nonnegative amounts, or leave the price blank.',{next:'Save watch'});
+          else if(d.idMethod!=='parts')add('purchase','Costs','Purchase — carried from last time','Source and cost are prefilled from your last intake; change only what differs. Leave the price blank if unknown (recorded as $0 — edit later).',()=>{applyPricingRoute(d);return numberField('Purchase price ($)','buy')+grid(numberField('Inbound shipping allocated ($)','shipping'),numberField('Allocated tax ($)','tax'),field('Purchase date','purchaseDate','date'))+field('Purchase source (optional)','source','text',{placeholder:'Whatnot, eBay lot, local…'})+numberField('Suggested target price ($) — confirm or change','target')+'<div class="guide-muted">'+esc(d.routeSuggestion==='ready'?'Route: ready to sell after QC.':'Route: service queue.')+'</div>';},()=>validNum('buy')&&validNum('shipping')&&validNum('tax')&&validNum('target')?'':'Enter valid nonnegative amounts, or leave the price blank.',{next:'Save watch'});
         }
       }
       if(kind==='restoration'&&w){
@@ -1605,6 +1759,7 @@
         if(flow.d.code&&!flow.d.caliber){const c=decodeCode(flow.d.code);if(c.length===1){for(const k of ['modelRef','caliber','year'])if(!flow.d[k])flow.d[k]=c[0][k];if(!flow.d.model.trim())flow.d.model=c[0].year+' Timex ('+c[0].caliber+')';}}
         if(!flow.d.model.trim())flow.d.model=flow.lot?'Unidentified watch '+(flow.lotIndex+1):'Unidentified watch';
         if(flow.d.movementType==='Unconfirmed'){flow.d.movementType=inferCaliber(flow.d.caliber);flow.d.knownMovement=flow.d.movementType!=='Unconfirmed';}
+        applyPricingRoute(flow.d);
       }
       if(step.id==='components'){flow.d.buy=String(selectedPartsCost());flow.d.shipping='0';}
       if(step.id==='net'){flow.d.fees=0;flow.d.shipping=0;flow.d.other=n('gross')-n('netKnown');}
@@ -1803,9 +1958,8 @@
         if(a.startsWith('remove-one-')){const [, ,key,index]=a.split('-');if(confirm('Remove this photo from the watch?')&&removePhotoAt(flow.d.photos,key,Number(index))){flow.dirty=true;persistDraft();renderFlow();}return;}
         if(a.startsWith('remove-')){flow.d.photos[a.slice(7)]='';flow.d.photos['extra_'+a.slice(7)]=[];flow.dirty=true;persistDraft();renderFlow();return;}
         if(a==='identify'){
-          if(!flow.d.photos.found){flowError('Add an as-found photo and configure Gemini in Accounts first.');return;}
-          const serial=flow.serial;if($('flowIdNote'))$('flowIdNote').textContent='Requesting an unverified suggestion… keep going, it will fill in when it returns.';
-          try{const txt=await callGemini('Suggest a vintage watch identification only if visible. Return JSON with model, caliber, year; use empty strings when uncertain. Do not invent details.',flow.d.photos.found);const j=JSON.parse(txt.match(/\{[\s\S]*\}/)[0]);if(flow?.serial!==serial||flow.kind!=='intake')return;for(const k of ['model','caliber','year'])if((!flow.d[k]||flow.d[k]==='Unidentified watch')&&j[k])flow.d[k]=String(j[k]);if(flow.d.movementType==='Unconfirmed')flow.d.movementType=inferCaliber(flow.d.caliber);flow.dirty=true;persistDraft();const note='Unverified AI suggestion: '+String(j.model||'unknown')+' · '+String(j.caliber||'unknown')+' · '+String(j.year||'unknown')+'. Check visible markings.';if(questionPlan()[flow.step]?.id==='identity'){renderFlow();if($('flowIdNote'))$('flowIdNote').textContent=note;}else toast(note);}catch(e){if(flow?.serial===serial&&questionPlan()[flow.step]?.id==='identity')flowError('Gemini request failed. Verify the key or enter details manually.');}
+          if(!flow.d.photos.found){flowError('Add an as-found photo first \u2014 AI ID runs automatically when you do.');return;}
+          autoIdentifyPhoto(true);return;
         }
         if(a==='trace-qc'){const id=currentWatch()?.id;closeFlow(true);if(id&&window.SecondEraTraceUI)SecondEraTraceUI.open(id);return;}
         if(a==='generate'){await generateListing();return;}
