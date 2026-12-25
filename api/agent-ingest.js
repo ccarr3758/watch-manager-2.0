@@ -33,7 +33,11 @@
  *     "listingMatches": [
  *       {"listingId":"1197268942636404","title":"1972 Vintage Timex Marlin...",
  *        "price":110,"url":"https://www.facebook.com/marketplace/item/1197268942636404",
- *        "watchHint":"1972 Marlin day-date champagne blue hands"}] }
+ *        "watchHint":"1972 Marlin day-date champagne blue hands",
+        "imageUrl":"https://scontent-xxx.fbcdn.net/..."}] }
+ * imageUrl is optional (facebook-cli withholds signed URLs; a browser Seller
+ * read may supply one). Only https Facebook CDN hosts are stored; without
+ * it the match card simply shows a placeholder.
  * Either sellerMetrics or listingMatches (or both) may be sent.
  * Response: {ok:true, revision, fetchedAt, listingMatches}
  */
@@ -121,7 +125,16 @@ function validateListingMatches(input) {
     else if (l.watchHint && typeof l.watchHint === 'object' && !Array.isArray(l.watchHint)) {
       watchHint = ['year','brand','family','model','caliber','keywords'].map(k => textField(l.watchHint[k], 80)).filter(Boolean).join(' ').slice(0, 300);
     } else if (l.watchHint !== undefined && l.watchHint !== null) throw fail(400, 'Invalid watchHint.');
-    return { listingId, title, price, url, platform: textField(l.platform, 64) || 'Facebook Marketplace', watchHint };
+    // Optional listing thumbnail for visual matching. Signed CDN URLs are
+    // long, so cap generously; anything not https on a Facebook CDN host
+    // is rejected rather than stored (no arbitrary hotlinking into the app).
+    let imageUrl = textField(l.imageUrl ?? l.image_url, 2000);
+    if (imageUrl) {
+      let host = '';
+      try { const u = new URL(imageUrl); if (u.protocol === 'https:') host = u.hostname.toLowerCase(); } catch {}
+      if (!/(^|\.)(fbcdn\.net|facebook\.com|fbsbx\.com)$/.test(host)) throw fail(400, 'listingMatches imageUrl must be an https Facebook CDN URL.');
+    }
+    return { listingId, title, price, url, platform: textField(l.platform, 64) || 'Facebook Marketplace', watchHint, imageUrl };
   });
 }
 

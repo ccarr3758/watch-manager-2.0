@@ -140,7 +140,7 @@ ok(!api.includes('payload.watches'),'ingest still cannot touch watches');
 for(const id of ['ovMatchReview','ovMatchCount','ovMatchRows','ovMatchReady','ovMatchReadyRows','ovMatchDetails','ovMatchAddAll'])ok(html.includes(`id="${id}"`),'match UI id '+id);
 ok(html.includes('src="listing-match.js?v=')&&html.indexOf('src="listing-match.js')<html.indexOf('src="beta2.js'),'listing-match loaded before beta2, cache-busted');
 ok(beta.includes('showMarketplace();showListingMatches();'),'match review renders with Overview');
-ok(beta.includes('data-match-confirm')&&beta.includes('data-match-dismiss')&&beta.includes('data-match-select'),'confirm/dismiss/change controls');
+ok(beta.includes('data-match-confirm')&&beta.includes('data-match-dismiss')&&beta.includes('data-match-candidate'),'confirm/dismiss/change controls');
 ok(beta.includes('LM.applyMatch(state,listing,watchId,localDate())'),'confirm writes via applyMatch');
 ok(beta.includes('commit2(msg,null,doConfirm)'),'confirm saves through commit2 with conflict-replay op');
 ok(beta.includes('Ready to list · no live listing')||html.includes('Ready to list · no live listing'),'ready-to-list section labeled');
@@ -169,6 +169,27 @@ ok(/\.ov-match-bulk\{[^}]*display:inline-flex[^}]*min-height:36px/.test(html)&&!
 // No page widening: section capped, picker select min-width 0, actions wrap.
 ok(html.includes('#ovMatchReview{max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden}'),'match section cannot widen page');
 ok(/\.ov-match-actions\{[^}]*flex-wrap:wrap[^}]*max-width:100%;min-width:0\}/.test(html),'match actions wrap within card');
-ok(/\.ov-match-picker select\{[^}]*width:100%;max-width:100%;min-width:0/.test(html),'match select max-width 100% min-width 0');
+ok(/\.ov-match-grid\{[^}]*display:grid[^}]*max-width:100%;min-width:0/.test(html)&&!beta.includes('data-match-select'),'candidate photo grid replaces native select, width-capped');
 ok(/\.ov-match-row\{[^}]*max-width:100%;min-width:0/.test(html),'compact match cards width-capped');
+// Visual matching: optional listing photo + candidate photo grid.
+const withImg=ingest.validateListingMatches([{listingId:'1',title:'x',imageUrl:'https://scontent-iad3-1.xx.fbcdn.net/v/t45.5328-4/123_n.jpg?oh=abc&oe=def'}]);
+ok(withImg[0].imageUrl.includes('fbcdn.net'),'fbcdn imageUrl stored');
+ok(ingest.validateListingMatches([{listingId:'1',title:'x'}])[0].imageUrl==='','missing imageUrl degrades to empty, still valid');
+ok(ingest.validateListingMatches([{listingId:'1',title:'x',image_url:'https://scontent.xx.fbcdn.net/a.jpg'}])[0].imageUrl.includes('fbcdn'),'image_url alias accepted');
+for(const [label,bad] of [
+ ['http image',[{listingId:'1',title:'x',imageUrl:'http://scontent.xx.fbcdn.net/a.jpg'}]],
+ ['foreign image host',[{listingId:'1',title:'x',imageUrl:'https://evil.example/a.jpg'}]],
+ ['lookalike host',[{listingId:'1',title:'x',imageUrl:'https://fbcdn.net.evil.example/a.jpg'}]],
+ ['data url image',[{listingId:'1',title:'x',imageUrl:'data:image/jpeg;base64,AAAA'}]],
+]){let t=false;try{ingest.validateListingMatches(bad)}catch{t=true}ok(t,'ingest rejects '+label)}
+ok(LM.watchPhoto({photos:{finished:'F',found:'A',movement:'M'}})==='F','watchPhoto prefers finished');
+ok(LM.watchPhoto({photos:{found:'A',movement:'M'}})==='A'&&LM.watchPhoto({photos:{movement:'M'}})==='M','watchPhoto falls back found then movement');
+ok(LM.watchPhoto({})===''&&LM.watchPhoto({photos:{}})==='','watchPhoto empty without photos (placeholder)');
+ok(beta.includes('ov-match-thumbwrap')&&beta.includes('listing.imageUrl')&&beta.includes('onerror="this.remove()"'),'listing thumbnail with graceful missing/broken fallback');
+ok(/\.ov-match-thumb\{[^}]*width:64px;height:64px;object-fit:cover/.test(html),'listing thumb 64px object-fit cover');
+ok(beta.includes('loading="lazy"'),'match photos lazy-loaded');
+ok(beta.includes('ov-match-cand')&&beta.includes('LM.watchPhoto(w)')&&beta.includes('is-selected'),'candidate photo grid with selected highlight');
+ok(beta.includes('data-match-candidate-watch')&&beta.includes('matchSelections[String(ds.matchCandidate)]'),'tap candidate selects watch');
+ok(beta.includes('data-match-chosen')&&beta.includes('ds.matchChosen||matchSelections[id]'),'confirm uses chosen candidate/suggestion');
+ok(beta.includes("pickerOpen?'':' hidden'")&&beta.includes('!pickerOpen?\'\':ranked.map'),'candidate grid only rendered while picker open');
 console.log(`ALL PASS (${n})`);

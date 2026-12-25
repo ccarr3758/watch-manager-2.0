@@ -23,6 +23,9 @@
   const tokens = v => norm(v).split(' ').filter(t => t && !STOP.has(t));
   const yearOf = v => { const m = String(v || '').match(/\b(19\d{2}|20\d{2})\b/); return m ? m[1] : ''; };
   const watchName = w => String(w.displayName || w.model || 'Watch');
+  // Best existing photo for visual comparison; '' when the watch has none
+  // (picker shows a placeholder). Finished first: closest to listing shot.
+  const watchPhoto = w => String(w?.photos?.finished || w?.photos?.found || w?.photos?.movement || '');
   const eligible = w => w && w.stage !== 'Sold' && !w.disassembled && w.category !== 'Parts / donor';
   const listingIdOf = l => String(l?.listingId || l?.id || '');
 
@@ -237,5 +240,5 @@
       && !(w.listings || []).some(l => l.status === 'Listed')
       && (show(w) === 'Ready to list' || (w.stage === 'Testing' && (w.timingApproved || w.functionalApproved))));
   }
-  return { pendingListings, matchedListingIds, suggest, scoreWatch, applyMatch, dismiss, readyToList, eligible, watchName, parseListingTitle, addListingAsWatch, addAllUnmatched };
+  return { pendingListings, matchedListingIds, suggest, scoreWatch, applyMatch, dismiss, readyToList, eligible, watchName, watchPhoto, parseListingTitle, addListingAsWatch, addAllUnmatched };
 });

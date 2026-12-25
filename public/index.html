@@ -459,10 +459,22 @@
     .ov-match-primary{min-height:44px;padding:0 16px;border:0;border-radius:11px;background:#c8944b;color:#201606;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
     .ov-match-text{min-height:44px;padding:0 4px;border:0;background:transparent;color:#cbd5e1;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
     body.light-mode .ov-match-text{color:#44403c}
-    .ov-match-picker{display:flex;gap:6px;align-items:stretch;margin-top:8px;max-width:100%;min-width:0}
+    .ov-match-thumbwrap{position:relative;flex:0 0 auto;width:64px;height:64px;border-radius:10px;overflow:hidden;background:#64748b22}
+    .ov-match-thumb{position:absolute;inset:0;width:64px;height:64px;object-fit:cover;display:block}
+    .ov-match-thumb-empty{display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:22px}
+    .ov-match-picker{margin-top:8px;max-width:100%;min-width:0}
     .ov-match-picker[hidden]{display:none}
-    .ov-match-picker select{flex:1 1 auto;width:100%;max-width:100%;min-width:0;min-height:44px;border-radius:10px;padding:6px 8px;box-sizing:border-box;text-overflow:ellipsis}
-    .ov-match-picker-confirm{flex:0 0 auto;min-height:44px;padding:0 13px;border-radius:10px;border:1px solid #c8944b;background:transparent;color:inherit;font-size:12px;font-weight:750;cursor:pointer}
+    .ov-match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;max-height:336px;overflow-y:auto;max-width:100%;min-width:0;padding:2px}
+    .ov-match-cand{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:44px;padding:6px;border-radius:12px;border:1px solid #64748b33;background:transparent;color:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+    .ov-match-cand.is-selected{border-color:#c8944b;box-shadow:0 0 0 1px #c8944b inset;background:#c8944b14}
+    .ov-match-cand-photo{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block;background:#64748b22}
+    .ov-match-cand-meta{display:flex;flex-direction:column;gap:1px;min-width:0}
+    .ov-match-cand-meta b{font-size:11px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+    .ov-match-cand-meta small{font-size:10px;color:#94a3b8;line-height:1.3;overflow-wrap:anywhere}
+    body.light-mode .ov-match-cand-meta small{color:#57534e}
+    .ov-match-cand-check{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:999px;background:#c8944b;color:#201606;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+    .ov-match-picker-confirm{width:100%;min-height:44px;margin-top:8px;padding:0 13px;border-radius:10px;border:1px solid #c8944b;background:transparent;color:inherit;font-size:12px;font-weight:750;cursor:pointer;box-sizing:border-box}
+    .ov-match-picker-confirm:disabled{opacity:.45;cursor:default}
     .ov-match-ready{border-top:1px solid #64748b33;padding-top:8px;margin-top:6px}
     .ov-unavailable{font-size:12px;color:#94a3b8;padding:2px 0 4px}
     body.light-mode .ov-unavailable{color:#57534e}
@@ -2933,8 +2945,8 @@
     });
   </script>
 <script src="bank.js?v=20261225c"></script>
-<script src="listing-match.js?v=20261225e"></script>
-<script src="beta2.js?v=20261225g"></script>
+<script src="listing-match.js?v=20261225f"></script>
+<script src="beta2.js?v=20261225h"></script>
 <script src="parts.js?v=20261225c"></script>
 <style>#seLibrary{width:min(1200px,96vw);height:90dvh;background:#11161b;color:#eee;border:1px solid #46505b;border-radius:12px;padding:12px}#seLibrary::backdrop{background:#000a}#seLibrary button,#seLibrary a{padding:8px;border:1px solid #46505b;border-radius:6px;color:inherit}#seManualList{display:flex;flex-direction:column;gap:5px;overflow:auto;max-height:25vh}#seManualList button{text-align:left}#seLibrary input{color:#eee;background:#242b32;padding:6px;max-width:100%}#sePdfFrame{width:100%;height:100%;border:0;background:white}#seLibraryBody{display:grid;grid-template-columns:240px 1fr;gap:12px;height:calc(100% - 105px)}@media(max-width:650px){#seLibraryBody{grid-template-columns:1fr;grid-template-rows:auto 1fr}#seManualList{max-height:18vh}}</style>
 <dialog id="seLibrary"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Technical library</strong><button id="seLibraryClose">Close</button></div><p id="seLibraryStatus" role="status" style="overflow-wrap:anywhere"></p><div id="seLibraryBody"><div><input id="seManualSearch" type="search" placeholder="Search model or manual" aria-label="Search manuals"><label style="display:block;margin:8px 0">Import PDFs<input id="seManualUpload" type="file" accept="application/pdf,.pdf" multiple></label><div id="seManualList"></div></div><div style="display:flex;flex-direction:column;min-height:0"><a id="sePdfLink" target="_blank" rel="noopener noreferrer" hidden>Open PDF separately (mobile fallback / print)</a><iframe id="sePdfFrame" title="Service manual PDF reader" src="about:blank"></iframe></div></div></dialog><script src="library.js?v=20261225c"></script>
