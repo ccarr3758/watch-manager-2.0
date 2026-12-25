@@ -29,8 +29,8 @@ ok(mail.includes('Advanced · one-time email setup')&&mail.includes('<details cl
 // Not authorized plain + dead connect disabled
 ok(beta.includes('INTEGRATION_AUTH_MESSAGE')&&beta.includes('integrations are limited to the owner account'),'plain not-authorized explanation');
 ok(beta.includes('markIntegrationUnauthorized')&&beta.includes("r.status===403"),'403 marks unauthorized');
-ok(beta.includes("$('foundConnect').disabled=integrationAuthBlocked"),'dead Found connect disabled');
-ok(beta.includes("'accGeminiSave','accMarketRefresh','accMarketTest','foundConnect','foundSync'"),'connect/test buttons disabled when unauthorized');
+ok(beta.includes("$('foundConnect').disabled=integrationAuthState()!=='verified'"),'dead Found connect disabled pending/blocked');
+ok(beta.includes("'accGeminiSave','accMarketRefresh','accMarketTest','accMarketModel','foundConnect','foundSync'"),'connect/test buttons disabled when unauthorized');
 ok(mail.includes('busy||blocked')&&mail.includes('Owner account required'),'mail connect disabled when unauthorized');
 ok(html.includes('id="integrationAuthNote"'),'settings auth note placeholder');
 // Profit consistency Overview/Finances same calc + label

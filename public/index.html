@@ -398,7 +398,8 @@
     .draft-restored strong{flex:1 1 180px;font-size:13px}
     .draft-restored small{display:block;font-weight:500;opacity:.75;margin-top:2px}
     .settings-advanced{border:1px solid #64748b33;border-radius:12px;padding:10px 12px}
-    .settings-advanced>summary{cursor:pointer;font-size:12px;font-weight:700}
+    .settings-advanced>summary{display:list-item;cursor:pointer;font-size:12px;font-weight:700;min-height:20px}
+    details.settings-advanced:not([open])>*:not(summary),details.mail-setup:not([open])>*:not(summary){display:none!important}
     .settings-advanced .se-muted{margin-top:8px}
     button:disabled{opacity:.45;cursor:not-allowed}
     .ov-pipe-strip button:hover{border-color:#c8944b}
@@ -751,7 +752,7 @@
           </div>
           <div class="flex gap-1.5">
             <details class="settings-advanced flex-1"><summary>Advanced</summary><p class="se-muted">API key is configured on the deployment server, never in your browser.</p></details>
-            <button type="button" id="accGeminiSave" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test connection</button>
+            <button type="button" id="accGeminiSave" disabled class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test connection</button>
           </div>
         </div>
 
@@ -759,9 +760,9 @@
           <div class="text-xs font-bold">Google Lens Market Research</div>
           <details class="settings-advanced"><summary>Advanced</summary><p class="se-muted">Uses SerpApi visual matches and Gemini image analysis without Google Search grounding. Set SERPAPI_API_KEY on Vercel.</p><p class="se-muted">Tests Gemini text and image recognition and checks your free SerpApi account quota. Keep Gemini billing disabled. Research sends a resized watch photo to SerpApi only when requested.</p></details>
           <label class="text-xs">Market model<select id="accMarketModel" class="se-input w-full"><option value="">Refresh available models first</option></select></label>
-          <button type="button" id="accMarketRefresh" class="se-action">Refresh available models</button>
+          <button type="button" id="accMarketRefresh" disabled class="se-action">Refresh available models</button>
           <p id="accMarketSaved" class="text-xs se-muted"></p>
-          <button type="button" id="accMarketTest" class="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test Market Research Connection</button>
+          <button type="button" id="accMarketTest" disabled class="px-3 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold">Test Market Research Connection</button>
           <p id="accMarketStatus" class="text-xs se-muted leading-relaxed" role="status" aria-live="polite">Not tested</p>
         </div>
 
@@ -784,7 +785,7 @@
           <h2 class="text-sm font-bold">Found Bank</h2>
           <p class="text-[11px] se-muted">Direct read-only Found data, with the existing Plaid connection retained for payout reconciliation.</p>
         </div>
-        <div id="nativeFoundPanel" class="space-y-2"></div><details class="finance-fold"><summary>Plaid reconciliation fallback</summary><div id="providerList" class="space-y-2"></div><div class="flex flex-wrap gap-2"><button id="foundConnect" class="se-action">Connect Found</button><button id="foundSync" class="se-action">Refresh balances & transactions</button></div><div id="foundStatus" class="se-muted text-xs"></div></details>
+        <div id="nativeFoundPanel" class="space-y-2"></div><details class="finance-fold"><summary>Plaid reconciliation fallback</summary><div id="providerList" class="space-y-2"></div><div class="flex flex-wrap gap-2"><button id="foundConnect" disabled class="se-action">Connect Found</button><button id="foundSync" disabled class="se-action">Refresh balances & transactions</button></div><div id="foundStatus" class="se-muted text-xs"></div></details>
       </div>
 
       <!-- Optional data portability (not sync) -->

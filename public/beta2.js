@@ -197,19 +197,39 @@ function reverseSale(id){
 function partsDialog(){dialog('Parts & donors','<p class="se-muted">Track individual parts and matched dial + movement + hands assemblies. Unit cost will be allocated when consumed.</p><div class="b2-grid"><label>Part name<input class="se-input" name="name" placeholder="M24 complete assembly"></label><label>Type<select class="se-input" name="type">'+['Case','Movement','Dial','Hands','Complete dial + movement + hands','Crystal','Crown / stem','Strap','Other'].map(x=>'<option>'+x+'</option>').join('')+'</select></label><label>Quantity<input class="se-input" type="number" min="1" step="1" name="quantity" value="1"></label><label>Unit acquisition cost ($)<input class="se-input" type="number" min="0" step=".01" name="cost" value="0"></label><label>Compatibility / measurements<input class="se-input" name="fit"></label></div>'+btn('Add component','data-add-part')+'<div class="b2-table-wrap"><table class="b2-table"><thead><tr><th>Component</th><th>Type</th><th>Available</th><th>Unit cost</th></tr></thead><tbody>'+state.parts.map(p=>'<tr><td>'+esc(p.name)+'<br><small>'+esc(p.fit||'')+'</small></td><td>'+esc(p.type)+'</td><td>'+p.quantity+'</td><td>'+money(p.unitCost)+'</td></tr>').join('')+'</tbody></table></div>',async(e,el)=>{if(!e.target.closest('[data-add-part]'))return;const quantity=Number(val(el,'quantity')),cost=Number(val(el,'cost')),name=val(el,'name').trim();if(!name||!Number.isInteger(quantity)||quantity<1||!Number.isFinite(cost)||cost<0){toast('Enter a name, positive whole quantity and valid cost');return}state.parts.unshift({id:uid(),name,type:val(el,'type'),quantity,originalQuantity:quantity,unitCost:cost,fit:val(el,'fit'),date:localDate()});if(await commit2('Stock added',el))partsDialog();})}
 function donorDialog(id){const w=state.watches.find(x=>x.id===id);if(!w||w.stage==='Sold')return;dialog('Disassemble donor', '<p>Allocate the '+money(actualCost(w))+' invested in this watch among the recovered parts. Each line uses name | type | cost. Total must equal the donor cost.</p><textarea name="components" class="se-input" rows="6" placeholder="M24 dial and movement | Complete dial + movement + hands | 8.00"></textarea>'+btn('Convert donor to stock','data-convert'),async(e,el)=>{if(!e.target.closest('[data-convert]'))return;const rows=val(el,'components').trim().split('\n').map(l=>l.split('|').map(x=>x.trim()));if(rows.some(r=>r.length!==3||!r[0]||!r[1]||!Number.isFinite(Number(r[2]))||Number(r[2])<0)||Math.abs(sum(rows,r=>Number(r[2]))-actualCost(w))>.005){toast('Allocate the full donor cost in valid rows.');return}if(!confirm('Convert donor to recovered parts? The donor record will be retained as disassembled.'))return;for(const [name,type,cost] of rows)state.parts.unshift({id:uid(),name,type,unitCost:Number(cost),quantity:1,donorId:w.id,date:localDate()});w.disassembled=true;w.stage='Donor disassembled';w.originalDonorCost=actualCost(w);w.buyCost=0;w.partsCost=0;await commit2('Donor stock created',el);$('watchModal').classList.add('hidden');})}
 function cashDialog(kind){dialog(kind==='balance'?'Reconcile manual cash':kind==='deposit'?'Record deposit':'Record owner draw','<p class="se-muted">Manual bookkeeping only; no bank transaction is initiated.</p><label>Amount ($)<input type="number" name="amount" step=".01" class="se-input" value="'+(kind==='balance'?state.bankBalance:'')+'"></label><label>Note<input class="se-input" name="note"></label>'+btn('Save','data-save-cash'),async(e,el)=>{if(!e.target.closest('[data-save-cash]'))return;const v=Number(val(el,'amount'));if(!val(el,'amount')||!Number.isFinite(v)||(kind!=='balance'&&v<=0)){toast('Enter a valid amount');return}const delta=kind==='balance'?v-state.bankBalance:kind==='deposit'?v:-v;state.bankBalance+=delta;state.ledger.unshift({id:uid(),kind:'cash',label:val(el,'note')||kind,amount:delta,date:localDate(),category:'Cash adjustment'});await commit2('Cash ledger updated',el)})}
-let integrationAuthBlocked=false;
+let integrationAuthBlocked=false,integrationAuthVerified=false,integrationAuthEpoch=-1;
 const INTEGRATION_AUTH_MESSAGE='This sign-in can view the workspace, but integrations are limited to the owner account. Connect and test buttons are disabled here — sign in as the owner to manage Gemini, Found, Plaid or mailbox connections.';
-function markIntegrationUnauthorized(){integrationAuthBlocked=true;renderIntegrationAuth();}
+// Tri-state: 'pending' until a server probe succeeds. Owner email lives only
+// in server env, so the client cannot pre-detect the owner; connect/test
+// controls stay disabled while pending or blocked, never enabled-then-403.
+function integrationAuthState(){
+ if(integrationAuthEpoch!==cloud.epoch){integrationAuthEpoch=cloud.epoch;integrationAuthBlocked=false;integrationAuthVerified=false;}
+ return integrationAuthBlocked?'blocked':integrationAuthVerified?'verified':'pending';
+}
+function markIntegrationVerified(){integrationAuthEpoch=cloud.epoch;integrationAuthVerified=true;integrationAuthBlocked=false;renderIntegrationAuth();}
+function markIntegrationUnauthorized(){
+ integrationAuthEpoch=cloud.epoch;integrationAuthBlocked=true;integrationAuthVerified=false;
+ renderIntegrationAuth();
+ // Injected panels (native Found, mailbox) render outside renderIntegrationAuth;
+ // refresh them now so their connect buttons/setup cannot linger enabled.
+ if(typeof renderNativeFound==='function')renderNativeFound();
+ document.dispatchEvent(new CustomEvent('se-integration-unauthorized'));
+}
 function renderIntegrationAuth(){
- const note=$('integrationAuthNote');if(note){note.hidden=!integrationAuthBlocked;note.textContent=integrationAuthBlocked?INTEGRATION_AUTH_MESSAGE:'';}
- for(const id of ['accGeminiSave','accMarketRefresh','accMarketTest','foundConnect','foundSync']){const el=$(id);if(el)el.disabled=integrationAuthBlocked;}
- if(integrationAuthBlocked&&geminiStatus!=='Connected · verified'){$('accGeminiStatus').textContent='Owner only';}
+ const state=integrationAuthState(),disabled=state!=='verified';
+ const note=$('integrationAuthNote');if(note){note.hidden=state!=='blocked';note.textContent=state==='blocked'?INTEGRATION_AUTH_MESSAGE:'';}
+ for(const id of ['accGeminiSave','accMarketRefresh','accMarketTest','accMarketModel','foundConnect','foundSync']){const el=$(id);if(el)el.disabled=disabled;}
+ document.querySelectorAll('[data-native-action],[data-native-business]').forEach(el=>{el.disabled=disabled;});
+ document.querySelectorAll('[data-mail-action]').forEach(el=>{if(['gmail','outlook','disconnect','status','settings','copy-callback'].includes(el.dataset.mailAction))el.disabled=disabled;});
+ // Developer setup is never expanded by default, whatever injected it.
+ document.querySelectorAll('details.settings-advanced,details.mail-setup').forEach(el=>{el.open=false;});
+ if(state==='blocked'&&geminiStatus!=='Connected · verified'&&$('accGeminiStatus')){$('accGeminiStatus').textContent='Owner only';}
 }
 async function integrationRequest(action,payload={}){
  if(testMode)throw Error('Integrations are disabled in isolated test mode');
  const session=(await cloud.client.auth.getSession()).data.session;if(!session)throw Error('Sign in first');
  const r=await fetch('/api/integrations',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({action,...payload})});
- const j=await r.json().catch(()=>({error:'Integration server is unavailable'}));if(!r.ok){if(r.status===403||/not authorized/i.test(j.error||'')){markIntegrationUnauthorized();throw Error(INTEGRATION_AUTH_MESSAGE);}throw Error(j.error||'Integration request failed');}return j
+ const j=await r.json().catch(()=>({error:'Integration server is unavailable'}));if(!r.ok){if(r.status===403||/not authorized/i.test(j.error||'')){markIntegrationUnauthorized();throw Error(INTEGRATION_AUTH_MESSAGE);}throw Error(j.error||'Integration request failed');}markIntegrationVerified();return j
 }
 async function testGemini(){geminiStatus='Testing…';$('accGeminiStatus').textContent=geminiStatus;try{await integrationRequest('gemini',{prompt:'Reply with OK only.'});geminiStatus='Connected · verified';toast('Gemini connection verified')}catch(e){geminiStatus=integrationAuthBlocked?'Owner only':'Not connected';toast(e.message)}$('accGeminiStatus').textContent=geminiStatus}
 function renderMarketSettings(){
@@ -230,7 +250,7 @@ async function refreshMarketModels(){
   if(result.models?.some(m=>m.id===saved))select.value=saved;
   status.textContent=result.models?.length?'Choose a model to test. Listing does not prove free Gemini access.':'No Gemini generation models listed. Manual valuation remains available.';
  }catch(e){if(currentEpoch(epoch))status.textContent=e.message}
- finally{marketSettingsBusy=false;$('accMarketRefresh').disabled=integrationAuthBlocked;$('accMarketTest').disabled=integrationAuthBlocked}
+ finally{marketSettingsBusy=false;$('accMarketRefresh').disabled=integrationAuthState()!=='verified';$('accMarketTest').disabled=integrationAuthState()!=='verified'}
 }
 async function testMarketConnection(){
  const button=$('accMarketTest'),status=$('accMarketStatus'),select=$('accMarketModel'),model=select.value,epoch=cloud.epoch;
@@ -248,7 +268,7 @@ async function testMarketConnection(){
   if(await saveState()){renderMarketSettings();status.textContent='Text passed · Image passed · Lens account verified ('+result.quota.remaining+' / '+result.quota.limit+' searches left) · saved ('+model+').'}
   else status.textContent='Connection verified but cloud save not confirmed. Retry after sync.';
  }catch(e){if(currentEpoch(epoch))status.textContent=e.message||'Market research unavailable.'}
- finally{marketSettingsBusy=false;button.disabled=integrationAuthBlocked;select.disabled=integrationAuthBlocked;$('accMarketRefresh').disabled=integrationAuthBlocked}
+ finally{marketSettingsBusy=false;button.disabled=integrationAuthState()!=='verified';select.disabled=integrationAuthState()!=='verified';$('accMarketRefresh').disabled=integrationAuthState()!=='verified'}
 }
 // Append verified timing independently of AI output so it cannot be omitted.
 function listingTimingSentence(w){
@@ -290,7 +310,7 @@ function renderNativeFound(){
  const el=$('nativeFoundPanel');if(!el)return;
  if(!cloud.ready||testMode){el.innerHTML='<p class="se-muted">Direct Found unavailable in signed-out or test mode.</p>';return}
  if(nativeEpoch!==cloud.epoch){nativeEpoch=cloud.epoch;nativeConnected=null;nativeBusiness=null;nativeChoices=null;nativeNotice='';nativeBusy=false;nativeAttempt=0;queueMicrotask(()=>nativeStatus());}
- const x=state.nativeFound||{},busy=nativeBusy||integrationAuthBlocked?' disabled':'';
+ const x=state.nativeFound||{},busy=nativeBusy||integrationAuthState()!=='verified'?' disabled':'';
  const action=(a,t)=>'<button class="se-action" data-native-action="'+a+'"'+busy+'>'+t+'</button>';
  el.innerHTML='<div class="se-subcard b2-section"><h3>Direct Found · live data</h3><p class="se-muted">Read directly from Found, without Plaid or AI. Existing payout reconciliation remains separate until direct transaction matching is verified.</p>'+
  (nativeConnected===null?'<p class="se-muted">Checking direct connection…</p>':nativeConnected?'<p>Connected to Found'+(nativeBusiness&&x.businessName?' · '+esc(x.businessName):'')+'</p>':integrationAuthBlocked?'<p class="se-muted">'+esc(INTEGRATION_AUTH_MESSAGE)+'</p>':'<p class="se-muted">Not connected directly.</p>')+
@@ -327,7 +347,7 @@ function nativeAutoCheck(){if(cloud.ready&&!testMode&&nativeConnected&&nativeBus
 function renderFoundSettings(){
  renderNativeFound();
  const ac=bankAccounts(),feed=state.bankFeed||{},connected=ac.length>0,expenses=ac.filter(a=>!SecondEraBank.taxPocket(a)&&bankRole(a)==='expenses');
- $('foundConnect').textContent=connected?'Reconnect Found':'Connect Found';$('foundConnect').disabled=integrationAuthBlocked;$('foundSync').disabled=foundBusy||!connected||integrationAuthBlocked;renderIntegrationAuth();
+ $('foundConnect').textContent=connected?'Reconnect Found':'Connect Found';$('foundConnect').disabled=integrationAuthState()!=='verified';$('foundSync').disabled=foundBusy||!connected||integrationAuthState()!=='verified';renderIntegrationAuth();
  const status=$('foundStatus');status.textContent=integrationAuthBlocked?INTEGRATION_AUTH_MESSAGE:foundNotice||(connected?(feed.background?'Automatic background updates registered · ':'Automatic checks while open · ')+'Bank data may be delayed by Plaid.':'Connect Found to get started.');
  $('providerList').innerHTML=connected?'<div class="se-subcard bank-settings-summary"><small>Cached Plaid funds · excludes taxes</small><strong>'+money(sum(ac.filter(a=>!SecondEraBank.taxPocket(a)&&bankRole(a)!=='taxes'),a=>a.available??a.current))+'</strong><small>Operating funds (reported): '+(expenses.length?money(sum(expenses,a=>a.available??a.current)):'—')+'</small><small>Last checked: '+esc(bankTime(feed.updated))+'</small><small>Last observed change: '+esc(bankTime(feed.lastChanged))+'</small></div>'+ac.map(a=>{const role=bankRole(a);return '<div class="bank-settings-pocket"><div><b>'+esc(a.name)+'</b><small class="se-muted">'+esc(SecondEraBank.roles[role]||'Needs account assignment')+'</small></div><strong>'+esc(balanceText(a))+'</strong></div>'}).join('')+'<details class="finance-fold"><summary>Account assignments'+(ac.some(a=>!bankRole(a))?' · needs review':'')+'</summary>'+ac.map(a=>'<label class="b2-row"><span>'+esc(a.name)+'</span><select class="se-input" data-pocket-role="'+esc(a.id)+'">'+[['','Automatic'],...Object.entries(SecondEraBank.roles)].map(([v,label])=>'<option value="'+v+'" '+((feed.mapping?.[a.id]||'')===v?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>').join('')+'</details>':'<p class="se-muted">No bank data retrieved yet.</p>';
 }
