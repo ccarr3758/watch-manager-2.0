@@ -44,4 +44,30 @@ ok(api.includes('AGENT_INGEST_TOKEN')&&api.includes('SUPABASE_SERVICE_ROLE_KEY')
 ok(api.includes("via: 'agent-ingest'")&&api.includes('provenance'),'provenance stamped');
 ok(api.includes('sellerMetrics: { ...metrics')&&!api.includes('payload.watches'),'only sellerMetrics replaced');
 ok(api.includes("revision=eq.' + rev"),'revision-guarded write');
+// History: append, dedupe same fetchedAt, seed previous latest, cap 336, totals-only.
+const snap=(h,clicks)=>({fetchedAt:new Date(Date.UTC(2026,11,1)+h*3600000).toISOString(),windowDays:7,totals:{activeListings:11,clicks,saves:10,inquiries:1},listings:[{title:'x',clicks}]});
+let hist=ingest.appendSellerMetricsHistory([],snap(0,100),snap(1,120));
+ok(hist.length===2&&hist[0].totals.clicks===100&&hist[1].totals.clicks===120,'history seeds previous latest then appends');
+ok(!('listings' in hist[1]),'history snapshots are totals-only (no payload bloat)');
+hist=ingest.appendSellerMetricsHistory(hist,snap(1,120),snap(1,125));
+ok(hist.length===2&&hist[1].totals.clicks===125,'same fetchedAt deduped, newest wins');
+hist=ingest.appendSellerMetricsHistory(hist,null,snap(0,90));
+ok(hist.length===2&&hist[0].totals.clicks===90,'out-of-order snapshot sorted and deduped');
+const many=Array.from({length:400},(_,i)=>snap(i,i));
+hist=ingest.appendSellerMetricsHistory(many,null,snap(400,400));
+ok(hist.length===336&&ingest.MAX_HISTORY===336,'history capped at 336 (14d hourly)');
+ok(hist[0].totals.clicks===65&&hist[335].totals.clicks===400,'cap keeps newest snapshots');
+ok(ingest.appendSellerMetricsHistory('junk',{fetchedAt:'nope'},snap(2,5)).length===1,'invalid history entries ignored');
+ok(api.includes('sellerMetricsHistory'),'ingest writes sellerMetricsHistory');
+// Overview trends: deltas, sparkline, expandable per-listing list.
+for(const id of ['ovMktClicksDelta','ovMktSavesDelta','ovMktInquiriesDelta','ovMktSpark','ovMktListings','ovMktListingsSummary','ovMktListingRows'])ok(html.includes(`id="${id}"`),'trend id '+id);
+ok(beta.includes('state.sellerMetricsHistory')&&beta.includes('function sellerBaseline'),'reads history with 24h baseline');
+ok(beta.includes('diff<12*3600000||diff>36*3600000'),'baseline only within 12-36h of latest');
+ok(beta.includes("'vs ~24h ago'")&&beta.includes('is-up')&&beta.includes('is-down'),'delta labels and tones');
+ok(beta.includes('function sellerSparkline')&&beta.includes('<svg viewBox="0 0 100 28"')&&beta.includes('<polyline'),'inline SVG clicks sparkline');
+ok(beta.includes('points.length<2'),'sparkline hidden until 2 snapshots');
+ok(html.includes('<details id="ovMktListings"'),'per-listing list expandable');
+ok(beta.includes("All listings ('+sorted.length+')"),'listing count in summary');
+ok(beta.includes('(Number(b.clicks)||0)-(Number(a.clicks)||0)'),'listings sorted by clicks');
+ok(beta.includes('ov-listing-row')&&beta.includes(' clicks · '),'per-listing clicks/saves/inquiries rows');
 console.log(`ALL PASS (${n})`);

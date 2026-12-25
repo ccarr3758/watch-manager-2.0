@@ -61,8 +61,54 @@ function projectionMoney(value){return hasProjection()?money(value):'—'}
 function profitTone(value){const n=Number(value);return Number(Math.abs(n).toFixed(2))===0?'profit-neutral':n<0?'profit-negative':'profit-positive'}
 
 // Marketplace seller metrics arrive via /api/agent-ingest into
-// state.sellerMetrics {fetchedAt,windowDays,totals,listings,provenance}.
+// state.sellerMetrics {fetchedAt,windowDays,totals,listings,provenance}, with
+// compact totals snapshots in state.sellerMetricsHistory (336 hourly = 14d).
 // Until then the section shows em dashes, never fictional zeros.
+function sellerHistory(){
+ const raw=Array.isArray(state.sellerMetricsHistory)?state.sellerMetricsHistory:[];
+ const byTime=new Map();
+ for(const entry of raw){
+  const t=Date.parse(entry?.fetchedAt||''),totals=entry?.totals;
+  if(!Number.isFinite(t)||!totals||typeof totals!=='object')continue;
+  byTime.set(new Date(t).toISOString(),{fetchedAt:new Date(t).toISOString(),time:t,totals});
+ }
+ return [...byTime.values()].sort((a,b)=>a.time-b.time);
+}
+// Snapshot closest to 24h before the latest reading; only within 12-36h so a
+// "vs 24h ago" delta is never claimed from a much nearer/farther baseline.
+function sellerBaseline(history,latestTime){
+ let best=null;
+ for(const snap of history){
+  const diff=latestTime-snap.time;
+  if(diff<12*3600000||diff>36*3600000)continue;
+  if(!best||Math.abs(diff-24*3600000)<Math.abs(latestTime-best.time-24*3600000))best=snap;
+ }
+ return best;
+}
+function sellerDelta(el,current,baselineValue){
+ const valid=v=>Number.isFinite(Number(v))&&v!==null&&v!=='';
+ if(!valid(current)||!valid(baselineValue)){el.textContent='';el.className='stat-delta';el.removeAttribute('title');return}
+ const d=Number(current)-Number(baselineValue);
+ el.textContent=(d>0?'▲ +':d<0?'▼ −':'± ')+Math.abs(d).toLocaleString('en-US');
+ el.className='stat-delta'+(d>0?' is-up':d<0?' is-down':'');
+ el.title='vs ~24h ago';
+}
+function sellerSparkline(history){
+ const points=history.filter(s=>Number.isFinite(Number(s.totals.clicks))&&s.totals.clicks!==null)
+  .map(s=>({time:s.time,clicks:Number(s.totals.clicks)}));
+ if(points.length<2)return '';
+ const values=points.map(p=>p.clicks),min=Math.min(...values),max=Math.max(...values),span=max-min||1;
+ const x=i=>points.length===1?50:(i/(points.length-1)*100);
+ const y=v=>26-((v-min)/span*22);
+ const line=points.map((p,i)=>x(i).toFixed(1)+','+y(p.clicks).toFixed(1)).join(' ');
+ const area='0,28 '+line+' 100,28';
+ const first=points[0],last=points[points.length-1];
+ const days=Math.max(1,Math.round((last.time-first.time)/86400000));
+ return '<div class="ov-sparkline-head"><span>Clicks trend · last '+days+(days===1?' day':' days')+'</span><span>'+first.clicks.toLocaleString('en-US')+' → '+last.clicks.toLocaleString('en-US')+'</span></div>'
+  +'<svg viewBox="0 0 100 28" preserveAspectRatio="none" role="img" aria-label="Clicks trend from '+first.clicks.toLocaleString('en-US')+' to '+last.clicks.toLocaleString('en-US')+'">'
+  +'<polygon points="'+area+'"></polygon><polyline points="'+line+'"></polyline>'
+  +'<circle cx="100" cy="'+y(last.clicks).toFixed(1)+'" r="1.8"></circle></svg>';
+}
 function sellerStaleLabel(fetchedAt){
  const t=Date.parse(fetchedAt||'');if(!Number.isFinite(t))return {text:'',stale:false};
  const mins=Math.max(0,Math.round((Date.now()-t)/60000));
@@ -81,11 +127,27 @@ function showMarketplace(){
  const stale=sellerStaleLabel(sm?.fetchedAt),staleEl=$('ovMarketStale');
  staleEl.textContent=has?stale.text:'';staleEl.classList.toggle('is-stale',has&&stale.stale);
  $('ovMktUnavailable').hidden=has;
+ // Trend deltas vs the snapshot closest to 24h before the latest reading.
+ const history=has?sellerHistory():[];
+ const latestTime=Date.parse(sm?.fetchedAt||'');
+ const baseline=has&&Number.isFinite(latestTime)?sellerBaseline(history,latestTime):null;
+ sellerDelta($('ovMktClicksDelta'),has?totals.clicks:null,baseline?.totals.clicks);
+ sellerDelta($('ovMktSavesDelta'),has?totals.saves:null,baseline?.totals.saves);
+ sellerDelta($('ovMktInquiriesDelta'),has?totals.inquiries:null,baseline?.totals.inquiries);
+ const sparkEl=$('ovMktSpark'),spark=has?sellerSparkline(history):'';
+ sparkEl.hidden=!spark;sparkEl.innerHTML=spark;
  const listings=has&&Array.isArray(sm.listings)?sm.listings.filter(l=>l&&typeof l.title==='string'&&l.title):[];
- const top=listings.slice().sort((a,b)=>(Number(b.clicks)||0)-(Number(a.clicks)||0)||(Number(b.saves)||0)-(Number(a.saves)||0))[0];
+ const sorted=listings.slice().sort((a,b)=>(Number(b.clicks)||0)-(Number(a.clicks)||0)||(Number(b.saves)||0)-(Number(a.saves)||0)||(Number(b.inquiries)||0)-(Number(a.inquiries)||0)||String(a.title).localeCompare(String(b.title)));
+ const top=sorted[0];
  const topEl=$('ovMktTop');
  if(top){topEl.hidden=false;topEl.innerHTML='<span class="se-muted">Top listing · </span><b>'+esc(top.title)+'</b> <span class="se-muted">'+num(top.clicks)+' clicks · '+num(top.saves)+' saves · '+num(top.inquiries)+' inquiries'+(Number.isFinite(Number(top.price))&&top.price!==null?' · '+money(top.price):'')+'</span>';}
  else{topEl.hidden=true;topEl.innerHTML='';}
+ // Expandable per-listing breakdown, sorted by clicks. The <details> element
+ // itself is static markup, so its open state survives re-renders.
+ const listingsEl=$('ovMktListings');
+ listingsEl.hidden=!sorted.length;
+ $('ovMktListingsSummary').textContent='All listings ('+sorted.length+')';
+ $('ovMktListingRows').innerHTML=sorted.map(l=>'<div class="ov-listing-row"><span class="ov-listing-name"><b>'+esc(l.title)+'</b>'+(Number.isFinite(Number(l.price))&&l.price!==null?' <span class="se-muted">'+money(l.price)+'</span>':'')+'</span><span class="ov-listing-metrics">'+num(l.clicks)+' clicks · '+num(l.saves)+' saves · '+num(l.inquiries)+' inq.</span></div>').join('');
 }
 function showSalesOverview(m){
  $('ovSalesCount').textContent=m.count;

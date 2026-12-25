@@ -409,6 +409,26 @@
     .ov-stale{font-size:10px;color:#94a3b8;white-space:nowrap}
     .ov-stale.is-stale{color:#fbbf24;font-weight:700}
     body.light-mode .ov-stale{color:#57534e}
+    .ov-market-grid .stat-delta{display:block;font-size:10px;line-height:1.2;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums;color:#94a3b8}
+    body.light-mode .ov-market-grid .stat-delta{color:#57534e}
+    .ov-market-grid .stat-delta.is-up{color:#34d399}
+    .ov-market-grid .stat-delta.is-down{color:#fb7185}
+    body.light-mode .ov-market-grid .stat-delta.is-up{color:#047857}
+    body.light-mode .ov-market-grid .stat-delta.is-down{color:#be123c}
+    .ov-sparkline{border-top:1px solid #64748b33;padding-top:8px;margin-top:6px}
+    .ov-sparkline-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:10px;color:#94a3b8}
+    body.light-mode .ov-sparkline-head{color:#57534e}
+    .ov-sparkline svg{display:block;width:100%;height:34px;margin-top:4px}
+    .ov-sparkline polyline{fill:none;stroke:#dca757;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+    .ov-sparkline polygon{fill:#dca75722;stroke:none}
+    .ov-sparkline circle{fill:#dca757}
+    .ov-listings{border-top:1px solid #64748b33;padding-top:8px;margin-top:6px}
+    .ov-listings>summary{cursor:pointer;font-size:12px;font-weight:700;min-height:20px}
+    .ov-listing-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #64748b26;font-size:12px}
+    .ov-listing-row:last-child{border-bottom:0}
+    .ov-listing-row .ov-listing-name{min-width:0;overflow-wrap:anywhere}
+    .ov-listing-row .ov-listing-metrics{white-space:nowrap;font-variant-numeric:tabular-nums;color:#94a3b8;font-size:11px}
+    body.light-mode .ov-listing-row .ov-listing-metrics{color:#57534e}
     .ov-top-listing{font-size:12px;line-height:1.4;border-top:1px solid #64748b33;padding-top:8px;margin-top:6px;overflow-wrap:anywhere}
     .ov-unavailable{font-size:12px;color:#94a3b8;padding:2px 0 4px}
     body.light-mode .ov-unavailable{color:#57534e}
@@ -649,11 +669,13 @@
         <div class="ov-section-head"><p class="stat-label" id="ovMarketTitle">Marketplace · last 7 days</p><span id="ovMarketStale" class="ov-stale"></span></div>
         <div class="ov-market-grid" role="group" aria-label="Marketplace performance">
           <div class="ov-stat"><span class="stat-label">Listings<span class="ov-sr-only"> active</span></span><strong id="ovMktActive" class="stat-value">—</strong></div>
-          <div class="ov-stat"><span class="stat-label">Clicks</span><strong id="ovMktClicks" class="stat-value">—</strong></div>
-          <div class="ov-stat"><span class="stat-label">Saves</span><strong id="ovMktSaves" class="stat-value">—</strong></div>
-          <div class="ov-stat"><span class="stat-label">Inquiries</span><strong id="ovMktInquiries" class="stat-value">—</strong></div>
+          <div class="ov-stat"><span class="stat-label">Clicks</span><strong id="ovMktClicks" class="stat-value">—</strong><span id="ovMktClicksDelta" class="stat-delta"></span></div>
+          <div class="ov-stat"><span class="stat-label">Saves</span><strong id="ovMktSaves" class="stat-value">—</strong><span id="ovMktSavesDelta" class="stat-delta"></span></div>
+          <div class="ov-stat"><span class="stat-label">Inquiries</span><strong id="ovMktInquiries" class="stat-value">—</strong><span id="ovMktInquiriesDelta" class="stat-delta"></span></div>
         </div>
+        <div id="ovMktSpark" class="ov-sparkline" hidden></div>
         <p id="ovMktTop" class="ov-top-listing" hidden></p>
+        <details id="ovMktListings" class="ov-listings" hidden><summary id="ovMktListingsSummary">All listings</summary><div id="ovMktListingRows"></div></details>
         <p id="ovMktUnavailable" class="ov-unavailable">Marketplace data not yet available</p>
       </div>
 

@@ -2,8 +2,9 @@
  *
  * Lets an authorized agent (Muse) push seller performance so the Overview can
  * show real listing clicks/saves/inquiries without manual entry. This endpoint
- * can ONLY replace state.sellerMetrics — it cannot touch watches, orders,
- * money, or settings.
+ * can ONLY replace state.sellerMetrics and append a compact totals snapshot to
+ * state.sellerMetricsHistory — it cannot touch watches, orders, money, or
+ * settings. History keeps the newest 336 snapshots (14 days hourly).
  *
  * Required Vercel env:
  *   AGENT_INGEST_TOKEN        long random bearer token (agent holds a copy;
@@ -32,6 +33,7 @@ const env = process.env;
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 const MAX_LISTINGS = 100;
+const MAX_HISTORY = 336; // 14 days of hourly snapshots
 const intField = (v, max) => {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
@@ -86,6 +88,36 @@ function validateSellerMetrics(input) {
   };
 }
 
+// Compact totals-only snapshot: storing full listings hourly would bloat the
+// workspace payload (and egress) for no Overview benefit.
+function historySnapshot(metrics) {
+  if (!metrics || typeof metrics !== 'object') return null;
+  const t = Date.parse(metrics.fetchedAt || '');
+  const totals = metrics.totals;
+  if (!Number.isFinite(t) || !totals || typeof totals !== 'object') return null;
+  const clean = {};
+  for (const k of ['activeListings', 'clicks', 'saves', 'inquiries']) {
+    const v = totals[k];
+    clean[k] = Number.isInteger(v) && v >= 0 ? v : null;
+  }
+  if (Object.values(clean).every(v => v === null)) return null;
+  const windowDays = Number.isInteger(metrics.windowDays) && metrics.windowDays >= 1 && metrics.windowDays <= 90 ? metrics.windowDays : 7;
+  return { fetchedAt: new Date(t).toISOString(), windowDays, totals: clean };
+}
+
+// Append (seeding the previous latest snapshot if history is empty so trends
+// have a baseline), dedupe by fetchedAt (newest write wins), sort, cap.
+function appendSellerMetricsHistory(history, previousLatest, metrics) {
+  const byTime = new Map();
+  const add = snap => { if (snap) byTime.set(snap.fetchedAt, snap); };
+  if (Array.isArray(history)) for (const entry of history) add(historySnapshot(entry));
+  add(historySnapshot(previousLatest));
+  add(historySnapshot(metrics));
+  return [...byTime.values()]
+    .sort((a, b) => Date.parse(a.fetchedAt) - Date.parse(b.fetchedAt))
+    .slice(-MAX_HISTORY);
+}
+
 function authorized(req) {
   const expected = env.AGENT_INGEST_TOKEN;
   if (!expected) throw fail(503, 'Agent ingest is not configured. Set AGENT_INGEST_TOKEN in Vercel.');
@@ -133,7 +165,8 @@ async function writeSellerMetrics(metrics, agent) {
     const rows = await db(path + '&select=revision,payload');
     if (!Array.isArray(rows) || rows.length !== 1) throw fail(409, 'Owner workspace not found.');
     const current = rows[0];
-    const payload = { ...current.payload, sellerMetrics: { ...metrics, provenance: { via: 'agent-ingest', agent, source: metrics.source, ingestedAt: new Date().toISOString() } } };
+    const sellerMetricsHistory = appendSellerMetricsHistory(current.payload?.sellerMetricsHistory, current.payload?.sellerMetrics, metrics);
+    const payload = { ...current.payload, sellerMetrics: { ...metrics, provenance: { via: 'agent-ingest', agent, source: metrics.source, ingestedAt: new Date().toISOString() } }, sellerMetricsHistory };
     const rev = Number(current.revision);
     const written = await db(path + '&revision=eq.' + rev + '&select=revision', {
       method: 'PATCH',
@@ -163,3 +196,5 @@ module.exports = async function (req, res) {
 };
 module.exports.validateSellerMetrics = validateSellerMetrics;
 module.exports.authorized = authorized;
+module.exports.appendSellerMetricsHistory = appendSellerMetricsHistory;
+module.exports.MAX_HISTORY = MAX_HISTORY;
