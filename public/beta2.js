@@ -24,7 +24,7 @@ function stats(period='month'){
  const gross=sum(sales,o=>o.gross),net=sum(sales,o=>o.net),profit=sum(sales,o=>o.profit);
  return {gross,net,cogs:net-profit,profit,overhead,business:profit-overhead,count:sales.length,margin:gross?(profit-overhead)/gross*100:0};
 }
-function stageDisplay(w){if(w.disassembled)return 'Donor disassembled';if(w.stage==='Sold'||w.stage==='Listed')return w.stage;if(w.partsNeeded||w.movementNeed?.required)return 'Waiting for parts';if(w.category==='Parts / donor')return 'Donor';if((w.timingApproved||w.functionalApproved)&&!(w.tasks||[]).slice(0,6).includes('Pending'))return 'Ready to list';if(w.stage==='Testing')return usesFunctionalTiming(inferredType(w))?'Ready for functional check':'Ready for timegraph';return w.stage}
+function stageDisplay(w){if(w.disassembled)return 'Donor disassembled';if(w.stage==='Sold'||w.stage==='Listed')return w.stage;if(w.partsNeeded||w.movementNeed?.required)return 'Waiting for parts';if(w.category==='Parts / donor')return 'Donor';if((w.timingApproved||w.functionalApproved)&&!(w.tasks||[]).slice(0,6).includes('Pending'))return (typeof SecondEraTrace!=='undefined'&&state.watchTraceabilityVersion===1&&!SecondEraTrace.approved(w))?'Ready for QC':'Ready to list';if(w.stage==='Testing')return usesFunctionalTiming(inferredType(w))?'Ready for functional check':'Ready for timegraph';return w.stage}
 function detachLogin(){const el=$('cloudLoginForm');if(!el)return;el.querySelectorAll('input').forEach(x=>x.value='');loginNode=el;loginAnchor=document.createComment('login form is unmounted while authenticated');el.replaceWith(loginAnchor);}
 function attachLogin(){if(loginNode&&loginAnchor?.isConnected){loginAnchor.replaceWith(loginNode);loginNode=null;loginAnchor=null;}}
 const inferCaliber=c=>/^M?(24|25|27)$/i.test(String(c||'').trim())?'Mechanical · pin-lever':'Unconfirmed';
@@ -270,7 +270,7 @@ async function nativeRun(action,id){
   }
   if(action==='businesses'){const x=await integrationRequest('found-native-businesses');if(!currentEpoch(epoch))return;nativeChoices=x.businesses;nativeNotice=x.businesses.length?'Select your business below.':'No accessible business found.';}
   if(action==='select'){await integrationRequest('found-native-select',{businessId:id});if(!currentEpoch(epoch))return;nativeBusiness=id;nativeChoices=null;await refreshRemote(true);refresh=true;nativeNotice='Business selected.';}
-  if(action==='refresh'||action==='tick'){nativeAttempt=Date.now();const x=await integrationRequest('found-native-sync',{auto:action==='tick'});if(!currentEpoch(epoch))return;nativeNotice=x.warning||(x.skipped?'Direct data checked recently.':'Direct Found data retrieved.');await refreshRemote(true);}
+  if(action==='refresh'||action==='tick'){nativeAttempt=Date.now();const x=await integrationRequest('found-native-sync',{auto:action==='tick'});if(!currentEpoch(epoch))return;nativeNotice=x.warning||(x.skipped?'Direct data checked recently.':'Direct Found data retrieved.');await refreshRemote(action!=='tick');}
   if(action==='auto'){
    const enabled=state.nativeFound?.autoPaused===true;
    
@@ -291,7 +291,7 @@ async function syncFound(auto=false){
  const epoch=cloud.epoch;
  if(foundBusy||!cloud.ready||testMode||cloud.saving||cloud.uncertain||cloud.conflict||(auto&&(!bankAccounts().length||editorOpen()||document.hidden)))return;
  foundBusy=true;foundEpoch=epoch;foundAttempt=Date.now();foundNotice='Checking for bank updates…';renderFoundSettings();
- try{const x=await integrationRequest('plaid-cloud-sync',{auto:!!auto});if(!currentEpoch(epoch))return;foundNotice=x.warning||(x.checked?'Bank checked · data is as last supplied by Plaid.':'Bank checked recently · automatic sync enabled.');await refreshRemote(true);if(currentEpoch(epoch)&&!auto)toast(foundNotice)}
+ try{const x=await integrationRequest('plaid-cloud-sync',{auto:!!auto});if(!currentEpoch(epoch))return;foundNotice=x.warning||(x.checked?'Bank checked · data is as last supplied by Plaid.':'Bank checked recently · automatic sync enabled.');await refreshRemote(!auto);if(currentEpoch(epoch)&&!auto)toast(foundNotice)}
  catch(e){if(currentEpoch(epoch)){foundNotice=e.message;if(!auto)toast(e.message)}}
  finally{if(foundEpoch===epoch){foundBusy=false;if(currentEpoch(epoch))renderFoundSettings()}}
 }

@@ -30,7 +30,7 @@
    if(a==='gmail'||a==='outlook'){const j=await req('start',{provider:a});if(currentEpoch(my))location.assign(j.url);return}
    if(a==='disconnect'){if(!confirm('Disconnect Marketplace email access? Imported business records will remain.'))return;await req('disconnect');connection={connected:false};reconnectRequired=false;notice='Mailbox disconnected. Imported records retained.';return}
    if(a==='status'||!connection){const status=await req('status');if(!currentEpoch(my))return;connection=status;if(!status.connected)reconnectRequired=false;}
-   if(a==='sync'&&connection.connected){const j=await req('sync',{days:auto?7:days,auto});if(!currentEpoch(my))return;reconnectRequired=false;notice=j.checked?j.added+' new email(s) · '+j.recorded+' automatically recorded'+(j.truncated?' · scan limit reached':''):'Mailbox already checked recently.';await refreshRemote(true)}
+   if(a==='sync'&&connection.connected){const j=await req('sync',{days:auto?7:days,auto});if(!currentEpoch(my))return;reconnectRequired=false;notice=j.checked?j.added+' new email(s) · '+j.recorded+' automatically recorded'+(j.truncated?' · scan limit reached':''):'Mailbox already checked recently.';await refreshRemote(!auto)}
   }catch(e){if(currentEpoch(my)){notice=e.message;if(e.code==='MAIL_RECONNECT_REQUIRED')reconnectRequired=true}}
   finally{if(currentEpoch(my)){busy=false;render()}}
  }

@@ -93,7 +93,7 @@ async function cloudBankSync(c,row,{auto=false,background=false}={}){
   if(Date.parse(current.payload.bankFeed?.updated||'')>Date.parse(x.updated))return {checked:false,background,updated:current.payload.bankFeed.updated};
   const fresh=await tokenRow(c,owner);if(!fresh||fresh.encrypted_token!==row.encrypted_token)throw fail(409,'Bank connection changed; retry.');
   const payload=bankLogic.merge(current.payload,x,()=>crypto.randomUUID());
-  const rev=Number(current.revision),rows=await request(url+'&revision=eq.'+rev,{method:'PATCH',headers:{...dbHeaders(),Prefer:'return=representation'},body:JSON.stringify({revision:rev+1,payload})});
+  const rev=Number(current.revision),rows=await request(url+'&revision=eq.'+rev+'&select=revision',{method:'PATCH',headers:{...dbHeaders(),Prefer:'return=representation'},body:JSON.stringify({revision:rev+1,payload})});
   if(rows.length===1)return {checked:true,background,updated:x.updated,lastChanged:payload.bankFeed.lastChanged};
  }
  throw fail(409,'Workspace busy. Bank update will retry.');

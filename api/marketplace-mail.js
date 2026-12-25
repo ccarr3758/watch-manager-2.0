@@ -101,7 +101,7 @@ async function sync(c,u,r,days,auto){
  for(let i=0;i<4;i++){
   current=await read();const fresh=await row(c,u.id);if(!fresh||fresh.encrypted_token!==connection.encrypted_token)throw fail(409,'Mailbox connection changed. Retry.');
   const payload=current.payload,result=model.merge(payload,events,checked,()=>crypto.randomUUID());payload.marketplaceMail.truncated=truncated;
-  const rev=Number(current.revision),rows=await db(c,path+'&revision=eq.'+rev,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({payload,revision:rev+1})});
+  const rev=Number(current.revision),rows=await db(c,path+'&revision=eq.'+rev+'&select=revision',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({payload,revision:rev+1})});
   if(rows.length===1)return {checked:true,...result,truncated};
  }
  throw fail(409,'Workspace busy. Retry.');

@@ -1,0 +1,30 @@
+/* Second Era watch traceability: calculations and conservative validation. */
+(function(g){
+'use strict';
+const POS=['Dial up','Dial down','Crown up','Crown down',"6 o'clock up","12 o'clock up"];
+const WINDOWS=[['08:00','10:00'],['10:00','12:00'],['12:00','14:00'],['14:00','16:00'],['16:00','18:00'],['18:00','08:00']];
+const CHECKS=['Winding smooth','Automatic winding operates (if applicable)','Time-setting engages / crown seats','Day / date advances cleanly (if applicable)','Hand clearance','Seconds hand operation','Crown, stem & caseback secure','Crystal / dial clean','Spring bars, strap & clasp secure','Matches finished photographs','Day / date change verified (if applicable)'];
+const canNA=i=>[1,3,5,10].includes(i);
+function number(v){if(v===null||v===undefined||String(v).trim()==='')return null;const s=String(v).trim().replace(/[−–]/g,'-');if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return null;const n=Number(s);return Number.isFinite(n)?n:null}
+function blankPosition(){return POS.map(()=>({rate:'',amplitude:''}))}
+function normalizePositions(p){return POS.map((_,i)=>({rate:number(p?.[i]?.rate),amplitude:number(p?.[i]?.amplitude)}))}
+function stats(p){const v=normalizePositions(p).map(x=>x.rate);return v.every(x=>x!==null)?{mean:Math.round(v.reduce((a,b)=>a+b,0)/6*100)/100,spread:Math.round((Math.max(...v)-Math.min(...v))*100)/100}:null}
+function regBlank(){return {date:'',technician:'',liftAngle:'',bph:'',target:'30',disposition:'',blocks:['Initial baseline','Adjustment 01','Adjustment 02','Adjustment 03','Adjustment 04','Final verification'].map(label=>({label,positions:blankPosition(),notes:''}))}}
+function qcBlank(){return {date:'',technician:'',baseline:blankPosition(),rows:WINDOWS.map(()=>({start:'',end:'',deviation:'',result:''})),checks:CHECKS.map(()=>''),singleWind:false,noStopping:false,noCorrection:false,finalDeviation:'',notes:'',disposition:''}}
+function regErrors(d,finish=false){const out=[];if(!d.date)out.push('Date required');if(!String(d.technician||'').trim())out.push('Technician required');if(!d.blocks?.length||!stats(d.blocks[0].positions))out.push('All six initial rates are required');if(finish&&!stats(d.blocks?.at(-1)?.positions))out.push('All six final rates are required');if(finish&&!(number(d.target)>0))out.push('Enter a positive target magnitude');if(finish&&d.disposition!=='Ready for QC')out.push('Select Ready for QC');if(finish&&stats(d.blocks?.at(-1)?.positions)&&Math.abs(stats(d.blocks.at(-1).positions).mean)>number(d.target))out.push('Final average is outside target');return out}
+function qcErrors(d,functional=false){const out=[];if(!d.date)out.push('Start date required');if(!String(d.technician||'').trim())out.push('Technician signature/name required');const baseline=stats(d.baseline);if(functional){if(!d.functionalBaseline)out.push('Confirm functional baseline')}else if(!baseline||Math.abs(baseline.mean)>30)out.push('Six-position baseline must average within +/-30 s/day');CHECKS.forEach((label,i)=>{if(d.checks?.[i]!=='Pass'&&!((canNA(i)||(functional&&i===0))&&d.checks?.[i]==='N/A'))out.push(label+' not passed')});if(!d.singleWind||!d.noStopping||!d.noCorrection)out.push('Confirm the 8 AM start, uninterrupted running and no corrective work');WINDOWS.forEach(([a,b],i)=>{let r=d.rows?.[i];if(!r||r.start!==a||r.end!==b||number(r.deviation)===null||r.result!=='Pass')out.push(POS[i]+': incomplete or failed time window / deviation')});const total=number(d.finalDeviation),last=number(d.rows?.[5]?.deviation);if(total===null||Math.abs(total)>1)out.push('Final deviation must be within +/-1 minute');if(total!==last)out.push('Final deviation must match overnight cumulative deviation');if(d.disposition!=='Pass')out.push('Select Pass and certify the run');return out}
+const ident=w=>w?.watchNumber||'ID pending migration';
+function approved(w){const q=w?.qcHistory?.find(x=>x.id===w.qcApproval?.sessionId);return !!(q&&q.passed&&!q.invalidatedAt&&q.report?.path&&w.qcApproval?.reportPath===q.report.path&&!w.qcApproval.invalidatedAt)}
+function invalidate(w,reason){if(!w?.qcApproval||w.qcApproval.invalidatedAt)return;const date=new Date().toISOString();w.qcApproval={...w.qcApproval,invalidatedAt:date,reason};const q=w.qcHistory?.find(x=>x.id===w.qcApproval.sessionId);if(q){q.invalidatedAt=date;q.invalidationReason=reason}}
+function comparablePayload(p){const v=JSON.parse(JSON.stringify(p));delete v.watchTraceabilityVersion;for(const w of v.watches||[])delete w.watchNumber;for(const o of v.orders||[])delete o.watchNumber;for(const part of v.parts||[])delete part.donorWatchNumber;return v}
+function docMatch(w,hash){return (w.documents||[]).some(d=>d.sha256===hash)}
+function watchMatches(w,search){return [w.model,w.code,w.caliber,w.watchNumber,w.modelRef].join(' ').toLowerCase().includes(String(search).toLowerCase())}
+function cleanOCR(kind,raw){const b=kind==='regulation'?regBlank():qcBlank();if(!raw||typeof raw!=='object')return b;
+const str=v=>typeof v==='string'?v.slice(0,3000):typeof v==='number'?String(v):'';
+const readPos=p=>POS.map((_,i)=>({rate:number(p?.[i]?.rate),amplitude:number(p?.[i]?.amplitude)}));
+for(const k of ['date','technician','notes','disposition','liftAngle','bph','target','finalDeviation'])if(k in b)b[k]=str(raw[k]);
+if(kind==='regulation'){if(Array.isArray(raw.blocks)){b.blocks=b.blocks.map((x,i)=>({...x,positions:readPos(raw.blocks[i]?.positions),notes:str(raw.blocks[i]?.notes)}))}}
+else {b.baseline=readPos(raw.baseline);b.rows=WINDOWS.map((_,i)=>({start:str(raw.rows?.[i]?.start),end:str(raw.rows?.[i]?.end),deviation:number(raw.rows?.[i]?.deviation),result:str(raw.rows?.[i]?.result)}));b.checks=CHECKS.map((_,i)=>str(raw.checks?.[i]));/* Never authorize safety checks or disposition from OCR. */b.singleWind=false;b.noStopping=false;b.noCorrection=false;b.disposition=''}
+return b}
+g.SecondEraTrace={POS,WINDOWS,CHECKS,canNA,number,blankPosition,normalizePositions,stats,regBlank,qcBlank,regErrors,qcErrors,ident,approved,invalidate,comparablePayload,docMatch,watchMatches,cleanOCR};
+})(typeof globalThis!=='undefined'?globalThis:this);
