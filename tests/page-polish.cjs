@@ -6,6 +6,22 @@ ok(html.includes('id="ovProfit"')&&html.includes('id="ovGoalBar"'),'overview pro
 ok(html.includes('id="ovBank"')&&html.includes('id="ovPending"'),'overview available + outstanding');
 ok(html.includes('id="ovCapitalValue"')&&html.includes('id="ovPotentialValue"')&&html.includes('id="ovActive"'),'overview secondary capital/potential/active');
 ok(html.includes('id="ovIntakeBtn"')&&!html.includes('id="ovTimegraphBtn"')&&!html.includes('id="ovSaleBtn"'),'overview only Receive shortcut');
+// Compact Overview dimensions (GPT spec): no tagline, small date beside heading,
+// 32px profit in 14px hero, inline goal + 4px bar, 19px split values,
+// 46px Receive, 11px/20px three-column stat strip, 10px gaps.
+ok(!html.includes('From sourcing to restoration, sales and payouts.'),'overview tagline removed');
+ok(html.includes('class="ov-heading"')&&html.includes('id="desktopToday"'),'overview date beside heading');
+ok(html.includes('#tab-overview .desktop-date{font-size:11px'),'overview date small');
+ok(html.includes('#tab-overview:not(.hidden){display:grid;gap:10px!important'),'overview 10px section gaps');
+ok(html.includes('#tab-overview>.overview-goal{display:grid;gap:6px;padding:14px!important}'),'overview hero padding 14');
+ok(html.includes('.ov-hero-value{font-size:32px'),'overview profit 32px');
+ok(html.includes('class="ov-profit-row"')&&html.indexOf('id="ovProfit"')<html.indexOf('id="ovGoalText"')&&html.indexOf('id="ovGoalText"')<html.indexOf('class="ov-goal-track"'),'overview goal inline with profit');
+ok(html.includes('.ov-goal-track{width:100%;height:4px'),'overview goal bar 4px');
+ok(html.includes('.ov-hero-split .stat-value{font-size:19px'),'overview bank/outstanding 19px');
+ok(html.includes('#ovIntakeBtn{width:100%;height:46px'),'overview Receive full-width 46px');
+ok(html.includes('.ov-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}'),'overview stat strip 3 columns, 10px gaps');
+ok(html.includes('.ov-secondary .se-card{padding:11px'),'overview stat strip padding 11');
+ok(html.includes('.ov-secondary .stat-value{font-size:20px'),'overview stat strip values 20px');
 ok(html.includes('id="ovPipelineStrip"')&&beta.includes('data-pipeline'),'pipeline compact strip');
 ok(beta.includes('slice(0,5)'),'activity 5');
 // Inventory segmented + sold
